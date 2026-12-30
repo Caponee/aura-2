@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.1";
+const VER = "3.24.2";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -5976,9 +5976,28 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
 
   // ═════════════ Skalet ═════════════
+  const kortSlott = (n, cls = 'kort', arg = '') => `<div class="${cls}" data-s="${n}" data-arg="${esc(arg)}"></div>`;
+  A.hemLayKey = (k) => {
+    const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
+    if (!r) return `o|${k.vader ? 1 : 0}|${k.el ? 1 : 0}`;
+    return `r|${r.media ? 1 : 0}|${A.rumHarKort(r) ? 1 : 0}`;
+  };
+  A.hemHtml = (k) => {
+    const s = kortSlott;
+    const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
+    if (r) {
+      const med = r.media ? s('mediamini', 'kort mmkort fa o6') : '';
+      const rumk = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra') : '';
+      return `<div class="lay hem rumvy"><div class="kol">${s('klimat', 'kort klimat fa o4')}${med}</div>
+        <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}${rumk}</div></div>`;
+    }
+    return `<div class="lay hem"><div class="kol">${s('klimat', 'kort klimat fa o4')}${s('forslag', 'kort forslag f1 o3')}${s('mediamini', 'kort mmkort fa o6')}</div>
+      <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}</div>
+      <div class="kol">${k.vader ? s('vaderkort', 'kort f13 o5') : ''}${s('hemma', 'kort fa o8')}${k.el ? s('elmini', 'kort f1 o7') : ''}</div></div>`;
+  };
   A.skal = (k) => {
     const sidor = A.sidor(k);
-    const s = (n, cls = 'kort', arg = '') => `<div class="${cls}" data-s="${n}" data-arg="${esc(arg)}"></div>`;
+    const s = kortSlott;
     const sida = (id, inner) => sidor.some(x => x[0] === id) ? `<section class="sida" data-p="${id}">${inner()}</section>` : '';
     const LANKAR = [['Inställningar', 'mdi:cog-outline', '/config/dashboard', 'var(--text)'], ['Integrationer', 'mdi:puzzle-outline', '/config/integrations/dashboard', 'var(--info)'],
       ['Automationer', 'mdi:robot-outline', '/config/automation/dashboard', 'var(--acc)'], ['Loggar', 'mdi:text-box-search-outline', '/config/logs', 'var(--fel)']];
@@ -5991,18 +6010,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       <main class="main">
         <header class="topp" data-s="topp"></header>
         <div class="sidor">
-          ${sida('hem', () => {
-            const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
-            if (r) {
-              const med = r.media ? s('mediamini', 'kort mmkort fa o6') : '';
-              const rumk = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra') : '';
-              return `<div class="lay hem rumvy"><div class="kol">${s('klimat', 'kort klimat fa o4')}${med}</div>
-                <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}${rumk}</div></div>`;
-            }
-            return `<div class="lay hem"><div class="kol">${s('klimat', 'kort klimat fa o4')}${s('forslag', 'kort forslag f1 o3')}${s('mediamini', 'kort mmkort fa o6')}</div>
-            <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}</div>
-            <div class="kol">${k.vader ? s('vaderkort', 'kort f13 o5') : ''}${s('hemma', 'kort fa o8')}${k.el ? s("elmini", "kort f1 o7") : ""}</div></div>`;
-          })}
+          ${sida('hem', () => A.hemHtml(k))}
           ${sida('ljus', () => `<div class="lay ljuslay">${s('scener', 'kort rull-y')}${s('ljusrum', 'kort rull-y')}</div>`)}
           ${sida('media', () => `<div class="lay medialay">${s('media', 'kort mpkort')}
             <div class="kort bib"><label class="sokfalt">${ik('mdi:magnify', 20)}<input type="search" enterkeyhint="search" placeholder="Sök låtar, artister, album, radio …"
@@ -6056,6 +6064,17 @@ if (!window.Aura || window.Aura.v !== VER) {
     const k = A.k, sidor = A.sidor(k).map(x => x[0]);
     if (!sidor.includes(A.sida)) A.sida = 'hem';
     if (A.rum !== 'oversikt' && !k.rum[+A.rum]) A.rum = 'oversikt';
+    const hemSect = rot.querySelector('section.sida[data-p="hem"]');
+    if (hemSect) {
+      const hemLay = A.hemLayKey(k);
+      if (hemSect.dataset.hemLay !== hemLay) {
+        hemSect.dataset.hemLay = hemLay;
+        const prev = hemSect.querySelector('.lay.hem');
+        if (prev) prev.outerHTML = A.hemHtml(k);
+        else hemSect.innerHTML = A.hemHtml(k);
+        rot._sig = '';
+      }
+    }
     if (rot.dataset.sida !== A.sida) { rot.dataset.dir = A.dir || 'fram'; rot.dataset.sida = A.sida; rot.classList.add('intro'); clearTimeout(A._intro); A._intro = setTimeout(() => rot.classList.remove('intro'), 1700); }
     // Mätningar av sidan (höjd, markeringar, textrullning) bara när något faktiskt ändrats – de tvingar webbläsaren att räkna om layouten
     const sig = A.sida + '|' + innerWidth + 'x' + innerHeight + '|' + A.rum; let andrat = rot._sig !== sig; rot._sig = sig;
@@ -6396,7 +6415,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'ignorera') { A.ign.add(b.dataset.v); minne('ign', JSON.stringify([...A.ign].slice(-60))); A.vibb(8); return A.patchaAlla(); }
     if (a === 'popup') return A.popup(b.dataset.v);
     if (a === 'dammval') { A.dammVal = +b.dataset.v || 0; minne('damm', A.dammVal); return b.dataset.sida ? A.byt(b.dataset.sida) : A.patchaAlla(); }
-    if (a === 'rum') { A.rum = b.dataset.v; minne('rum', A.rum); A.vibb(5); if (A.sida !== 'hem') A.sida = 'hem'; return A.patchaAlla(); }
+    if (a === 'rum') { A.rum = b.dataset.v; minne('rum', A.rum); A.vibb(5); if (A.sida !== 'hem') A.sida = 'hem'; try { window.scrollTo({ top: 0 }); } catch (e) {} return A.patchaAlla(); }
     if (a === "info") return A.info(b, id);
     if (a === "ljuspanel") return A.ljuspanel(id);
     if (a === 'lank') { history.pushState(null, '', b.dataset.v); window.dispatchEvent(new CustomEvent('location-changed')); return; }
