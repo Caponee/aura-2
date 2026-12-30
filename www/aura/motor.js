@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.25.0";
+const VER = "3.25.1";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -1310,6 +1310,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     /* Med elbil: kompakt bilkort under "Just nu" */
     .ellay > .el-vanster { grid-column:1; grid-row:1 / 5; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
     .elhist { display:flex; flex-direction:column; gap:10px; }
+    .elhist .eh-hdr { display:flex; flex-direction:column; gap:10px; margin-bottom:4px; }
+    .elhist .eh-hdr-r1 { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+    .elhist .eh-hdr-r1 .kh-t { overflow:visible; text-overflow:unset; white-space:normal; flex:1; min-width:0; }
+    .elhist .eh-hdr-r2 { min-width:0; } .elhist .eh-hdr-r2 .eh-seg { margin-left:0; max-width:100%; }
     .eh-seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:999px; background:var(--yta2); margin-left:auto; flex:none; }
     .eh-seg button { padding:7px 12px; border-radius:999px; font-size:12px; font-weight:800; color:var(--dim); background:transparent; border:0; cursor:pointer; }
     .eh-seg button.pa { background:var(--pill-act-bg); color:var(--pill-act-fg); box-shadow:0 4px 12px -6px rgba(0,0,0,.35); }
@@ -2303,17 +2307,22 @@ if (!window.Aura || window.Aura.v !== VER) {
     return list;
   };
   A.elHistAgg = (raw, ids, dagar) => {
-    const perDay = new Map(), perId = {};
+    const perDay = new Map(), perRec = new Set(), perId = {};
     ids.forEach(id => { perId[id] = 0; (raw[id] || []).forEach(row => {
       const ch = Math.max(0, +(row.change ?? row.sum ?? row.state ?? 0) || 0);
       perId[id] += ch;
       const dk = new Date(row.start).toDateString();
+      perRec.add(dk);
       perDay.set(dk, (perDay.get(dk) || 0) + ch);
     }); });
     const days = [], slut = new Date(); slut.setHours(0, 0, 0, 0);
-    for (let i = dagar - 1; i >= 0; i--) { const d = new Date(slut); d.setDate(d.getDate() - i); days.push({ d, dk: d.toDateString(), kwh: perDay.get(d.toDateString()) || 0 }); }
+    for (let i = dagar - 1; i >= 0; i--) {
+      const d = new Date(slut); d.setDate(d.getDate() - i); const dk = d.toDateString();
+      days.push({ d, dk, kwh: perDay.get(dk) || 0, recorded: perRec.has(dk) });
+    }
     const tot = days.reduce((s, x) => s + x.kwh, 0);
-    return { days, perId, tot, snitt: dagar ? tot / dagar : 0 };
+    const medData = Math.max(1, days.filter(x => x.recorded || x.kwh > 0).length);
+    return { days, perId, tot, snitt: tot / medData, medData };
   };
   A.hamtaElHist = (k, dagar, tvinga) => {
     dagar = dagar || A.elHistDagar || 7;
@@ -4079,7 +4088,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     const dagar = A.elHistDagar || 7, c = A.hamtaElHist(k, dagar), kallor = A.elHistKallor(k);
     if (!kallor.length) return '';
     const seg = `<div class="eh-seg"><button type="button" class="${dagar === 7 ? 'pa' : ''}" data-a="elhistp" data-v="7">7 dagar</button><button type="button" class="${dagar === 30 ? 'pa' : ''}" data-a="elhistp" data-v="30">30 dagar</button></div>`;
-    if (!c || (c.laddar && !c.data)) return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg) + `<div class="dim" style="padding:20px 0;text-align:center">${ik('mdi:loading', 22)} Hämtar …</div>`;
+    const ehHdr = (pill) => `<div class="eh-hdr"><div class="eh-hdr-r1"><div class="kh-t"><span class="kh-ik">${ik('mdi:chart-timeline-variant', 17)}</span>Historik</div>${pill || ''}</div><div class="eh-hdr-r2">${seg}</div></div>`;
+    if (!c || (c.laddar && !c.data)) return ehHdr('') + `<div class="dim" style="padding:20px 0;text-align:center">${ik('mdi:loading', 22)} Hämtar …</div>`;
     const data = c.data || A.elHistAgg({}, kallor.map(x => x.e), dagar), days = data.days || [], tot = data.tot || 0, snitt = data.snitt || 0;
     const idag = days.length ? days[days.length - 1].kwh : 0, igar = days.length > 1 ? days[days.length - 2].kwh : 0;
     const cmp = igar > 0.01 ? Math.round((idag - igar) / igar * 100) : null;
@@ -4092,11 +4102,12 @@ if (!window.Aura || window.Aura.v !== VER) {
     const axel = days.map((x, j) => `<span>${dagar <= 7 ? kortDagCap(x.d) : (x.d.getDate() % 5 === 0 || j === days.length - 1 ? x.d.getDate() : '')}</span>`).join('');
     const brkRad = (x) => { const v = (data.perId || {})[x.e] || 0, pct = tot > 0 ? v / tot * 100 : 0;
       return `<div class="eh-brk-r"><span>${esc(x.namn || x.e)}</span><b>${kr(v, 1)} kWh</b><div class="eh-brk-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>`; };
-    const brk = kallor.length > 1 ? `<div class="eh-brk">${kallor.map(brkRad).join('')}</div>` : '';
-    if (!days.some(x => x.kwh > 0) && tot < 0.01) return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg) + tom('Samlar historik — visas så fort första dygnet loggats', 'mdi:chart-line-variant');
+    const brkOrd = [...kallor].sort((a, b) => (data.perId[b.e] || 0) - (data.perId[a.e] || 0));
+    const brk = kallor.length > 1 ? `<div class="eh-brk">${brkOrd.map(brkRad).join('')}</div>` : '';
+    if (!days.some(x => x.kwh > 0) && tot < 0.01) return ehHdr(cmpPill) + tom('Samlar historik — visas så fort första dygnet loggats', 'mdi:chart-line-variant');
     const inne = `<div class="eh-kpi"><div><span>Totalt ${dagar} d</span><b>${kr(tot, 1)}<small> kWh</small></b></div><div><span>Snitt/dag</span><b>${kr(snitt, 1)}<small> kWh</small></b></div></div>
       <div class="eh-staplar" style="--n:${days.length}">${staplar}</div><div class="eh-axel" style="--n:${days.length}">${axel}</div>${brk}`;
-    return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg + cmpPill) + inne;
+    return ehHdr(cmpPill) + inne;
   };
   R.elstat = (_, k) => {
     const d = A.elData(k);
@@ -4828,24 +4839,29 @@ if (!window.Aura || window.Aura.v !== VER) {
       lst.forEach(e => {
         const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString();
         if (ds !== dag) { html += `<div class="kal-dag">${esc(A.kalDagRub(s))}</div>`; dag = ds; }
-        html += `<div class="kal-r"><span class="kal-t">${esc(A.kalEventTid(e))}</span><span class="kal-prick" style="background:${e.farg}"></span><div class="kal-txt"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}</div>${e.calNamn ? `<span class="kal-pill" style="color:${e.farg};background:color-mix(in srgb, ${e.farg} 14%, ${T.y2})">${esc(e.calNamn)}</span>` : ''}</div>`;
+        const pill = e.calNamn ? `<span class="kal-pill" style="color:${e.farg};background:color-mix(in srgb, ${e.farg} 14%, ${T.y2})">${esc(e.calNamn)}</span>` : '';
+        html += `<div class="kal-r"><span class="kal-t">${esc(A.kalEventTid(e))}</span><div class="kal-inne"><div class="kal-tit"><span class="kal-prick" style="background:${e.farg}"></span><b>${esc(e.titel)}</b></div>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}${pill}</div></div>`;
       });
       const inne = !metas.length ? `<div class="kal-tom">${ik('mdi:calendar-blank-outline', 32)}<p>Ingen kalender konfigurerad</p></div>`
         : (c && c.laddar && !c.lista) ? `<div class="kal-spin">${ik('mdi:loading', 28)}<p>Hämtar händelser …</p></div>`
         : html || `<div class="kal-tom">${ik('mdi:calendar-check-outline', 32)}<p>Inga planerade händelser kommande 14 dagar</p></div>`;
       m.innerHTML = `<style>
         #aura-kal button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; margin:0; }
-        #aura-kal .kal { width:min(480px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
-        .kal-topp { display:flex;align-items:center;gap:12px;margin-bottom:14px; } .kal-topp h2 { margin:0;font-size:22px;font-weight:800;flex:1; }
-        .kal-topp > .kal-x { width:40px;height:40px;border-radius:50%;background:${T.y2};font-size:18px; }
+        #aura-kal, #aura-kal * { box-sizing:border-box; }
+        #aura-kal .kal { width:100%;max-width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow-x:hidden;overflow-y:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
+        .kal-topp { display:flex;align-items:center;gap:12px;margin-bottom:14px;min-width:0; } .kal-topp h2 { margin:0;font-size:22px;font-weight:800;flex:1;min-width:0; }
+        .kal-topp > .kal-x { width:40px;height:40px;border-radius:50%;background:${T.y2};font-size:18px;flex:none; }
         .kal-dag { margin:14px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${T.dim}; }
-        .kal-r { display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid ${T.kant}; }
-        .kal-r:first-of-type { border-top:0; } .kal-t { font-size:12px;font-weight:800;color:${T.dim};white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums; }
-        .kal-prick { width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none; } .kal-txt b { display:block;font-size:14px;font-weight:800;line-height:1.3; }
-        .kal-txt small { display:block;margin-top:3px;font-size:12px;font-weight:700;color:${T.dim}; }
-        .kal-pill { font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap;align-self:center; }
+        .kal-r { display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid ${T.kant};min-width:0; }
+        .kal-r:first-of-type { border-top:0; } .kal-t { font-size:12px;font-weight:800;color:${T.dim};white-space:nowrap;padding-top:3px;font-variant-numeric:tabular-nums;flex:none; }
+        .kal-inne { min-width:0; display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+        .kal-tit { display:flex; align-items:flex-start; gap:8px; min-width:0; width:100%; }
+        .kal-prick { width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none; }
+        .kal-tit b { font-size:14px;font-weight:800;line-height:1.35; min-width:0; flex:1; }
+        .kal-inne > small { display:block;font-size:12px;font-weight:700;color:${T.dim}; line-height:1.35; max-width:100%; }
+        .kal-pill { font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .kal-tom, .kal-spin { padding:36px 12px;text-align:center;color:${T.dim};font-weight:700; } .kal-tom p, .kal-spin p { margin:10px 0 0;font-size:14px; }
-        @media (max-width:600px) { #aura-kal { place-items:end center;padding:0; } #aura-kal .kal { width:100vw;max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top, 0px)));border-radius:32px 32px 0 0;padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)); } }
+        @media (max-width:600px) { #aura-kal { place-items:end center;padding:0; } #aura-kal .kal { width:100%;max-width:100%;max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top, 0px)));border-radius:32px 32px 0 0;padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)); } }
       </style><div class="kal"><div class="kal-topp"><button class="kal-x" data-ka="stang" aria-label="Stäng">✕</button><h2>Kalender · 14 dagar</h2></div>${inne}</div>`;
     };
     m.addEventListener('click', (e) => {
