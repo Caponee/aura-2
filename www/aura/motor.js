@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.25.1";
+const VER = "3.25.2";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -15,6 +15,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || '';
   A.bussP = (() => { try { const x = JSON.parse(minne('buss') || 'null'); return x && x.t > Date.now() - 10 * 6e4 ? x : null; } catch (e) { return null; } })();
   A.elHistDagar = +minne('elhistd') || 7;
+  A.kalKortDagar = (() => { const v = +minne('kalkort'); return v === 7 || v === 14 ? v : 2; })();
   try { A.kalla = JSON.parse(minne('kalla') || '{}') || {}; } catch (e) { A.kalla = {}; }
 
   if (!document.getElementById('aura-font')) {
@@ -1994,10 +1995,15 @@ if (!window.Aura || window.Aura.v !== VER) {
     .vx:first-child { border-top:0; }
     .vx svg.ring { width:40px; height:40px; transform:rotate(-90deg); } .vx circle { fill:none; stroke-width:8; }
     .vx b { font-size:14px; font-weight:800; display:block; } .vx small { font-size:12px; color:var(--dim); font-weight:700; } .vx .p { font-size:18px; font-weight:500; }
-    .hand { display:grid; grid-template-columns:46px 3px minmax(0, 1fr); gap:12px; align-items:center; padding:7px 0; }
-    .hand .t { font-size:12.5px; color:var(--dim); font-weight:800; } .hand .s { width:3px; height:30px; border-radius:2px; }
+    .hand { display:grid; grid-template-columns:46px 3px minmax(0, 1fr); gap:12px; align-items:center; padding:7px 0; min-width:0; }
+    .hand .t { font-size:12.5px; color:var(--dim); font-weight:800; } .hand .s { width:3px; height:30px; border-radius:2px; flex:none; }
     .hand b { display:block; font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hand small { font-size:12px; color:var(--dim); font-weight:700; }
     .dag-r { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--svag); margin:8px 0 2px; font-weight:800; }
+    .hk-kal .kh { flex-wrap:wrap; row-gap:8px; align-items:center; } .hk-kal .kh > :last-child:not(.kh-t) { margin-left:auto; }
+    .kal-kort-seg { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:3px; border-radius:999px; background:var(--yta2); flex:none; }
+    .kal-kort-seg button { padding:6px 10px; border-radius:999px; font-size:11.5px; font-weight:800; color:var(--dim); background:transparent; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .kal-kort-seg button.pa { background:var(--pill-act-bg); color:var(--pill-act-fg); box-shadow:0 4px 12px -6px rgba(0,0,0,.35); }
+    .kal-kort-in { min-width:0; overflow-x:hidden; } .kal-hand-tx { min-width:0; } .kal-hand-tx small.dim { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ti { display:flex; align-items:center; gap:12px; padding:8px 0; width:100%; font-size:14px; font-weight:700; }
     .box { flex:none; width:22px; height:22px; border-radius:8px; border:1.5px solid var(--svag); display:grid; place-items:center; transition:all .3s var(--fjader); }
     .ti.klar .box { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); } .ti.klar span { text-decoration:line-through; color:var(--svag); }
@@ -2298,6 +2304,22 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
   A.hamtaKal = (k) => A.hamtaKalPeriod(k, 2);
   A.hamtaKal14 = (k) => A.hamtaKalPeriod(k, 14);
+  A.kalKortFiltrera = (lista, span, nu) => {
+    const slut = new Date(nu); slut.setDate(slut.getDate() + span); slut.setHours(23, 59, 59, 999);
+    return (lista || []).filter(e => {
+      const t = new Date(e.heldag ? e.start + 'T23:59' : (e.slut || e.start));
+      return t >= nu - 6e4 && t <= slut;
+    });
+  };
+  A.kalKortRender = (lista) => {
+    let dag = '';
+    return lista.map(e => {
+      const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString();
+      const rub = ds !== dag ? `<div class="dag-r">${esc(A.kalDagRub(s))}</div>` : '';
+      dag = ds;
+      return `${rub}<div class="hand kal-hand"><span class="t">${esc(A.kalEventTid(e))}</span><span class="s" style="background:${e.farg}"></span><div class="kal-hand-tx"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}${e.calNamn ? `<small class="dim">${esc(e.calNamn)}</small>` : ''}</div></div>`;
+    }).join('');
+  };
   A.elHistKallor = (k) => {
     let list = (k.energiHistorik || []).filter(x => S(x.e));
     if (!list.length) {
@@ -5782,19 +5804,20 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="hh-bild" style="flex:.8">${A.produkt('vaxt', true, '', { hh: true, torst: torra })}</div><div>${rader || tom('Inga växtsensorer', 'mdi:sprout')}</div></div>`;
   };
   R.kalender = (_, k) => {
-    const metas = A.kalMetas(k).filter(m => S(m.e)), key = metas.map(m => m.e).join(',');
-    A.hamtaKal(k);
-    const c = key && A.kal[key], nu = new Date();
+    const metas = A.kalMetas(k).filter(m => S(m.e)), key = metas.map(m => m.e).join(','), span = A.kalKortDagar || 2, nu = new Date();
+    const seg = `<div class="kal-kort-seg"><button type="button" class="${span === 2 ? 'pa' : ''}" data-a="kalkortp" data-v="2">2d</button><button type="button" class="${span === 7 ? 'pa' : ''}" data-a="kalkortp" data-v="7">7d</button><button type="button" class="${span === 14 ? 'pa' : ''}" data-a="kalkortp" data-v="14">14d</button></div>`;
+    const tit = span === 2 ? 'Idag & imorgon' : span === 7 ? '7 dagar' : '14 dagar';
+    let c;
+    if (span === 2) { A.hamtaKal(k); c = key && A.kal[key]; }
+    else { A.hamtaKal14(k); c = key && A.kal14[key + '|14']; }
     let inne;
     if (!metas.length) inne = tom('Ingen kalender', 'mdi:calendar-blank-outline');
     else if (!c || (c.laddar && !c.lista)) inne = `<div class="dim">Hämtar …</div>`;
-    else { const kvar = (c.lista || []).filter(e => e.heldag || new Date(e.slut || e.start) > nu).slice(0, 5); let dag = '';
-      inne = kvar.map(e => { const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString();
-        const rub = ds !== dag ? `<div class="dag-r">${esc(A.kalDagRub(s))}</div>` : '';
-        dag = ds;
-        return `${rub}<div class="hand"><span class="t">${esc(A.kalEventTid(e))}</span><span class="s" style="background:${e.farg}"></span><div style="min-width:0"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}${e.calNamn ? `<small class="dim">${esc(e.calNamn)}</small>` : ''}</div></div>`; }).join('')
-        || tom('Inget inbokat', 'mdi:calendar-check-outline'); }
-    return kh('mdi:calendar-blank-outline', 'Idag & imorgon', '<button type="button" class="pill acc" data-a="kalmodal">14 dagar</button>') + inne;
+    else {
+      const kvar = A.kalKortFiltrera(c.lista, span, nu);
+      inne = kvar.length ? A.kalKortRender(kvar) : tom('Inget inbokat', 'mdi:calendar-check-outline');
+    }
+    return kh('mdi:calendar-blank-outline', tit, seg) + `<div class="kal-kort-in">${inne}</div>`;
   };
   // ═════════════ Att handla: ICA-listan (todo från ICA Lists) sorterad i butiksordning, med förpackningsbilder och streckkodsskanning ═════════════
   // ICA skickar inga avdelningar, så Aura gissar avdelning utifrån namnet (kontrolleras i den här ordningen)
@@ -6718,6 +6741,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'diagnos') return A.diagnosPanel(k);
     if (a === 'notiser') return A.notisPanel(k);
     if (a === 'kalmodal') { A.vibb(6); return A.kalModal(k); }
+    if (a === 'kalkortp') {
+      const v = +b.dataset.v; A.kalKortDagar = v === 7 || v === 14 ? v : 2; minne('kalkort', String(A.kalKortDagar));
+      if (A.kalKortDagar > 2) A.hamtaKal14(k); A.vibb(6); return A.patchaAlla();
+    }
     if (a === 'elhistp') { A.elHistDagar = +b.dataset.v || 7; minne('elhistd', String(A.elHistDagar)); A.hamtaElHist(k, A.elHistDagar, true); A.vibb(6); return A.patchaAlla(); }
     if (a === 'rumstad') {
       const ent = b.dataset.e, seg = +b.dataset.seg;
