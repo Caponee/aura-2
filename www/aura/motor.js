@@ -6810,7 +6810,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
   // ═════════════ Vattenläcka, brand och gas: helskärm som inbrottslarmet ═════════════
   A.givareTyp = (id) => { const s = S(id), dc = (s && s.attributes.device_class) || '', t = (id + ' ' + namn(id)).toLowerCase();
-    if (dc === 'problem') return /värmepump|varme|värme|nibe|f372|heat.?pump|\bvp\b/.test(t) ? 'vp' : 'drift';
+    if (dc === 'problem') return /värmepump|varme|värme|nibe|heat.?pump|\bvp\b/.test(t) ? 'vp' : 'drift';
     return dc === 'moisture' || /vatten|lacka|läcka|leak|water|fukt/.test(t) ? 'vatten' : dc === 'carbon_monoxide' || /kolmonoxid|co_|carbon/.test(t) ? 'co' : dc === 'gas' || /gas/.test(t) ? 'gas' : 'brand'; };
   const GIVARE = { vatten: ['mdi:water-alert', '#2D8CFF', 'VATTENLÄCKA', 'Vatten har upptäckts'], brand: ['mdi:fire-alert', '#E5484D', 'BRANDLARM', 'Brandvarnaren larmar'],
     gas: ['mdi:gas-cylinder', '#E8A317', 'GASLARM', 'Gas har upptäckts'], co: ['mdi:molecule-co', '#E5484D', 'KOLMONOXID', 'Kolmonoxid har upptäckts'],

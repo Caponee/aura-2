@@ -51,8 +51,8 @@ button_card_templates:
           # media: true                         # Spelas nu-kortet i det här rummet
           # klimat: climate.vardagsrum_termostat # termostat med +/− 0,5 °C
           # lacka: { entity: binary_sensor.kok_vattenlacka, namn: Diskmaskin }
-          # stad: { entity: vacuum.kerstin, segment: 2, namn: Kök }  # Dreame-segment
-          # varmepump: true                     # kompakt NIBE-kort (_varmepump)
+          # stad: { entity: vacuum.robot, segment: 2, namn: Kök }  # Dreame-segment
+          # varmepump: true                     # kompakt värmepumpskort (_varmepump)
         - namn: Kök & hall
           bild: kok.webp
           ikon: mdi:silverware-fork-knife
@@ -197,43 +197,43 @@ button_card_templates:
       _varme: []                  # tom = alla climate-entiteter. Annars t.ex. - entity: climate.vardagsrum  /  namn: Värmepumpen  /  typ: luft (luft, vp, golv, element)
       _varme_sank: 2              # hur många grader "Sänk" och förslagen sänker
       _varme_borta_min: 60        # Smart förslag: sänk värmen när ingen varit hemma så här många minuter
-      # NIBE / värmepump – eget kort på Värme (lämna bort om du inte vill ha det)
+      # Värmepump – eget kort på Värme (lämna bort om du inte vill ha det)
       # _varmepump:
-      #   namn: NIBE F372
-      #   ute: sensor.f372_cu_outdoor_temperature
-      #   framledning: sensor.f372_cu_supply_line_bt2
-      #   retur: sensor.f372_cu_return_line_bt3
-      #   varmvatten: sensor.f372_cu_hot_water_top_bt7
-      #   elpatron_effekt: sensor.f372_cu_power_internal_add_heat
-      #   elpatron_idag: sensor.tvattstuga_nibe_f372_elpatron_idag
-      #   kompressorstarter: sensor.tvattstuga_nibe_f372_kompressorstarter_idag
-      #   anslutning: binary_sensor.f372_cu_anslutning
-      #   larm: binary_sensor.f372_cu_larm
+      #   namn: Värmepump
+      #   ute: sensor.vp_ute
+      #   framledning: sensor.vp_framledning
+      #   retur: sensor.vp_retur
+      #   varmvatten: sensor.vp_varmvatten
+      #   elpatron_effekt: sensor.vp_elpatron_effekt
+      #   elpatron_idag: sensor.vp_elpatron_idag
+      #   kompressorstarter: sensor.vp_kompressorstarter
+      #   anslutning: binary_sensor.vp_anslutning
+      #   larm: binary_sensor.vp_larm
       # Förråd / rum utomhus – lägg på ett rum i _rum ELLER som eget block:
       # _forrad:
-      #   namn: Förrådet ute
-      #   daggpunkt: sensor.daggpunkt_forradet_ute
-      #   kondensrisk: binary_sensor.forradet_ute_kondensrisk
-      #   frostvakt: automation.forradet_ute_frostvakt
+      #   namn: Uteförråd
+      #   daggpunkt: sensor.uteforrad_daggpunkt
+      #   kondensrisk: binary_sensor.uteforrad_kondensrisk
+      #   frostvakt: automation.uteforrad_frostvakt
       #   frostvakt_namn: Frostvakt 8–10 °C
       # Effekt per smartplugg – på valfri lampa/uttag i _rum:
-      #   - entity: switch.aqara_smart_plug_eu_2
-      #     effekt: sensor.aqara_smart_plug_eu_effekt_2
+      #   - entity: switch.uttag_1
+      #     effekt: sensor.uttag_1_effekt
       # Vad som drar mest just nu (Energi-fliken) – sensorer sorterade efter effekt (kW→W automatiskt):
       # _topp_laster:
-      #   - entity: sensor.aqara_smart_plug_eu_effekt_2
-      #     namn: Väggplugg vardagsrum
-      #   - entity: sensor.f372_cu_power_internal_add_heat
-      #     namn: NIBE elpatron
+      #   - entity: sensor.uttag_1_effekt
+      #     namn: Vägguttag vardagsrum
+      #   - entity: sensor.vp_elpatron_effekt
+      #     namn: Värmepump elpatron
       # Batterityp och ungefärlig livslängd i Hushåll → Batterier (matchar entitet eller del av id):
       # _batteri_info:
       #   binary_sensor.entredorr_oppning: { typ: "2× AA", livslangd: "~1 år" }
       #   brandvarnare: { typ: "1× CR2032", livslangd: "~1–2 år" }
       # Notiser – klocka uppe till höger (false = av). Tom lista = bara persistent_notification från HA.
       # _notiser:
-      #   - entity: binary_sensor.f372_cu_larm
+      #   - entity: binary_sensor.vp_larm
       #     namn: Värmepump
-      #     beskrivning: NIBE F372 larmar
+      #     beskrivning: Värmepumpen larmar
       #     kategori: Värme
       #     villkor: 'on'          # on / off / unavailable / '> 75' / '< 20' / '!= OK'
       #     beskrivning: '{state}' # tom eller {state} = visa entitetens aktuella tillstånd
@@ -305,28 +305,27 @@ button_card_templates:
       _kaffe_modell: Siemens EQ900
       _dammsugare: []             # tom = alla robotdammsugare, batteri och karta hittas själv. false = visa ingen
         # Vill du välja själv:
-        # - entity: vacuum.kerstin
-        #   namn: Kerstin
-        #   batteri: sensor.kerstin_batteri
-        #   karta: camera.kerstin_karta
+        # - entity: vacuum.robot
+        #   namn: Robot
+        #   batteri: sensor.robot_batteri
+        #   karta: camera.robot_karta  # live karta i kortet (tryck → more-info)
         #   popup: '#dammsugare'
         #   slitdelar:
-        #     - entity: sensor.kerstin_filter
+        #     - entity: sensor.robot_filter
         #       namn: Filter
         #       typ: pct              # pct eller tim (timmar kvar)
-        #     - entity: sensor.kerstin_side_brush
+        #     - entity: sensor.robot_sidoborste
         #       namn: Sidoborste
         #       typ: pct
-        #   karta: camera.kerstin_map  # live karta i kortet (tryck → more-info)
         #   rum:                       # flervals-chips: segment → Städa valda (N)
         #     - namn: Vardagsrum
         #       segment: 1
         #     - namn: Kök
         #       segment: 2
         #   installningar:             # Inställningar-knapp (Dreame select/number/switch)
-        #     - entity: select.kerstin_suction_level
+        #     - entity: select.robot_suction_level
         #       namn: Sugkraft
-        #     - entity: select.kerstin_mop_mode
+        #     - entity: select.robot_mop_mode
         #       namn: Mopp-läge
       # Spabad (Gecko) – stort kort på Hushåll och en ruta på Hem. Hittas automatiskt via Watercare-väljaren.
       # Ta bort # för att ändra något, eller skriv _spa: false om du inte vill ha kortet.
