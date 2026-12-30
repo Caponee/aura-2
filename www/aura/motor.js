@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.2";
+const VER = "3.24.3";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -1431,6 +1431,16 @@ if (!window.Aura || window.Aura.v !== VER) {
     .frost-rad > span:first-child { width:34px; height:34px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--info) 14%, var(--yta)); color:var(--info); flex:none; }
     .frost-rad .frost-txt { flex:1; min-width:0; } .frost-rad b { display:block; font-size:14px; font-weight:800; } .frost-rad small { font-size:12px; font-weight:700; color:var(--dim); }
     .enh-watt { display:inline-flex; margin-top:5px; padding:3px 9px; border-radius:9px; font-size:11.5px; font-weight:800; background:var(--yta2); color:var(--text); font-variant-numeric:tabular-nums; }
+    .enh-plugg .enh-txt { max-width:56%; }
+    .enh-plugg .produkt { max-width:40%; height:42%; top:28%; right:4%; }
+    .enh-watt-plugg { display:inline-flex; align-items:center; gap:5px; margin-top:6px; padding:5px 11px; border-radius:999px;
+      font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; border:1px solid color-mix(in srgb, var(--acc) 32%, var(--kant));
+      background:color-mix(in srgb, var(--acc) 12%, var(--yta2)); color:var(--text); max-width:100%; position:relative; z-index:3; cursor:pointer; }
+    .enh-watt-plugg.noll { background:var(--yta2); border-color:var(--kant); color:var(--dim); }
+    .enh-watt-plugg ha-icon, .enh-watt-plugg svg { flex:none; opacity:.9; color:var(--acc); }
+    .enh-watt-plugg.noll ha-icon, .enh-watt-plugg.noll svg { color:var(--dim); opacity:.65; }
+    .enh-plugg .enh-topp .vxl { position:relative; z-index:4; flex:none; }
+    .enh-plugg .enh-topp .vxl::before { content:''; position:absolute; inset:-10px; }
     .enh-topp { position:relative; z-index:2; }
     .damm-slit { display:grid; gap:8px; margin:10px 0 4px; }
     .damm-slit-r { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:14px; background:var(--yta2); text-align:left; width:100%; }
@@ -2932,12 +2942,23 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="hero-in"><div class="hero-namn">${esc(r ? r.namn : k.namn)}</div><div class="hero-chips">${chips.slice(0, 4).map(c => Array.isArray(c) ? `<button class="hc" ${c[1]}>${c[0]}</button>` : `<span class="hc">${c}</span>`).join('')}</div></div>`;
   };
 
-  const enhet = (o) => `<div class="enh ${o.pa ? 'pa' : ''} ${o.dim ? 'dim' : ''} ${o.av ? 'av' : ''} ${o.foto ? 'foto' : ''}" ${o.attr || ''} style="--c:${o.c || '255,190,110'};--fyll:${o.fyll || 0}%">
+  const enhet = (o) => `<div class="enh ${o.plugg ? 'enh-plugg' : ''} ${o.pa ? 'pa' : ''} ${o.dim ? 'dim' : ''} ${o.av ? 'av' : ''} ${o.foto ? 'foto' : ''}" ${o.attr || ''} style="--c:${o.c || '255,190,110'};--fyll:${o.fyll || 0}%">
       ${o.foto ? `<div class="enh-foto" style="background-image:url('${esc(o.foto)}')"></div>` : ''}
       <div class="enh-topp">${o.ikA ? `<button class="enh-ik" ${o.ikA}>${ik(o.ikon, 18)}</button>` : `<span class="enh-ik">${ik(o.ikon, 18)}</span>`}${o.tgl || ''}</div>
       ${o.produkt}
       <div class="enh-txt"><div class="enh-namn">${esc(o.namn)}</div><div class="enh-sub">${o.sub}</div>${o.watt ? o.watt : ''}</div>
       ${o.dim ? `<div class="enh-bar"><i></i></div><div class="enh-stor">${o.fyll || 0}%</div>` : ''}</div>`;
+  const plugEnhet = (id, k) => {
+    const L = A.ljus(id), info = A.lampInfo(k, id), s = S(id);
+    if (!L.finns) return enhet({ namn: info.namn || id, sub: 'Hittas inte', ikon: 'mdi:help', produkt: A.produkt('uttag', false), av: true });
+    const w = effektW(info.effekt), noll = w != null && Math.round(w) === 0;
+    const sub = L.av ? 'Ej ansluten' : L.on ? 'På' : 'Av';
+    const watt = w != null ? `<button type="button" class="enh-watt enh-watt-plugg ${noll ? 'noll' : ''}" data-a="info" data-e="${esc(info.effekt)}">${ik('mdi:flash', 12)}<span>${wattFmt(w)}</span></button>` : '';
+    const dom = id.split('.')[0];
+    return enhet({ namn: info.namn || namn(id), sub, watt, plugg: true, ikon: info.ikon || s.attributes.icon || 'mdi:power-socket-eu',
+      produkt: A.produkt(info.typ || 'uttag', L.on, L.on ? '255,190,110' : undefined), pa: L.on, av: L.av, c: L.on ? '255,190,110' : '180,175,165',
+      attr: `data-a="info" data-e="${esc(info.effekt)}"`, tgl: `<button type="button" class="vxl ${L.on ? 'pa' : ''}" data-a="tj" data-d="${dom}.toggle" data-e="${id}" aria-label="Ström"></button>` });
+  };
   const lampEnhet = (id, k) => {
     const L = A.ljus(id), info = A.lampInfo(k, id), s = S(id);
     if (!L.finns) return enhet({ namn: info.namn || id, sub: 'Hittas inte', ikon: 'mdi:help', produkt: A.produkt('glod', false), av: true });
@@ -2948,10 +2969,16 @@ if (!window.Aura || window.Aura.v !== VER) {
       produkt: A.produkt(A.lamptyp(info, s), L.on, L.c), pa: L.on, dim: L.dim, av: L.av, c: L.c, fyll: L.on && L.dim ? L.pct : 0,
       attr: `data-dim="${id}" data-pct="${L.pct}"`, ikA: (L.dim && !L.av) ? `data-a="ljuspanel" data-e="${id}" aria-label="Färg och ljusstyrka"` : "", tgl: `<span class="vxl ${L.on ? 'pa' : ''}"></span>` });
   };
+  const enhetRad = (id, k) => {
+    if (id.startsWith('light.')) return lampEnhet(id, k);
+    const info = A.lampInfo(k, id);
+    if (id.startsWith('switch.') && harLampEffekt(info)) return plugEnhet(id, k);
+    return lampEnhet(id, k);
+  };
   R.enheter = (_, k) => {
     const r = rumNu(k);
     let rutor = [];
-    if (r) rutor = r.lampor.map(l => lampEnhet(l.e, k));
+    if (r) rutor = r.lampor.map(l => enhetRad(l.e, k));
     else {
       k.rum.forEach((rm, i) => {
         const L = rm.lampor.map(l => A.ljus(l.e)).filter(x => x.finns), on = L.filter(x => x.on);
@@ -3236,7 +3263,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       + k.rum.map((r, i) => { const L = r.lampor.map(l => A.ljus(l.e)).filter(x => x.finns), on = L.filter(x => x.on).length, t = tal(r.temp);
         return `<div class="rumsek" data-rumsek="${i}" style="--rader:${Math.max(1, Math.ceil(r.lampor.length / 4))}"><div class="rr"><div><h2>${esc(r.namn)}</h2><span class="dim">${[t != null ? grad(t) + '°' : '', `${on} av ${L.length} tända`].filter(Boolean).join(' · ')}</span></div>
           ${L.length ? `<button class="vxl ${on ? 'pa' : ''}" data-a="rumtgl" data-i="${i}" aria-label="Tänd eller släck rummet"></button>` : ''}</div>
-          <div class="tiles">${r.lampor.map(l => lampEnhet(l.e, k)).join('')}</div>${A.rumExtra(r)}</div>`; }).join('');
+          <div class="tiles">${r.lampor.map(l => enhetRad(l.e, k)).join('')}</div>${A.rumExtra(r)}</div>`; }).join('');
   };
 
   // Media-sidan
@@ -6486,7 +6513,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.ned = (e, rot) => {
     const knapp = e.target.closest("[data-a]");
     const t = e.target.closest('[data-dim]');
-    if (!t || !rot.contains(t) || (knapp && t.contains(knapp)) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!t || t.classList.contains('enh-plugg') || !rot.contains(t) || (knapp && t.contains(knapp)) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const id = t.dataset.dim, r = t.getBoundingClientRect();
     const d = A.drag = { t, id, x0: e.clientX, y0: e.clientY, w: r.width, start: +t.dataset.pct || 0, pct: +t.dataset.pct || 0, dim: t.classList.contains('dim'), flytt: false, lang: false, avbruten: false };
     try { t.setPointerCapture(e.pointerId); } catch (x) {}
