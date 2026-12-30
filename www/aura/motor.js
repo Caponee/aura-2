@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.5";
+const VER = "3.24.6";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -728,7 +728,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .gnchip .chip-ik { background:none; color:inherit; } .gnchip b { font-variant-numeric:tabular-nums; }
     .chip.ha-meny { flex:none; padding:5px 5px 5px 6px; gap:0; }
     .chip.ha-meny .chip-ik { background:var(--yta2); color:var(--text); }
-    .aura.ha-chrome-off > .main { padding-top:max(14px, calc(8px + env(safe-area-inset-top, 0px))); }
+    .aura.ha-chrome-off > .main { padding-top:8px; }
     .main { position:relative; z-index:1; min-width:0; }
     .sida { display:none; }
     ${visa} { display:block; }
@@ -788,7 +788,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .gnchip:not(.pa) .chip-ik { color:inherit; margin:0; }
       .chip.ha-meny { order:-1; }
       .main { padding:14px 12px calc(100px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; }
-      .aura.ha-chrome-off > .main { padding-top:max(12px, calc(8px + env(safe-area-inset-top, 0px))); }
+      .aura.ha-chrome-off > .main { padding-top:8px; }
       .aura { --gap:12px; }
     }
 
@@ -3031,7 +3031,10 @@ if (!window.Aura || window.Aura.v !== VER) {
           rutor.push(enhet({ namn: 'Kaffe', sub: br ? 'Brygger …' : pa ? 'Redo' : 'Avstängd', ikon: 'mdi:coffee-outline', pa, produkt: A.produkt('kaffe', pa, '', { brygger: br }), c: '210,160,125',
             attr: 'data-a="sida" data-v="hushall"', tgl: st ? `<button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="switch.toggle" data-e="${st.entity_id}" aria-label="Ström"></button>` : '' })); } }
     }
-    const aktiva = rutor.filter(x => x.startsWith('<div class="enh pa')).length;
+    let aktiva = 0;
+    const raknaPa = (ids) => { const sedda = new Set(); ids.forEach(id => { if (sedda.has(id)) return; sedda.add(id); const Lj = A.ljus(id); if (Lj.finns && Lj.on) aktiva++; }); };
+    if (r) raknaPa(r.lampor.map(l => l.e));
+    else k.rum.forEach(rm => raknaPa(rm.lampor.map(l => l.e)));
     const extra = r ? A.rumExtra(r) : '';
     if (r && !rutor.length) return extra;
     const rub = r ? 'Lampor' : 'Mina enheter';
@@ -6091,6 +6094,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.uppdateraStil = (el) => { const sty = el && el.shadowRoot && el.shadowRoot.querySelector('style'); if (sty && A.k) sty.textContent = A.css(A.k); };
   A.haChrome = {
     header: null,
+    _host: null,
+    _view: null,
     init() {
       if (A.haChrome._klar) return;
       A.haChrome._klar = true;
@@ -6140,18 +6145,42 @@ if (!window.Aura || window.Aura.v !== VER) {
       return false;
     },
     dolj(ll) {
+      if (!ll || !ll.host) return;
       const h = ll.querySelector('.header') || ll.querySelector('app-header');
-      if (!h || A.haChrome.header === h) return;
-      A.haChrome.aterstall();
-      h.dataset.auraHdrGomd = '1';
-      h.style.setProperty('display', 'none', 'important');
-      A.haChrome.header = h;
+      if (h && A.haChrome.header !== h) {
+        A.haChrome.aterstall();
+        h.dataset.auraHdrGomd = '1';
+        h.style.setProperty('display', 'none', 'important');
+        A.haChrome.header = h;
+      } else if (!h && !A.haChrome.header) A.haChrome.aterstall();
+      const host = ll.host;
+      A.haChrome._host = host;
+      host.dataset.auraLlGap = '1';
+      host.style.setProperty('--header-height', '0px');
+      const view = ll.querySelector('#view');
+      A.haChrome._view = view;
+      if (view) {
+        view.dataset.auraLlGap = '1';
+        view.style.setProperty('padding-top', '0px', 'important');
+        view.style.setProperty('margin-top', '0px', 'important');
+        view.style.setProperty('min-height', '100vh');
+      }
     },
     aterstall() {
       const h = A.haChrome.header;
-      if (!h) return;
-      if (h.isConnected) { h.style.removeProperty('display'); delete h.dataset.auraHdrGomd; }
+      if (h && h.isConnected) { h.style.removeProperty('display'); delete h.dataset.auraHdrGomd; }
       A.haChrome.header = null;
+      const host = A.haChrome._host;
+      if (host && host.isConnected) { host.style.removeProperty('--header-height'); delete host.dataset.auraLlGap; }
+      A.haChrome._host = null;
+      const view = A.haChrome._view;
+      if (view && view.isConnected) {
+        view.style.removeProperty('padding-top');
+        view.style.removeProperty('margin-top');
+        view.style.removeProperty('min-height');
+        delete view.dataset.auraLlGap;
+      }
+      A.haChrome._view = null;
     },
     sync() {
       const ll = A.haChrome.llRoot();
