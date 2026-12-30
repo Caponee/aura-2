@@ -79,7 +79,7 @@ const AAParse = {
   },
 };
 
-const VER = '1.1.0';
+const VER = '1.1.1';
 if (!document.getElementById('aa-font')) {
   const l = document.createElement('link');
   l.id = 'aa-font';
@@ -485,7 +485,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
 
   AA.laddaReg = async () => {
     const nu = Date.now();
-    if (AA.reg && nu - AA._regT < 60000) return;
+    if (AA.reg && nu - AA._regT < 60000) return false;
     AA._regT = nu;
     try {
       const [ents, devs, cats] = await Promise.all([
@@ -502,8 +502,10 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         AA.dev[d.id] = d;
       });
       AA.cats = cats || [];
+      return true;
     } catch (e) {
       console.warn('AuraAuto registry', e);
+      return false;
     }
   };
 
@@ -704,9 +706,9 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     if (snap.expand) AA.expand = snap.expand;
   };
 
-  AA.skal = () => {
+  AA.flikarButtonsHtml = () => {
     const showPlejd = AA.harPlejd();
-    const flikHtml = [
+    return [
       ['auto', 'Automationer'],
       ...(showPlejd ? [['plejd', 'Plejd-labb']] : []),
       ['tl', 'Tidslinje'],
@@ -716,6 +718,20 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
           `<button type="button" class="flik ${AA.aktFlik() === id ? 'på' : ''}" data-a="flik" data-v="${id}">${t}</button>`,
       )
       .join('');
+  };
+
+  AA.rittaFlikar = (rot) => {
+    const nav = rot && rot.querySelector('nav.flikar');
+    if (!nav) return false;
+    const sig = AA.harPlejd() ? '1' : '0';
+    if (nav.dataset.plejdSig === sig) return false;
+    nav.dataset.plejdSig = sig;
+    nav.innerHTML = AA.flikarButtonsHtml();
+    return true;
+  };
+
+  AA.skal = () => {
+    const flikHtml = AA.flikarButtonsHtml();
     return `<div class="aa-app aa ${AA.tema === 'mork' ? 'mork' : 'ljus'} ha-chrome-off">
       <header class="hdr">
         <button type="button" class="meny" data-a="meny" aria-label="Meny">≡</button>
@@ -873,21 +889,43 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       .join('');
   };
 
-  AA.plejdKanalNyckel = (id, e) => {
-    const oid = (e && e.entity_id && e.entity_id.split('/').pop()) || (e && e.unique_id) || id;
-    const slug = String(oid).replace(/\.(start_brightness|minimum_brightness|maximum_brightness|transition_time).*$/i, '');
-    const ch = slug.match(/_(\d+)$/) || id.match(/_(\d+)_/);
-    if (ch) return slug.replace(/_\d+$/, '') + '::ch' + ch[1];
-    return slug + '::ch0';
+  AA.plejdParamTyp = (id) => {
+    const oid = (id.split('.')[1] || '').toLowerCase();
+    if (/start_brightness/.test(oid)) return 'start';
+    if (/minimum_brightness/.test(oid)) return 'min';
+    if (/maximum_brightness/.test(oid)) return 'max';
+    if (/transition_time/.test(oid)) return 'trans';
+    return oid;
   };
 
-  AA.plejdKanalEtikett = (id, e) => {
-    const fn = AA.hass.states[id]?.attributes?.friendly_name || '';
-    if (/\bkanal\s*\d/i.test(fn)) return fn.replace(/.*?(kanal\s*\d+).*/i, '$1');
-    if (/\bch\s*\d/i.test(fn)) return fn.match(/\bch\s*\d+/i)[0];
-    const uk = (e && e.unique_id) || id;
-    const m = String(uk).match(/_(\d+)_/);
-    return m ? `Kanal ${m[1]}` : fn || 'Kanal';
+  AA.plejdKanalIndex = (id, e, deviceEnts) => {
+    const oid = (id.split('.')[1] || '').toLowerCase();
+    const uk = String((e && e.unique_id) || '').toLowerCase();
+    const fn = (AA.hass.states[id]?.attributes?.friendly_name || '').toLowerCase();
+    const src = `${oid} ${uk} ${fn}`;
+    let m = oid.match(/_(\d+)_(?:start_brightness|minimum_brightness|maximum_brightness|transition_time)/);
+    if (m) return Math.max(1, parseInt(m[1], 10));
+    m = oid.match(/(?:start_brightness|minimum_brightness|maximum_brightness|transition_time)_(\d+)$/);
+    if (m) return Math.max(1, parseInt(m[1], 10));
+    m = oid.match(/_(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n >= 2 && n <= 9) return n;
+    }
+    if (/\bkanal\s*(\d+)|\bch\s*(\d+)|channel\s*(\d+)/i.test(src)) {
+      const km = src.match(/\bkanal\s*(\d+)|\bch\s*(\d+)|channel\s*(\d+)/i);
+      const n = +(km[1] || km[2] || km[3]);
+      if (n > 0) return n;
+    }
+    const typ = AA.plejdParamTyp(id);
+    const peers = deviceEnts
+      .filter((x) => x.startsWith('number.') && AA.plejdParamTyp(x) === typ)
+      .sort((a, b) => a.localeCompare(b, 'sv'));
+    if (peers.length > 1) {
+      const ix = peers.indexOf(id);
+      if (ix >= 0) return ix + 1;
+    }
+    return 1;
   };
 
   AA.plejdGrupp = () => {
@@ -896,30 +934,44 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     const dev = AA.dev || {};
     const byDev = {};
     const entNamn = (id) => h[id]?.attributes?.friendly_name || id;
-    const ensure = (did, kanalKey, kanalLabel) => {
+    const perDevice = {};
+    Object.keys(h).forEach((id) => {
+      if (!AA.erPlejdEnt(id)) return;
+      const e = reg[id] || {};
+      const did = e.device_id || id;
+      (perDevice[did] = perDevice[did] || []).push(id);
+    });
+    const ensure = (did, kanalIdx) => {
+      const kanalKey = `ch${kanalIdx}`;
       if (!byDev[did]) {
         byDev[did] = { id: did, namn: dev[did]?.name_by_user || dev[did]?.name || 'Plejd-enhet', kanaler: {} };
       }
-      if (!byDev[did].kanaler[kanalKey]) byDev[did].kanaler[kanalKey] = { label: kanalLabel, nums: [], faults: [] };
+      if (!byDev[did].kanaler[kanalKey])
+        byDev[did].kanaler[kanalKey] = { label: `Kanal ${kanalIdx}`, nums: [], faults: [] };
       return byDev[did].kanaler[kanalKey];
     };
     Object.keys(h).forEach((id) => {
       if (!AA.erPlejdEnt(id)) return;
       const e = reg[id] || {};
       const did = e.device_id || id;
+      const devIds = perDevice[did] || [id];
+      const ch = AA.plejdKanalIndex(id, e, devIds);
       if (id.startsWith('number.') && /brightness|transition_time/i.test(id)) {
-        const k = AA.plejdKanalNyckel(id, e);
-        const g = ensure(did, k, AA.plejdKanalEtikett(id, e));
-        g.nums.push(id);
+        ensure(did, ch).nums.push(id);
         if (!byDev[did].namn || byDev[did].namn === 'Plejd-enhet') byDev[did].namn = dev[did]?.name_by_user || dev[did]?.name || entNamn(id);
       }
       if (id.startsWith('binary_sensor.') && id.endsWith('_fault')) {
-        const k = AA.plejdKanalNyckel(id, e);
-        const g = ensure(did, k, AA.plejdKanalEtikett(id, e));
-        g.faults.push(id);
+        ensure(did, ch).faults.push(id);
       }
     });
-    return Object.values(byDev).filter((d) => Object.keys(d.kanaler).length);
+    return Object.values(byDev)
+      .filter((d) => Object.keys(d.kanaler).length)
+      .map((d) => {
+        d.kanaler = Object.fromEntries(
+          Object.entries(d.kanaler).sort(([a], [b]) => parseInt(a.replace('ch', ''), 10) - parseInt(b.replace('ch', ''), 10)),
+        );
+        return d;
+      });
   };
 
   AA.plejdLabel = (id) => {
@@ -937,7 +989,9 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     if (!gr.length) return '<div class="tom">Inga Plejd-enheter hittades</div>';
     return gr
       .map((g) => {
-        const kanaler = Object.values(g.kanaler || {});
+        const kanaler = Object.keys(g.kanaler || {})
+          .sort((a, b) => parseInt(a.replace('ch', ''), 10) - parseInt(b.replace('ch', ''), 10))
+          .map((k) => g.kanaler[k]);
         const kanalHtml = kanaler
           .map((ch) => {
             const faultOn = (ch.faults || []).some((fid) => AA.hass.states[fid]?.state === 'on');
@@ -1022,7 +1076,13 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     const rot = AA.rot(el);
     if (!rot || !AA.hass) return;
     const snap = AA.uiSnap(rot);
+    const plejdFore = AA.harPlejd();
     await AA.laddaReg();
+    const plejdEfter = AA.harPlejd();
+    const flikarNy = AA.rittaFlikar(rot);
+    if (flikarNy || plejdFore !== plejdEfter) {
+      if (plejdEfter && !plejdFore) delete rot.querySelector('[data-aa="innehall"]')?.dataset.sig;
+    }
     const sty = el.shadowRoot?.querySelector('style');
     if (sty) sty.textContent = AA.css();
     rot.classList.toggle('mork', AA.tema === 'mork');
