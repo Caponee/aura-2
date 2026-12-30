@@ -2,18 +2,19 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.8";
+const VER = "3.25.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
   const A = window.Aura = {
-    v: VER, kort: new Set(), opt: {}, kal: {}, todo: {}, todoSub: {}, vader: {}, vaderSub: {},
+    v: VER, kort: new Set(), opt: {}, kal: {}, kal14: {}, elHist: { cache: {} }, todo: {}, todoSub: {}, vader: {}, vaderSub: {},
     sida: 'hem', rum: 'oversikt', spelare: '', mflik: 'bib', sok: null, bib: {}, kalla: {}, album: {}, spar: {}, ko: {},
     kaffeVal: null, las: null, drag: null, skalK: null, skalC: '', S: {}
   };
   const minne = (n, v) => { try { if (v === undefined) return localStorage.getItem('aura.' + n); localStorage.setItem('aura.' + n, v); } catch (e) {} return null; };
   A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || '';
   A.bussP = (() => { try { const x = JSON.parse(minne('buss') || 'null'); return x && x.t > Date.now() - 10 * 6e4 ? x : null; } catch (e) { return null; } })();
+  A.elHistDagar = +minne('elhistd') || 7;
   try { A.kalla = JSON.parse(minne('kalla') || '{}') || {}; } catch (e) { A.kalla = {}; }
 
   if (!document.getElementById('aura-font')) {
@@ -238,7 +239,9 @@ if (!window.Aura || window.Aura.v !== VER) {
       radar: v._radar === true, norrsken: v._norrsken !== false,
       smhi: v._smhi_prefix || '', varning: v._smhi_varning || '', varningAktiv: v._smhi_varning_aktiv || '', mane: v._mane || '',
       vader: v._vader || '', pollen: v._pollen_prefix || '', pollenPlats: v._pollen_plats || v._plats || '',
-      inne: v._temp_inne || '', fuktInne: v._fukt_inne || '', attGora: v._att_gora || '', handla: A.hlListor(v._handla).length ? A.hlListor(v._handla)[0].e : '', handlaListor: A.hlListor(v._handla), kalendrar: lista(v._kalendrar),
+      inne: v._temp_inne || '', fuktInne: v._fukt_inne || '', attGora: v._att_gora || '', handla: A.hlListor(v._handla).length ? A.hlListor(v._handla)[0].e : '', handlaListor: A.hlListor(v._handla),
+      kalender: v._kalender || '', kalendrar: lista(v._kalendrar),
+      energiHistorik: lista(v._energi_historik).map(x => typeof x === 'string' ? { e: x, namn: namn(x) } : { e: x.entity || x.e, namn: x.namn || namn(x.entity || x.e || '') }).filter(x => x.e),
       // En eller flera robotdammsugare: entitet, eller { entity, namn, batteri, karta }. Tomt = alla vacuum.* hittas själv, false = inga
       dammar: (v._dammsugare === false ? [] : lista(v._dammsugare).length ? lista(v._dammsugare) : Object.keys(h.states).filter(id => id.startsWith('vacuum.'))).map((x, i) => {
         const d = typeof x === 'string' ? { e: x } : { e: x.entity || x.e, namn: x.namn, batteri: x.batteri, popup: x.popup, karta: x.karta,
@@ -892,6 +895,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .hero-chips { display:flex; gap:8px; flex-wrap:wrap; } button.hc { font-family:inherit; color:inherit; cursor:pointer; max-width:100%; } button.hc:active { transform:scale(.96); }
     .hc { min-width:0; } .hc > :not(ha-icon) { overflow:hidden; text-overflow:ellipsis; }
     @media (min-width:1000px) and (min-height:580px) { .aura[data-sida="hem"] .topp .vtopp { display:none; } }
+    .hc-hint { display:inline-flex; align-items:center; gap:3px; opacity:.72; font-weight:800; margin-left:2px; }
     .hc { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; font-size:12.5px; font-weight:800;
       background:rgba(255,255,255,.16); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.2); }
     .hero-topp { position:absolute; top:16px; right:16px; z-index:2; }
@@ -1300,11 +1304,24 @@ if (!window.Aura || window.Aura.v !== VER) {
     .nasta { display:flex; align-items:center; gap:12px; padding:10px; border-radius:16px; background:var(--yta2); margin-bottom:14px; }
 
     /* ── Energi ── */
-    .ellay { display:grid; grid-template-columns:320px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto auto; gap:var(--gap); }
-    .ellay > [data-s="elnu"] { grid-column:1; grid-row:1 / 4; } .ellay > [data-s="elgraf"] { grid-column:2 / 4; grid-row:1; } .ellay > [data-s="elapp"] { grid-column:2 / 4; grid-row:2; }
-    .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:3; }
+    .ellay { display:grid; grid-template-columns:320px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto auto auto; gap:var(--gap); }
+    .ellay > [data-s="elnu"] { grid-column:1; grid-row:1 / 5; } .ellay > [data-s="elgraf"] { grid-column:2 / 4; grid-row:1; } .ellay > [data-s="elapp"] { grid-column:2 / 4; grid-row:2; }
+    .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="elhist"] { grid-column:2 / 4; grid-row:3; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:4; }
     /* Med elbil: kompakt bilkort under "Just nu" */
-    .ellay > .el-vanster { grid-column:1; grid-row:1 / 4; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
+    .ellay > .el-vanster { grid-column:1; grid-row:1 / 5; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
+    .elhist { display:flex; flex-direction:column; gap:10px; }
+    .eh-seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:999px; background:var(--yta2); margin-left:auto; flex:none; }
+    .eh-seg button { padding:7px 12px; border-radius:999px; font-size:12px; font-weight:800; color:var(--dim); background:transparent; border:0; cursor:pointer; }
+    .eh-seg button.pa { background:var(--pill-act-bg); color:var(--pill-act-fg); box-shadow:0 4px 12px -6px rgba(0,0,0,.35); }
+    .eh-kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; }
+    .eh-kpi > div { padding:10px 12px; border-radius:16px; background:var(--yta2); } .eh-kpi span { display:block; font-size:11px; font-weight:800; color:var(--dim); } .eh-kpi b { font-size:18px; font-weight:800; letter-spacing:-.03em; }
+    .eh-staplar { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:5px; align-items:end; height:140px; margin-top:4px; }
+    .eh-stapel { position:relative; height:100%; } .eh-stapel i { position:absolute; left:2px; right:2px; bottom:0; height:var(--h); border-radius:8px 8px 4px 4px; background:linear-gradient(180deg, color-mix(in srgb, var(--acc) 82%, #fff), var(--acc)); opacity:.9; }
+    .eh-stapel b { position:absolute; bottom:calc(var(--h) + 4px); left:50%; transform:translateX(-50%); font-size:10px; font-weight:800; color:var(--dim); white-space:nowrap; }
+    .eh-axel { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:5px; font-size:10px; font-weight:800; color:var(--svag); text-align:center; }
+    .eh-brk { display:grid; gap:8px; margin-top:4px; } .eh-brk-r { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; align-items:center; font-size:12.5px; font-weight:800; }
+    .eh-brk-r span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .eh-brk-r b { font-variant-numeric:tabular-nums; color:var(--acc); }
+    .eh-brk-bar { grid-column:1 / -1; height:5px; border-radius:3px; background:var(--yta3); overflow:hidden; } .eh-brk-bar i { display:block; height:100%; background:var(--acc); border-radius:3px; }
     .tl-lista { display:grid; gap:8px; margin-top:4px; }
     .tl-r { display:grid; grid-template-columns:minmax(0, 1fr) minmax(56px, 72px); grid-template-rows:auto auto; gap:4px 10px; align-items:center; width:100%; padding:10px 12px; border-radius:16px; background:var(--yta2); text-align:left; }
     .tl-r:active { transform:scale(.98); } .tl-n { grid-column:1; font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2195,21 +2212,122 @@ if (!window.Aura || window.Aura.v !== VER) {
     }
     return A.vader[nyck] || [];
   };
-  A.hamtaKal = async (ids) => {
-    const k = ids.join(','), c = A.kal[k];
-    if (!ids.length || (c && (c.laddar || Date.now() - c.t < 5 * 60e3))) return;
-    A.kal[k] = Object.assign({}, c, { laddar: true, t: Date.now() });
+  A.kalMetas = (k) => {
+    let raw = lista(k.kalendrar);
+    if (!raw.length && k.kalender) raw = [k.kalender];
+    if (!raw.length) return Object.keys(A.hass.states).filter(id => id.startsWith('calendar.')).map((e, i) => ({ e, namn: namn(e), farg: PALETT[i % PALETT.length] }));
+    return raw.map((x, i) => {
+      if (typeof x === 'string') return { e: x, namn: namn(x), farg: PALETT[i % PALETT.length] };
+      const e = x.entity || x.e || '';
+      return { e, namn: x.namn || namn(e), farg: A.fcss(x.farg || PALETT[i % PALETT.length]) };
+    }).filter(x => x.e);
+  };
+  A.kalKalNyttig = (e) => !/^vecka\s*\d+/i.test((e && e.titel) || '');
+  A.kalHandelser = (svar, metas) => {
+    const resp = (svar && svar.response) || svar || {};
+    const lst = [];
+    metas.forEach(m => ((resp[m.e] && resp[m.e].events) || []).forEach(e => lst.push({
+      cal: m.e, calNamn: m.namn, farg: m.farg, titel: e.summary || '(Utan titel)', plats: e.location || '',
+      start: e.start, slut: e.end, heldag: !String(e.start).includes('T')
+    })));
+    lst.sort((a, b) => new Date(a.heldag ? a.start + 'T00:00' : a.start) - new Date(b.heldag ? b.start + 'T00:00' : b.start));
+    return lst;
+  };
+  A.kalAttribut = (metas) => {
+    const lst = [], nu = Date.now();
+    metas.forEach(m => {
+      const s = S(m.e); if (!s) return;
+      const a = s.attributes || {}, st = a.start_time || a.start, en = a.end_time || a.end;
+      if (!st) return;
+      const heldag = !String(st).includes('T');
+      const slut = en || st;
+      if (new Date(heldag ? slut + 'T23:59' : slut) < nu - 36e5) return;
+      lst.push({ cal: m.e, calNamn: m.namn, farg: m.farg, titel: a.message || namn(m.e), plats: a.location || '',
+        start: st, slut: en || st, heldag });
+    });
+    return lst;
+  };
+  A.kalDagRub = (d) => {
+    const nu = new Date(), idag = new Date(nu); idag.setHours(0, 0, 0, 0);
+    const im = new Date(idag); im.setDate(im.getDate() + 1);
+    const ds = new Date(d); ds.setHours(0, 0, 0, 0);
+    if (+ds === +idag) return 'Idag';
+    if (+ds === +im) return 'Imorgon';
+    return forsta(ds.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'short' }));
+  };
+  A.kalEventTid = (e) => {
+    if (e.heldag) return 'Heldag';
+    const s = new Date(e.start), t = new Date(e.slut || e.start);
+    return `${hm(s)}–${hm(t)}`;
+  };
+  A.kalNasta = (k) => {
+    const metas = A.kalMetas(k).filter(m => S(m.e)); if (!metas.length) return null;
+    const key = metas.map(m => m.e).join(',');
+    A.hamtaKal(k);
+    const l = ((A.kal[key] || {}).lista) || [], nu = new Date();
+    const e = l.find(x => A.kalKalNyttig(x) && (x.heldag ? new Date(x.start + 'T23:59') >= nu : new Date(x.slut || x.start) > nu));
+    const kvar = l.filter(x => A.kalKalNyttig(x) && (x.heldag ? new Date(x.start + 'T23:59') >= nu : new Date(x.slut || x.start) > nu)).length;
+    return e ? { e, kvar, metas } : (kvar ? { e: l[0], kvar, metas } : null);
+  };
+  A.hamtaKalPeriod = async (k, dagar) => {
+    const metas = A.kalMetas(k).filter(m => S(m.e)), ids = metas.map(m => m.e);
+    if (!ids.length) return;
+    const key = dagar > 7 ? ids.join(',') + '|14' : ids.join(','), box = dagar > 7 ? A.kal14 : A.kal, c = box[key];
+    if (c && (c.laddar || Date.now() - c.t < 5 * 60e3)) return;
+    box[key] = Object.assign({}, c, { laddar: true, t: Date.now() });
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const slut = new Date(start); slut.setDate(slut.getDate() + dagar);
+    let lista = [];
     try {
-      const start = new Date(); start.setHours(0, 0, 0, 0);
-      const slut = new Date(start); slut.setDate(slut.getDate() + 2);
-      const r = await A.hass.callService('calendar', 'get_events', { start_date_time: start.toISOString(), end_date_time: slut.toISOString() }, { entity_id: ids }, false, true);
-      const svar = (r && r.response) || {}, lst = [];
-      ids.forEach((id, i) => ((svar[id] && svar[id].events) || []).forEach(e =>
-        lst.push({ farg: PALETT[i % PALETT.length], titel: e.summary, plats: e.location, start: e.start, slut: e.end, heldag: !String(e.start).includes('T') })));
-      lst.sort((a, b) => new Date(a.start) - new Date(b.start));
-      A.kal[k] = { lista: lst, t: Date.now() };
-    } catch (e) { A.kal[k] = { lista: [], fel: true, t: Date.now() }; }
+      let r;
+      try {
+        r = await A.hass.callWS({ type: 'call_service', domain: 'calendar', service: 'get_events',
+          service_data: { start_date_time: start.toISOString(), end_date_time: slut.toISOString() },
+          target: { entity_id: ids }, return_response: true });
+      } catch (e) {
+        r = await A.hass.callService('calendar', 'get_events', { start_date_time: start.toISOString(), end_date_time: slut.toISOString() }, { entity_id: ids }, false, true);
+      }
+      lista = A.kalHandelser(r, metas);
+    } catch (e) { lista = A.kalAttribut(metas); box[key] = { lista, fel: true, t: Date.now() }; A.patchaSnart(); return; }
+    box[key] = { lista, t: Date.now() };
     A.patchaSnart();
+  };
+  A.hamtaKal = (k) => A.hamtaKalPeriod(k, 2);
+  A.hamtaKal14 = (k) => A.hamtaKalPeriod(k, 14);
+  A.elHistKallor = (k) => {
+    let list = (k.energiHistorik || []).filter(x => S(x.e));
+    if (!list.length) {
+      const fall = k.elIdagKwh || (k.elPrefix && `sensor.${k.elPrefix}_accumulated_consumption`);
+      if (fall && S(fall)) list = [{ e: fall, namn: 'Förbrukning' }];
+    }
+    return list;
+  };
+  A.elHistAgg = (raw, ids, dagar) => {
+    const perDay = new Map(), perId = {};
+    ids.forEach(id => { perId[id] = 0; (raw[id] || []).forEach(row => {
+      const ch = Math.max(0, +(row.change ?? row.sum ?? row.state ?? 0) || 0);
+      perId[id] += ch;
+      const dk = new Date(row.start).toDateString();
+      perDay.set(dk, (perDay.get(dk) || 0) + ch);
+    }); });
+    const days = [], slut = new Date(); slut.setHours(0, 0, 0, 0);
+    for (let i = dagar - 1; i >= 0; i--) { const d = new Date(slut); d.setDate(d.getDate() - i); days.push({ d, dk: d.toDateString(), kwh: perDay.get(d.toDateString()) || 0 }); }
+    const tot = days.reduce((s, x) => s + x.kwh, 0);
+    return { days, perId, tot, snitt: dagar ? tot / dagar : 0 };
+  };
+  A.hamtaElHist = (k, dagar, tvinga) => {
+    dagar = dagar || A.elHistDagar || 7;
+    const kallor = A.elHistKallor(k), ids = kallor.map(x => x.e);
+    if (!ids.length) return null;
+    const key = ids.join(',') + '|' + dagar, c = A.elHist.cache[key];
+    if (!tvinga && c && (c.laddar || Date.now() - c.t < 5 * 60e3)) return c;
+    if (!c || !c.laddar) A.elHist.cache[key] = Object.assign({}, c, { laddar: true, t: Date.now(), dagar, kallor });
+    const slut = new Date(); slut.setHours(0, 0, 0, 0); slut.setDate(slut.getDate() + 1);
+    const start = new Date(slut); start.setDate(start.getDate() - dagar);
+    A.hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), end_time: slut.toISOString(), statistic_ids: ids, period: 'day', types: ['change'] })
+      .then(r => { const data = A.elHistAgg(r || {}, ids, dagar); A.elHist.cache[key] = { t: Date.now(), dagar, kallor, data, laddar: false }; A.patchaSnart(); })
+      .catch(() => { A.elHist.cache[key] = { t: Date.now(), dagar, kallor, data: A.elHistAgg({}, ids, dagar), fel: true, laddar: false }; A.patchaSnart(); });
+    return A.elHist.cache[key];
   };
   A.hamtaTodo = (id) => {
     if (!id || A.todoSub[id]) return;
@@ -2539,11 +2657,11 @@ if (!window.Aura || window.Aura.v !== VER) {
       // Solskydd, kväll och morgon för gardiner och rullgardiner
       A.portForslag(k).filter(f => f.prio === 2).forEach(f => add(f.nyckel, f));
       // Något i kalendern börjar snart
-      const kids = (k.kalendrar.length ? k.kalendrar : Object.keys(A.hass.states).filter(id => id.startsWith('calendar.'))).filter(id => S(id));
-      if (kids.length) { A.hamtaKal(kids); const kc = A.kal[kids.join(',')];
+      const kalKey = A.kalMetas(k).filter(m => S(m.e)).map(m => m.e).join(',');
+      if (kalKey) { A.hamtaKal(k); const kc = A.kal[kalKey];
         const e = kc && kc.lista && kc.lista.find(e => !e.heldag && Date.parse(e.start) - nu > -5 * 6e4 && Date.parse(e.start) - nu < 60 * 6e4);
         if (e) { const min = Math.round((Date.parse(e.start) - nu) / 6e4);
-          add(`kal:${e.titel}:${e.start}`, { t: min > 0 ? `Om ${min} min: ${e.titel}` : `Nu: ${e.titel}`, s: `Börjar kl ${hm(new Date(e.start))}${e.plats ? ' · ' + e.plats : ''}.`, knapp: 'Visa kalendern', a: 'data-a="sida" data-v="hushall"' }); }
+          add(`kal:${e.titel}:${e.start}`, { t: min > 0 ? `Om ${min} min: ${e.titel}` : `Nu: ${e.titel}`, s: `Börjar kl ${hm(new Date(e.start))}${e.plats ? ' · ' + e.plats : ''}.`, knapp: 'Visa kalendern', a: 'data-a="kalmodal"' }); }
       }
       // Bussen på vardagsmorgonen
       if (k.buss && idag.getDay() >= 1 && idag.getDay() <= 5 && h >= 6 && h < 9 && !A.bussP) {
@@ -2936,12 +3054,12 @@ if (!window.Aura || window.Aura.v !== VER) {
     } else {
       // Översikten: dagens viktigaste som inte syns i korten runt omkring – nästa händelse, bussen, handlingslistan, solen
       const nu = new Date(), h = nu.getHours(), lank = 'data-a="sida" data-v="hushall"';
-      const kids = (k.kalendrar.length ? k.kalendrar : Object.keys(A.hass.states).filter(id => id.startsWith('calendar.'))).filter(id => S(id));
-      if (kids.length) { A.hamtaKal(kids); const c = A.kal[kids.join(',')], l = (c && c.lista) || [], imorgon = new Date(+nu + 864e5).toDateString();
-        const nyttig = (e) => !/^vecka\s*\d+/i.test(e.titel || '');
-        const e = l.find(e => !e.heldag && new Date(e.slut) > nu && nyttig(e)) || l.find(e => e.heldag && nyttig(e) && new Date(e.start + 'T23:59') >= nu);
-        if (e) { const st = new Date(e.heldag ? e.start + 'T00:00' : e.start), pagar = !e.heldag && st <= nu, dag = st.toDateString();
-          if (dag === nu.toDateString() || dag === imorgon) chips.push([`${ik('mdi:calendar-blank-outline', 15)}${pagar ? 'Nu: ' : dag === imorgon ? 'Imorgon ' : ''}${e.heldag || pagar ? '' : hm(st) + ' '}${esc(e.titel)}`, lank]); } }
+      const kn = A.kalNasta(k);
+      if (kn && kn.e) { const e = kn.e, st = new Date(e.heldag ? e.start + 'T00:00' : e.start), pagar = !e.heldag && st <= nu;
+        const imorgon = new Date(+nu + 864e5).toDateString(), dag = st.toDateString();
+        const tid = e.heldag || pagar ? '' : hm(st) + ' ';
+        const hint = kn.kvar > 1 ? `<span class="hc-hint">${kn.kvar} · ${ik('mdi:chevron-right', 14)}</span>` : `<span class="hc-hint">${ik('mdi:chevron-right', 14)}</span>`;
+        chips.push([`${ik('mdi:calendar-blank-outline', 15)}${pagar ? 'Nu: ' : dag === imorgon ? 'Imorgon ' : ''}${tid}${esc(e.titel)}${hint}`, 'data-a="kalmodal"']); }
       if (k.buss) { const d = A.bussData(k), n = d && d.avg[0]; if (n) { const min = Math.round((n.t - Date.now()) / 6e4), ga = d.gang ? min - d.gang : null;
         if (min >= 0 && min <= 60) chips.push([`${ik('mdi:bus', 15)}${ga != null && ga >= 0 && ga <= 15 ? `Gå om ${ga} min` : `${d.linje ? 'Buss ' + esc(d.linje) + ' ' : 'Bussen '}om ${min} min`}`, lank]); } }
       if (k.handla) { const id = A.hlId(k); A.hamtaTodo(id); const n = (A.todo[id] || []).filter(x => x.status !== 'completed').length;
@@ -3957,6 +4075,29 @@ if (!window.Aura || window.Aura.v !== VER) {
         ${d.salt != null ? ruta('Sålt idag', `${kr(d.salt, 1)} kWh`) : ''}${d.eget != null ? ruta('Eget bruk', `${Math.round(d.eget)} %`) : ''}
         ${d.varde != null ? ruta('Värde idag', `<span style="color:var(--acc)">≈ ${kr(d.varde, 0)} kr</span>`) : ''}</div>`;
   };
+  R.elhist = (_, k) => {
+    const dagar = A.elHistDagar || 7, c = A.hamtaElHist(k, dagar), kallor = A.elHistKallor(k);
+    if (!kallor.length) return '';
+    const seg = `<div class="eh-seg"><button type="button" class="${dagar === 7 ? 'pa' : ''}" data-a="elhistp" data-v="7">7 dagar</button><button type="button" class="${dagar === 30 ? 'pa' : ''}" data-a="elhistp" data-v="30">30 dagar</button></div>`;
+    if (!c || (c.laddar && !c.data)) return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg) + `<div class="dim" style="padding:20px 0;text-align:center">${ik('mdi:loading', 22)} Hämtar …</div>`;
+    const data = c.data || A.elHistAgg({}, kallor.map(x => x.e), dagar), days = data.days || [], tot = data.tot || 0, snitt = data.snitt || 0;
+    const idag = days.length ? days[days.length - 1].kwh : 0, igar = days.length > 1 ? days[days.length - 2].kwh : 0;
+    const cmp = igar > 0.01 ? Math.round((idag - igar) / igar * 100) : null;
+    const cmpPill = cmp != null ? `<span class="pill ${cmp > 5 ? 'fel' : cmp < -5 ? 'ok' : ''}">${cmp > 0 ? '+' : ''}${cmp} % idag</span>` : '';
+    const mx = Math.max(...days.map(x => x.kwh), 0.01) * 1.12;
+    const kortDagCap = (d) => forsta(d.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', '').slice(0, 3));
+    const staplar = days.map((x, j) => { const h = Math.max(x.kwh > 0 ? 6 : 2, x.kwh / mx * 100).toFixed(1);
+      const title = `${kr(x.kwh, 1)} kWh · ${x.d.toLocaleDateString('sv-SE')}`;
+      return `<div class="eh-stapel" style="--h:${h}%" title="${esc(title)}"><i></i>${dagar <= 7 && x.kwh > 0 ? `<b>${kr(x.kwh, 1)}</b>` : ''}</div>`; }).join('');
+    const axel = days.map((x, j) => `<span>${dagar <= 7 ? kortDagCap(x.d) : (x.d.getDate() % 5 === 0 || j === days.length - 1 ? x.d.getDate() : '')}</span>`).join('');
+    const brkRad = (x) => { const v = (data.perId || {})[x.e] || 0, pct = tot > 0 ? v / tot * 100 : 0;
+      return `<div class="eh-brk-r"><span>${esc(x.namn || x.e)}</span><b>${kr(v, 1)} kWh</b><div class="eh-brk-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>`; };
+    const brk = kallor.length > 1 ? `<div class="eh-brk">${kallor.map(brkRad).join('')}</div>` : '';
+    if (!days.some(x => x.kwh > 0) && tot < 0.01) return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg) + tom('Samlar historik — visas så fort första dygnet loggats', 'mdi:chart-line-variant');
+    const inne = `<div class="eh-kpi"><div><span>Totalt ${dagar} d</span><b>${kr(tot, 1)}<small> kWh</small></b></div><div><span>Snitt/dag</span><b>${kr(snitt, 1)}<small> kWh</small></b></div></div>
+      <div class="eh-staplar" style="--n:${days.length}">${staplar}</div><div class="eh-axel" style="--n:${days.length}">${axel}</div>${brk}`;
+    return kh('mdi:chart-timeline-variant', 'Historisk förbrukning', seg + cmpPill) + inne;
+  };
   R.elstat = (_, k) => {
     const d = A.elData(k);
     if (!d) return '';
@@ -4670,6 +4811,50 @@ if (!window.Aura || window.Aura.v !== VER) {
       }
     });
     rita(); document.body.appendChild(m);
+  };
+  A.kalModal = (k) => {
+    document.getElementById('aura-kal')?.remove();
+    A.hamtaKal14(k);
+    const metas = A.kalMetas(k).filter(m => S(m.e)), key = metas.map(m => m.e).join(',') + '|14';
+    const mork = !A.arLjus(k.tema), noir = /noir|glas|aurora/.test(k.tema);
+    const T = noir ? { bg: '#141210', y2: '#1E1B17', tx: '#F5EFE6', dim: 'rgba(245,239,230,.6)', acc: k.accent || '#D4AF7A', kant: 'rgba(245,239,230,.1)' } : mork ? { bg: '#111427', y2: '#1A1E36', tx: '#EEF0FF', dim: 'rgba(238,240,255,.6)', acc: k.accent || '#7568FF', kant: 'rgba(238,240,255,.1)' } : { bg: '#FBF9F5', y2: '#F2EDE5', tx: '#1E1A15', dim: 'rgba(30,26,21,.58)', acc: k.accent || '#B07D3A', kant: 'rgba(30,26,21,.08)' };
+    const m = document.createElement('div'); m.id = 'aura-kal';
+    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
+    const rita = () => {
+      const c = A.kal14[key], nu = new Date(), slut = new Date(nu); slut.setDate(slut.getDate() + 14);
+      let lst = (c && c.lista) || [];
+      lst = lst.filter(e => { const t = new Date(e.heldag ? e.start + 'T23:59' : (e.slut || e.start)); return t >= nu && t <= slut; });
+      let dag = '', html = '';
+      lst.forEach(e => {
+        const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString();
+        if (ds !== dag) { html += `<div class="kal-dag">${esc(A.kalDagRub(s))}</div>`; dag = ds; }
+        html += `<div class="kal-r"><span class="kal-t">${esc(A.kalEventTid(e))}</span><span class="kal-prick" style="background:${e.farg}"></span><div class="kal-txt"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}</div>${e.calNamn ? `<span class="kal-pill" style="color:${e.farg};background:color-mix(in srgb, ${e.farg} 14%, ${T.y2})">${esc(e.calNamn)}</span>` : ''}</div>`;
+      });
+      const inne = !metas.length ? `<div class="kal-tom">${ik('mdi:calendar-blank-outline', 32)}<p>Ingen kalender konfigurerad</p></div>`
+        : (c && c.laddar && !c.lista) ? `<div class="kal-spin">${ik('mdi:loading', 28)}<p>Hämtar händelser …</p></div>`
+        : html || `<div class="kal-tom">${ik('mdi:calendar-check-outline', 32)}<p>Inga planerade händelser kommande 14 dagar</p></div>`;
+      m.innerHTML = `<style>
+        #aura-kal button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; margin:0; }
+        #aura-kal .kal { width:min(480px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
+        .kal-topp { display:flex;align-items:center;gap:12px;margin-bottom:14px; } .kal-topp h2 { margin:0;font-size:22px;font-weight:800;flex:1; }
+        .kal-topp > .kal-x { width:40px;height:40px;border-radius:50%;background:${T.y2};font-size:18px; }
+        .kal-dag { margin:14px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${T.dim}; }
+        .kal-r { display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid ${T.kant}; }
+        .kal-r:first-of-type { border-top:0; } .kal-t { font-size:12px;font-weight:800;color:${T.dim};white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums; }
+        .kal-prick { width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none; } .kal-txt b { display:block;font-size:14px;font-weight:800;line-height:1.3; }
+        .kal-txt small { display:block;margin-top:3px;font-size:12px;font-weight:700;color:${T.dim}; }
+        .kal-pill { font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap;align-self:center; }
+        .kal-tom, .kal-spin { padding:36px 12px;text-align:center;color:${T.dim};font-weight:700; } .kal-tom p, .kal-spin p { margin:10px 0 0;font-size:14px; }
+        @media (max-width:600px) { #aura-kal { place-items:end center;padding:0; } #aura-kal .kal { width:100vw;max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top, 0px)));border-radius:32px 32px 0 0;padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)); } }
+      </style><div class="kal"><div class="kal-topp"><button class="kal-x" data-ka="stang" aria-label="Stäng">✕</button><h2>Kalender · 14 dagar</h2></div>${inne}</div>`;
+    };
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ka]'); if (!b) { if (e.target === m) m.remove(); return; }
+      if (b.dataset.ka === 'stang') { A.vibb(6); m.remove(); }
+    });
+    rita(); document.body.appendChild(m);
+    const iv = setInterval(() => { if (!document.getElementById('aura-kal')) return clearInterval(iv);
+      const c = A.kal14[key]; if (c && !c.laddar) { rita(); clearInterval(iv); } }, 400);
   };
   R.varmekort = (eid, k) => {
     const x = k.varme.find(y => y.e === eid), s = x && S(eid);
@@ -5581,17 +5766,19 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="hh-bild" style="flex:.8">${A.produkt('vaxt', true, '', { hh: true, torst: torra })}</div><div>${rader || tom('Inga växtsensorer', 'mdi:sprout')}</div></div>`;
   };
   R.kalender = (_, k) => {
-    const ids = (k.kalendrar.length ? k.kalendrar : Object.keys(A.hass.states).filter(id => id.startsWith('calendar.'))).filter(id => S(id));
-    A.hamtaKal(ids);
-    const c = A.kal[ids.join(',')], nu = new Date();
+    const metas = A.kalMetas(k).filter(m => S(m.e)), key = metas.map(m => m.e).join(',');
+    A.hamtaKal(k);
+    const c = key && A.kal[key], nu = new Date();
     let inne;
-    if (!ids.length) inne = tom('Ingen kalender', 'mdi:calendar-blank-outline');
+    if (!metas.length) inne = tom('Ingen kalender', 'mdi:calendar-blank-outline');
     else if (!c || (c.laddar && !c.lista)) inne = `<div class="dim">Hämtar …</div>`;
-    else { const kvar = c.lista.filter(e => e.heldag || new Date(e.slut) > nu).slice(0, 5); let dag = '';
-      inne = kvar.map(e => { const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString(), rub = ds !== dag && ds !== nu.toDateString() ? '<div class="dag-r">Imorgon</div>' : '';
-        dag = ds; return `${rub}<div class="hand"><span class="t">${e.heldag ? 'Heldag' : hm(s)}</span><span class="s" style="background:${e.farg}"></span><div style="min-width:0"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}</div></div>`; }).join('')
+    else { const kvar = (c.lista || []).filter(e => e.heldag || new Date(e.slut || e.start) > nu).slice(0, 5); let dag = '';
+      inne = kvar.map(e => { const s = new Date(e.heldag ? e.start + 'T00:00' : e.start), ds = s.toDateString();
+        const rub = ds !== dag ? `<div class="dag-r">${esc(A.kalDagRub(s))}</div>` : '';
+        dag = ds;
+        return `${rub}<div class="hand"><span class="t">${esc(A.kalEventTid(e))}</span><span class="s" style="background:${e.farg}"></span><div style="min-width:0"><b>${esc(e.titel)}</b>${e.plats ? `<small>${esc(e.plats)}</small>` : ''}${e.calNamn ? `<small class="dim">${esc(e.calNamn)}</small>` : ''}</div></div>`; }).join('')
         || tom('Inget inbokat', 'mdi:calendar-check-outline'); }
-    return kh('mdi:calendar-blank-outline', 'Idag & imorgon') + inne;
+    return kh('mdi:calendar-blank-outline', 'Idag & imorgon', '<button type="button" class="pill acc" data-a="kalmodal">14 dagar</button>') + inne;
   };
   // ═════════════ Att handla: ICA-listan (todo från ICA Lists) sorterad i butiksordning, med förpackningsbilder och streckkodsskanning ═════════════
   // ICA skickar inga avdelningar, så Aura gissar avdelning utifrån namnet (kontrolleras i den här ordningen)
@@ -6063,7 +6250,7 @@ if (!window.Aura || window.Aura.v !== VER) {
               oninput="window.Aura.sokSnart(this)" onkeydown="if (event.key === 'Enter') { window.Aura.sokNu(this.value); this.blur(); }"></label>
               ${s('mflikar', 'mflikar')}${s('mlista', 'mlista rull-y')}</div></div>`)}
           ${sida('energi', () => { const elV = k.elbil || k.toppLaster.length;
-            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${s('elstat', 'kort')}</div>`; })}
+            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
           ${sida('sakerhet', () => `<div class="lay saklay ny ${k.kameror.length ? 'medkam' : ''} ${k.handelser ? 'medhand' : ''}">${s('larm', 'kort larmkort rull-y')}${k.kameror.length ? s('kameror', 'kort kamkort') : ''}${k.handelser ? s('handelser', 'kort handkort') : ''}${!k.larm ? s('skydd') : ''}</div>`)}
           ${sida('vader', () => `<div class="lay vlay">${s('vnu', 'kort vnu-kort')}<div class="kort rull-y vsidokort">${k.radar ? s('vradar', 'radar-slot') : ''}${s('vsido', k.radar ? 'sido-del' : 'sido-slot')}</div>${s('vkoll', 'kort rull-y')}${s('vute', 'kort rull-y')}${s('vprog')}</div>`)}
           ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt) ? s('rumklimat', 'kort vmkort') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
@@ -6203,7 +6390,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.hojd = (rot) => { const t = Math.max(0, rot.getBoundingClientRect().top + (window.scrollY || 0)); rot.style.setProperty('--h', (window.innerHeight - t) + 'px'); };
   A._start = Date.now();
   const TROG = { klimat: 30e3, vaderkort: 60e3, forslag: 10e3, elmini: 60e3, hero: 15e3, vnu: 30e3, vkoll: 60e3, vute: 60e3, vprog: 60e3, vsido: 30e3, vradar: 60e3,
-    elgraf: 60e3, elnu: 30e3, elstat: 60e3, elapp: 60e3, solkort: 30e3, halsa: 30e3, server: 15e3, batterier: 60e3, handelser: 15e3 };
+    elgraf: 60e3, elnu: 30e3, elstat: 60e3, elhist: 60e3, elapp: 60e3, solkort: 30e3, halsa: 30e3, server: 15e3, batterier: 60e3, handelser: 15e3 };
   A.patcha = (el) => {
     const rot = A.rot(el);
     if (!rot || !A.k) return;
@@ -6514,6 +6701,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       A.portBekr = null; A.vibb(10); A.tj('cover', tj, { entity_id: id }); return A.patchaAlla(); }
     if (a === 'diagnos') return A.diagnosPanel(k);
     if (a === 'notiser') return A.notisPanel(k);
+    if (a === 'kalmodal') { A.vibb(6); return A.kalModal(k); }
+    if (a === 'elhistp') { A.elHistDagar = +b.dataset.v || 7; minne('elhistd', String(A.elHistDagar)); A.hamtaElHist(k, A.elHistDagar, true); A.vibb(6); return A.patchaAlla(); }
     if (a === 'rumstad') {
       const ent = b.dataset.e, seg = +b.dataset.seg;
       A.vibb(10);
