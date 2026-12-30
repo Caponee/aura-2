@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.4";
+const VER = "3.24.5";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -6112,16 +6112,33 @@ if (!window.Aura || window.Aura.v !== VER) {
       };
       return ha && ha.shadowRoot ? stega(ha.shadowRoot, 0) : null;
     },
-    redigera() {
+    redigera(ll) {
       if (/[?&]edit(?:=1|=true)?(?:&|$)/i.test(location.search)) return true;
       try {
-        const hr = document.querySelector('home-assistant') && document.querySelector('home-assistant').shadowRoot && document.querySelector('home-assistant').shadowRoot.querySelector('hui-root');
+        const host = ll && ll.host;
+        if (host && (host.hasAttribute('edit-mode') || host.editMode)) return true;
+        const ha = document.querySelector('home-assistant');
+        const hr = ha && ha.shadowRoot && ha.shadowRoot.querySelector('hui-root');
         if (hr && (hr.hasAttribute('edit-mode') || hr.editMode)) return true;
       } catch (e) {}
       return false;
     },
-    auraSida() { return /\/aura(?:\/|$)/.test(location.pathname); },
-    auraSynlig() { for (const el of A.kort) if (el.isConnected) return true; return false; },
+    auraSynlig(ll) {
+      if (!ll || !ll.host) return false;
+      const hr = ll.host;
+      for (const el of A.kort) {
+        if (!el.isConnected) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height <= 0 || r.width <= 0) continue;
+        let n = el;
+        for (let d = 0; d < 48 && n; d++) {
+          if (n === hr) return true;
+          const root = n.getRootNode && n.getRootNode();
+          n = root && root.host ? root.host : (n.parentElement || n.parentNode);
+        }
+      }
+      return false;
+    },
     dolj(ll) {
       const h = ll.querySelector('.header') || ll.querySelector('app-header');
       if (!h || A.haChrome.header === h) return;
@@ -6137,9 +6154,9 @@ if (!window.Aura || window.Aura.v !== VER) {
       A.haChrome.header = null;
     },
     sync() {
-      const synlig = A.haChrome.auraSynlig() && A.haChrome.auraSida();
       const ll = A.haChrome.llRoot();
-      const edit = A.haChrome.redigera();
+      const synlig = A.haChrome.auraSynlig(ll);
+      const edit = A.haChrome.redigera(ll);
       if (synlig && ll && !edit) A.haChrome.dolj(ll); else A.haChrome.aterstall();
       const pa = synlig && !edit;
       A.kort.forEach(el => { const r = A.rot(el); if (r) r.classList.toggle('ha-chrome-off', pa); });
