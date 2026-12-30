@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.22.2";
+const VER = "3.23.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -140,14 +140,22 @@ if (!window.Aura || window.Aura.v !== VER) {
         badTid: e.bad_tid || 'input_datetime.spa_bad', badTemp: e.bad_temp || 'input_number.spa_bad_temp', badVecka: e.bad_varje_vecka || 'input_boolean.spa_bad_varje_vecka',
         minTemp: parseFloat(e.min_temp) || 35, minHjalp: e.min_hjalpare || 'input_number.spa_min_temp',
         lagen: lista(e.lagen).length ? lista(e.lagen).map(x => String(x).toLowerCase().replace('å', 'a')) : ['borta', 'standard'] }; })();
+    const rumExtra = (r) => {
+      const klimat = typeof r.klimat === 'string' ? r.klimat : (r.klimat && typeof r.klimat === 'object' ? (r.klimat.entity || r.klimat.e || '') : '');
+      const lacka = r.lacka && typeof r.lacka === 'object' ? { e: r.lacka.entity || r.lacka.e || '', namn: r.lacka.namn || '' } : null;
+      const stad = r.stad && typeof r.stad === 'object' ? { e: r.stad.entity || r.stad.vacuum || '', segment: +r.stad.segment, namn: r.stad.namn || '' } : null;
+      if (lacka && !lacka.e) lacka.e = '';
+      if (stad && !stad.e) stad.e = '';
+      return { klimat, lacka: lacka && lacka.e ? lacka : null, stad: stad && stad.e && !isNaN(stad.segment) ? stad : null, varmepump: !!r.varmepump, media: !!r.media };
+    };
     let rum = lista(v._rum).map(r => ({ namn: r.namn || 'Rum', ikon: r.ikon || 'mdi:home-outline', temp: r.temp || '', fukt: r.fukt || '', bild: A.bildUrl(r.bild),
       daggpunkt: r.daggpunkt || '', kondensrisk: r.kondensrisk || '', frostvakt: r.frostvakt || '', frostvaktNamn: r.frostvakt_namn || r.frostvaktNamn || 'Frostvakt 8–10 °C',
-      lampor: lista(r.lampor).map(lampa).filter(l => l.e) }));
+      lampor: lista(r.lampor).map(lampa).filter(l => l.e), ...rumExtra(r) }));
     if (v._forrad && typeof v._forrad === 'object') {
       const fr = v._forrad, extra = { daggpunkt: fr.daggpunkt || '', kondensrisk: fr.kondensrisk || '', frostvakt: fr.frostvakt || '', frostvaktNamn: fr.frostvakt_namn || fr.frostvaktNamn || 'Frostvakt 8–10 °C' };
       const ix = fr.namn ? rum.findIndex(r => r.namn === fr.namn) : -1;
       if (ix >= 0) Object.assign(rum[ix], extra);
-      else if (Object.values(extra).some(Boolean)) rum.push({ namn: fr.namn || 'Förrådet', ikon: fr.ikon || 'mdi:home-export-outline', temp: fr.temp || '', fukt: fr.fukt || '', bild: A.bildUrl(fr.bild), lampor: lista(fr.lampor).map(lampa).filter(l => l.e), ...extra });
+      else if (Object.values(extra).some(Boolean)) rum.push({ namn: fr.namn || 'Förrådet', ikon: fr.ikon || 'mdi:home-export-outline', temp: fr.temp || '', fukt: fr.fukt || '', bild: A.bildUrl(fr.bild), lampor: lista(fr.lampor).map(lampa).filter(l => l.e), ...extra, ...rumExtra(fr) });
     }
     if (!rum.length) rum = A.autoRum();
     const scenLista = lista(v._scener).length ? lista(v._scener) : Object.keys(h.states).filter(id => id.startsWith('scene.')).slice(0, 8);
@@ -1429,6 +1437,16 @@ if (!window.Aura || window.Aura.v !== VER) {
     .damm-slit-r b { font-size:12.5px; font-weight:800; min-width:42px; text-align:right; font-variant-numeric:tabular-nums; }
     .damm-rum { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; margin-bottom:12px; } .damm-rum button { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; background:var(--yta2); font-size:12.5px; font-weight:800; }
     .damm-rum button:active { transform:scale(.96); }
+    .rum-extra { display:grid; gap:10px; }
+    .rm-term .vm-mal { margin-top:4px; }
+    .rm-term .vm-topp { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px 8px; }
+    .rm-term .vm-nu b { font-size:34px; }
+    .rum-lacka { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; background:var(--yta2); width:100%; text-align:left; }
+    .rum-lacka > span:first-child { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:var(--yta); color:var(--acc); flex:none; }
+    .rum-lacka.alarm > span:first-child { background:color-mix(in srgb, var(--fel) 16%, var(--yta)); color:var(--fel); }
+    .rum-lacka b { display:block; font-size:14px; font-weight:800; } .rum-lacka .pill { margin-top:4px; }
+    .rum-vp .vp-rad.kompakt { grid-template-columns:repeat(3, minmax(0, 1fr)); } .rum-vp .vp-tal b { font-size:16px; }
+    .rm-stad { width:100%; justify-content:center; }
     .chip.notbell { position:relative; --vt:var(--acc); padding:3px 14px 3px 4px; border:0; min-height:44px; }
     .chip.notbell.har { --vt:var(--fel); }
     .chip.notbell .not-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--fel); box-shadow:0 0 0 2px var(--bg); }
@@ -2818,6 +2836,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   // ═════════════ Innehållet i rutorna ═════════════
   const R = A.S;
   const rumNu = (k) => A.rum === 'oversikt' ? null : k.rum[+A.rum] || null;
+  A.hemOversikt = () => A.rum === 'oversikt';
+  A.rumHarKort = (r) => !!(r && (r.klimat || r.lacka || r.stad || r.varmepump));
 
   A.maneIk = (px) => `<svg class="gn-ik" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><path class="gn-mane" d="M14.6 3.4a8.6 8.6 0 1 0 6.1 13.9 7.2 7.2 0 0 1-6.1-13.9z" fill="currentColor"/>
     <path class="gn-s s1" d="M19.2 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor"/><path class="gn-s s2" d="M21.6 9l.32.86.86.32-.86.32-.32.86-.32-.86-.86-.32.86-.32z" fill="currentColor"/></svg>`;
@@ -2963,8 +2983,44 @@ if (!window.Aura || window.Aura.v !== VER) {
             attr: 'data-a="sida" data-v="hushall"', tgl: st ? `<button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="switch.toggle" data-e="${st.entity_id}" aria-label="Ström"></button>` : '' })); } }
     }
     const aktiva = rutor.filter(x => x.startsWith('<div class="enh pa')).length;
-    return kh(r ? r.ikon : 'mdi:view-grid-outline', r ? 'Lampor' : 'Mina enheter', `<span class="pill acc">${aktiva} aktiva</span>`)
-      + `<div class="enheter ${rutor.length > 6 && rutor.length <= 8 ? 'fyra' : ''}">${rutor.join('') || tom('Inga enheter', 'mdi:lightbulb-off-outline')}</div>${r ? A.rumExtra(r) : ''}`;
+    const extra = r ? A.rumExtra(r) : '';
+    if (r && !rutor.length) return extra;
+    const rub = r ? 'Lampor' : 'Mina enheter';
+    const pill = rutor.length ? `<span class="pill acc">${aktiva} aktiva</span>` : '';
+    return kh(r ? r.ikon : 'mdi:view-grid-outline', rub, pill)
+      + (rutor.length ? `<div class="enheter ${rutor.length > 6 && rutor.length <= 8 ? 'fyra' : ''}">${rutor.join('')}</div>` : '')
+      + extra;
+  };
+  A.rumTermostat = (eid) => {
+    const s = S(eid); if (!s) return tom('Termostat hittas inte', 'mdi:thermostat-box');
+    const a = s.attributes, o = A.vmOpt[eid], mal = o && Date.now() < o.till ? o.t : a.temperature;
+    const steg = a.target_temp_step || 0.5, dec = steg < 1 ? 1 : 0;
+    return `<div class="rm-term">${kh('mdi:thermostat', esc(namn(eid)))}
+      <div class="vm-topp"><button class="vm-nu" data-a="info" data-e="${esc(eid)}"><b>${a.current_temperature != null ? kr(a.current_temperature, 1) + '°' : '–'}</b><small>nuvarande</small></button></div>
+      ${mal != null ? `<div class="vm-mal"><button data-a="vmsteg" data-e="${esc(eid)}" data-v="-1" aria-label="Sänk">${ik('mdi:minus', 20)}</button><div><small>Önskad</small><b>${kr(mal, dec)}°</b></div>
+        <button data-a="vmsteg" data-e="${esc(eid)}" data-v="1" aria-label="Höj">${ik('mdi:plus', 20)}</button></div>` : ''}</div>`;
+  };
+  A.rumVarmepump = (vp) => {
+    if (!vp) return '';
+    const [st, sf] = A.varmepumpStatus(vp);
+    const kn = (id, rub, fmt) => { const s = id && S(id); if (!s) return ''; const v = tal(id);
+      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
+      return `<button class="vp-tal" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`; };
+    const rader = [kn(vp.varmvatten, 'Varmvatten'), kn(vp.framledning, 'Framledning'),
+      kn(vp.elpatron_effekt, 'Elpatron', (v) => v != null ? kr(v, v < 10 ? 1 : 0) + ' kW' : '–')].filter(Boolean);
+    if (!rader.length) return '';
+    return `<div class="rum-vp">${kh('mdi:heat-pump-outline', esc(vp.namn), `<span class="pill ${sf}">${esc(st)}</span>`)}<div class="vp-rad kompakt">${rader.join('')}</div></div>`;
+  };
+  R.rumkort = (_, k) => {
+    const r = rumNu(k);
+    if (!r || !A.rumHarKort(r)) return '';
+    const del = [];
+    if (r.klimat) del.push(A.rumTermostat(r.klimat));
+    if (r.lacka) { const s = S(r.lacka.e), pa = s && s.state === 'on';
+      del.push(`<button class="rum-lacka ${pa ? 'alarm' : ''}" data-a="info" data-e="${esc(r.lacka.e)}">${ik(pa ? 'mdi:water-alert' : 'mdi:water-check-outline', 20)}<span><b>${esc(r.lacka.namn || namn(r.lacka.e))}</b><span class="pill ${pa ? 'fel' : 'ok'}">${pa ? 'VATTENLÄCKA' : 'Torr'}</span></span></button>`); }
+    if (r.stad) del.push(`<button class="knapp prim rm-stad" data-a="rumstad" data-e="${esc(r.stad.e)}" data-seg="${r.stad.segment}">${ik('mdi:robot-vacuum', 17)}Städa ${esc(r.stad.namn || r.namn)}</button>`);
+    if (r.varmepump) { const h = A.rumVarmepump(k.varmepump); if (h) del.push(h); }
+    return `<div class="rum-extra">${del.join('')}</div>`;
   };
 
   // Historik för en sensor (senaste dygnet) – hämtas högst var tionde minut
@@ -3036,6 +3092,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     [/kaffe/i, 'mdi:coffee-outline'], [/morgon/i, 'mdi:weather-sunset-up'], [/gardin|mörkt/i, 'mdi:curtains'], [/öppe|oppen|fönster|dörr/i, 'mdi:door-open'], [/smhi|varning|storm|regn/i, 'mdi:weather-lightning-rainy'],
     [/städ|stada/i, 'mdi:robot-vacuum'], [/växt|vaxt|vattna/i, 'mdi:sprout-outline'], [/varva|mys|kväll|kvall/i, 'mdi:sofa-outline'], [/ljuset/i, 'mdi:white-balance-sunny']];
   R.forslag = (_, k) => {
+    if (!A.hemOversikt()) return '';
     const lst = A.forslagLista(k), f = lst[0] || A.forslag(k);
     const nyc = (f.nyckel || '').split(':')[0], sym = (FSIK.find(([r]) => r.test(nyc) || r.test(f.t)) || [0, 'mdi:creation-outline'])[1];
     // Byts förslaget tonar den nya texten in (i 2 s, så att andra uppdateringar inte avbryter)
@@ -3046,6 +3103,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
 
   R.mediamini = (_, k) => {
+    const r = rumNu(k);
+    if (r && !r.media) return '';
     const id = A.valdSpelare(k), s = S(id);
     if (!s) return kh('mdi:music-note-outline', 'Spelas nu') + tom('Ingen mediaspelare', 'mdi:speaker-off');
     const a = s.attributes, spelar = s.state === 'playing', bild = A.mpBild(id);
@@ -3060,6 +3119,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
 
   R.vaderkort = (_, k) => {
+    if (!A.hemOversikt()) return '';
     const w = S(k.vader);
     if (!w) return '';
     const natt = S('sun.sun') && S('sun.sun').state === 'below_horizon';
@@ -3086,7 +3146,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
   A.vkVy = (() => { try { return localStorage.getItem('aura.vkvy') || 'tim'; } catch (e) { return 'tim'; } })();
 
-  R.hemma = () => {
+  R.hemma = (_, k) => {
+    if (!A.hemOversikt()) return '';
     const pers = Object.keys(A.hass.states).filter(id => id.startsWith('person.'));
     if (!pers.length) return '';
     const hemma = pers.filter(id => S(id).state === 'home').length;
@@ -3096,6 +3157,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
 
   R.elmini = (_, k) => {
+    if (!A.hemOversikt()) return '';
     const d = A.elData(k);
     if (!d) return '';
     const fram = d.fram.slice(0, 12), mx = Math.max(...fram.map(x => x.p), .01);
@@ -5844,10 +5906,18 @@ if (!window.Aura || window.Aura.v !== VER) {
       <main class="main">
         <header class="topp" data-s="topp"></header>
         <div class="sidor">
-          ${sida('hem', () => `<div class="lay hem">
-            <div class="kol">${s('klimat', 'kort klimat fa o4')}${s('forslag', 'kort forslag f1 o3')}${s('mediamini', 'kort mmkort fa o6')}</div>
+          ${sida('hem', () => {
+            const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
+            if (r) {
+              const med = r.media ? s('mediamini', 'kort mmkort fa o6') : '';
+              const rumk = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra') : '';
+              return `<div class="lay hem rumvy"><div class="kol">${s('klimat', 'kort klimat fa o4')}${med}</div>
+                <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}${rumk}</div></div>`;
+            }
+            return `<div class="lay hem"><div class="kol">${s('klimat', 'kort klimat fa o4')}${s('forslag', 'kort forslag f1 o3')}${s('mediamini', 'kort mmkort fa o6')}</div>
             <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}</div>
-            <div class="kol">${k.vader ? s('vaderkort', 'kort f13 o5') : ''}${s('hemma', 'kort fa o8')}${k.el ? s("elmini", "kort f1 o7") : ""}</div></div>`)}
+            <div class="kol">${k.vader ? s('vaderkort', 'kort f13 o5') : ''}${s('hemma', 'kort fa o8')}${k.el ? s("elmini", "kort f1 o7") : ""}</div></div>`;
+          })}
           ${sida('ljus', () => `<div class="lay ljuslay">${s('scener', 'kort rull-y')}${s('ljusrum', 'kort rull-y')}</div>`)}
           ${sida('media', () => `<div class="lay medialay">${s('media', 'kort mpkort')}
             <div class="kort bib"><label class="sokfalt">${ik('mdi:magnify', 20)}<input type="search" enterkeyhint="search" placeholder="Sök låtar, artister, album, radio …"
@@ -6175,6 +6245,13 @@ if (!window.Aura || window.Aura.v !== VER) {
       A.portBekr = null; A.vibb(10); A.tj('cover', tj, { entity_id: id }); return A.patchaAlla(); }
     if (a === 'diagnos') return A.diagnosPanel(k);
     if (a === 'notiser') return A.notisPanel(k);
+    if (a === 'rumstad') {
+      const ent = b.dataset.e, seg = +b.dataset.seg;
+      A.vibb(10);
+      return A.tj('dreame_vacuum', 'vacuum_clean_segment', { entity_id: ent, segments: [seg] })
+        .catch(() => A.tj('xiaomi_miio', 'vacuum_clean_segment', { entity_id: ent, segments: [seg] }))
+        .catch(() => A.meddela('Kunde inte starta städning – kontrollera dammsugaren'));
+    }
     if (a === 'dammrum') { const rob = k.dammar[+b.dataset.i], rm = rob && (rob.rum || [])[+b.dataset.v];
       if (!rob || !rm) return;
       A.vibb(12);

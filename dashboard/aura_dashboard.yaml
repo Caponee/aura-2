@@ -47,6 +47,12 @@ button_card_templates:
             - entity: switch.vaggkontakt
               namn: Väggplugg
               ikon: mdi:power-socket-eu
+          # Rumsvy (valfritt – visas när du trycker på rum-pillen på Hem, inte på Översikt):
+          # media: true                         # Spelas nu-kortet i det här rummet
+          # klimat: climate.vardagsrum_termostat # termostat med +/− 0,5 °C
+          # lacka: { entity: binary_sensor.kok_vattenlacka, namn: Diskmaskin }
+          # stad: { entity: vacuum.kerstin, segment: 2, namn: Kök }  # Dreame-segment
+          # varmepump: true                     # kompakt NIBE-kort (_varmepump)
         - namn: Kök & hall
           bild: kok.webp
           ikon: mdi:silverware-fork-knife
