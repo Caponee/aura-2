@@ -251,6 +251,8 @@ _buss: sensor.mot_centrum
 
 Med `_rum: []` hämtas rummen och lamporna automatiskt från dina områden i Home Assistant.
 
+**Valfria tillägg (v3.22+):** `_varmepump` (NIBE/värmepump på Värme), `_forrad` eller extra fält på rum (`daggpunkt`, `kondensrisk`, `frostvakt`), `effekt:` på uttag i `_rum`, utökad `_dammsugare` (`slitdelar`, `rum`), och `_notiser` med klocka i topplisten. Se kommenterade exempel i [`dashboard/aura_dashboard.yaml`](dashboard/aura_dashboard.yaml).
+
 📖 **Den fullständiga guiden**, med alla inställningar, lampbilder, ikoner och felsökning, finns i [`Aura_instruktionsbok.md`](instruktionsbok/Aura_instruktionsbok.md).
 
 ## 📁 Så ligger filerna
