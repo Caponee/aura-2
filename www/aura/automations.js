@@ -47,9 +47,39 @@ const AAParse = {
     }
     return n;
   },
+  parseDurationToSeconds(val) {
+    if (val == null || val === '') return 0;
+    if (typeof val === 'number' && !isNaN(val)) return Math.max(0, Math.round(val));
+    if (typeof val === 'object' && !Array.isArray(val))
+      return Math.max(0, (val.hours || 0) * 3600 + (val.minutes || 0) * 60 + (val.seconds || 0));
+    if (typeof val === 'string') {
+      const p = val.trim().split(':').map(Number);
+      if (p.length >= 3 && !p.some((x) => isNaN(x))) return Math.max(0, (p[0] | 0) * 3600 + (p[1] | 0) * 60 + (p[2] | 0));
+      if (p.length === 2 && !p.some((x) => isNaN(x))) return Math.max(0, (p[0] | 0) * 3600 + (p[1] | 0) * 60);
+    }
+    return 0;
+  },
+  formatDurationSeconds(sec, orig) {
+    const s = Math.max(0, Math.round(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const ss = s % 60;
+    if (orig != null && typeof orig === 'object' && !Array.isArray(orig)) {
+      const o = {};
+      if ('hours' in orig) o.hours = h;
+      else if (h) o.hours = h;
+      if ('minutes' in orig) o.minutes = m;
+      else if (m) o.minutes = m;
+      if ('seconds' in orig) o.seconds = ss;
+      else if (ss) o.seconds = ss;
+      return Object.keys(o).length ? o : { seconds: ss };
+    }
+    if (typeof orig === 'number') return s;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  },
 };
 
-const VER = '1.0.0';
+const VER = '1.1.0';
 if (!document.getElementById('aa-font')) {
   const l = document.createElement('link');
   l.id = 'aa-font';
@@ -111,18 +141,40 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
     lavendel: { n: 'Lavendel', acc: '#9B86C9', acc2: '#B8A6E0', grad: 'linear-gradient(135deg,#9B86C9,#7A64A8)' },
   };
 
-  AA.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('.aa');
+  AA.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('.aa-app');
   AA.toast = (txt) => {
-    let t = document.getElementById('aa-toast');
-    if (!t) {
+    const host = [...AA.kort].find((k) => k.isConnected);
+    const rot = host && AA.rot(host);
+    let t = rot && rot.querySelector('#aa-toast');
+    if (!t && rot) {
       t = document.createElement('div');
       t.id = 'aa-toast';
-      document.body.appendChild(t);
+      rot.querySelector('[data-aa="overlays"]')?.appendChild(t);
     }
+    if (!t) return;
     t.textContent = txt;
     t.classList.add('syns');
     clearTimeout(AA._toastT);
     AA._toastT = setTimeout(() => t.classList.remove('syns'), 2800);
+  };
+  AA.flushLista = (rot) => {
+    const box = rot && rot.querySelector('[data-aa="innehall"]');
+    if (box) delete box.dataset.sig;
+  };
+  AA.innehallSig = () => {
+    const list = AA.automationer();
+    return [
+      AA.aktFlik(),
+      AA.kat,
+      AA.reorder ? 1 : 0,
+      AA.sok,
+      list.length,
+      AA.pins.join(','),
+      AA.order.join(','),
+      AA.expand || '',
+      AA.runArm || '',
+      list.map((a) => `${a.id}:${a.on ? 1 : 0}`).join('|'),
+    ].join('§');
   };
   AA.meddela = (text) => {
     const el = [...AA.kort].find((k) => k.isConnected);
@@ -285,8 +337,21 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
 .pill { font-size:12px; padding:6px 11px; border-radius:999px; background:rgba(255,255,255,.2); backdrop-filter:blur(8px); }
 .pill.ok { background:rgba(63,178,127,.35); }
 .pill.varn { background:rgba(224,162,59,.45); }
-.sokrad { display:flex; gap:8px; align-items:center; }
-.sokf { flex:1; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.22); border-radius:16px; padding:0 12px; min-height:44px; }
+.sokrad { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+.sokf { flex:1 1 180px; min-width:0; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.22); border-radius:16px; padding:0 12px; min-height:44px; }
+.btn-g { flex:0 1 auto; max-width:100%; }
+@media (max-width:420px) {
+  .sokrad { gap:6px; }
+  .btn-g { font-size:12px; padding:10px 11px; }
+}
+.aa-overlays { position:fixed; inset:0; z-index:9999; pointer-events:none; }
+.aa-overlays > * { pointer-events:auto; }
+.aa-overlays .modal-bg, .aa-overlays .tpop { pointer-events:none; }
+.aa-overlays .modal-bg.syns, .aa-overlays .tpop.syns { pointer-events:auto; }
+.hdr-ver { font-size:11px; font-weight:600; opacity:.55; margin-left:6px; }
+.plejd-kanal { font-size:13px; font-weight:700; color:var(--dim); margin:10px 0 6px; }
+.ikon-sok { width:100%; padding:12px; border-radius:12px; border:1px solid color-mix(in srgb,var(--dim) 35%,transparent); margin-bottom:10px; font-size:15px; }
+.mall-hint { font-size:12px; color:var(--varn); margin:8px 0 0; line-height:1.35; }
 .sokf input { flex:1; border:none; background:transparent; color:#fff; font-size:15px; outline:none; min-height:40px; }
 .sokf input::placeholder { color:rgba(255,255,255,.65); }
 .btn-g { border:none; border-radius:14px; padding:10px 14px; font-weight:600; font-size:13px; background:rgba(255,255,255,.25); color:#fff; cursor:pointer; white-space:nowrap; min-height:40px; }
@@ -381,14 +446,32 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     return /larm|vatten|kritisk|fault|vakt/.test(s);
   };
 
+  AA.erPlejdEnt = (id) => {
+    if (!AA.hass || !id) return false;
+    const e = AA.reg?.[id];
+    const st = AA.hass.states[id];
+    const plat = (e && e.platform) || (st && st.attributes.platform) || '';
+    if (plat === 'plejd') return true;
+    const did = e && e.device_id;
+    if (did && AA.dev && AA.dev[did]) {
+      const d = AA.dev[did];
+      if (String(d.manufacturer || '').toLowerCase().includes('plejd')) return true;
+      const ids = d.identifiers || [];
+      for (let i = 0; i < ids.length; i++) {
+        const row = ids[i];
+        if (Array.isArray(row) && String(row[0]).toLowerCase().includes('plejd')) return true;
+        if (String(row).toLowerCase().includes('plejd')) return true;
+      }
+    }
+    return false;
+  };
   AA.harPlejd = () => {
     const h = AA.hass && AA.hass.states;
     if (!h) return false;
     return Object.keys(h).some((id) => {
-      if (!id.startsWith('number.') && !id.startsWith('binary_sensor.')) return false;
-      const pl = h[id].attributes.platform || '';
-      const mfg = (h[id].attributes.manufacturer || '').toLowerCase();
-      return pl === 'plejd' || mfg.includes('plejd') || /plejd|start_brightness|minimum_brightness|maximum_brightness|transition_time|_fault/.test(id);
+      if (id.startsWith('number.') && AA.erPlejdEnt(id) && /brightness|transition_time/i.test(id)) return true;
+      if (id.startsWith('binary_sensor.') && id.endsWith('_fault') && AA.erPlejdEnt(id)) return true;
+      return false;
     });
   };
 
@@ -440,7 +523,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
           on: s.state === 'on',
           last: s.attributes.last_triggered,
           icon: e.icon || s.attributes.icon || 'mdi:robot-outline',
-          cat: e.category_id || null,
+          cat: (e.categories && e.categories.automation) || e.category_id || null,
         };
       });
     const ord = AA.order;
@@ -486,23 +569,22 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     trs.forEach((tri, idx) => {
       const plat = tri.platform || tri.trigger || '';
       if (plat === 'time' && tri.at) {
-        out.push({ typ: 'time', idx, min: AAParse.parseTimeAt(tri.at) });
+        out.push({ typ: 'time', idx, min: AAParse.parseTimeAt(tri.at), modified: false });
       } else if (plat === 'sun' && tri.event) {
-        out.push({ typ: 'sun', idx, event: tri.event, min: AAParse.parseSunOffset(tri.offset || 0) });
+        out.push({ typ: 'sun', idx, event: tri.event, min: AAParse.parseSunOffset(tri.offset || 0), modified: false });
       } else if (plat === 'numeric_state') {
         const field = tri.below != null ? 'below' : 'above';
         const val = tri[field] != null ? Number(tri[field]) : 0;
-        out.push({ typ: 'numeric', idx, field, val, entity: tri.entity_id });
+        out.push({ typ: 'numeric', idx, field, val, entity: tri.entity_id, modified: false });
       }
-      if (tri.for) {
-        let sec = 0;
-        if (typeof tri.for === 'number') sec = tri.for;
-        else if (typeof tri.for === 'string') {
-          const p = tri.for.trim().split(':').map(Number);
-          if (p.length >= 3) sec = (p[0] | 0) * 3600 + (p[1] | 0) * 60 + (p[2] | 0);
-          else sec = AAParse.parseTimeAt(tri.for) * 60;
-        }
-        out.push({ typ: 'for', idx, sec });
+      if (tri.for != null && tri.for !== '') {
+        out.push({
+          typ: 'for',
+          idx,
+          sec: AAParse.parseDurationToSeconds(tri.for),
+          forOrig: JSON.parse(JSON.stringify(tri.for)),
+          modified: false,
+        });
       }
     });
     return out;
@@ -512,19 +594,54 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     const n = JSON.parse(JSON.stringify(cfg));
     const trs = Array.isArray(n.triggers) ? n.triggers : [n.triggers];
     ui.forEach((u) => {
+      if (!u.modified) return;
       const tri = trs[u.idx];
       if (!tri) return;
       if (u.typ === 'time') tri.at = AAParse.formatTimeAt(u.min);
       if (u.typ === 'sun') tri.offset = AAParse.formatSunOffset(u.min);
-      if (u.typ === 'numeric') tri[u.field] = u.val;
-      if (u.typ === 'for') {
-        const h = Math.floor(u.sec / 3600);
-        const m = Math.floor((u.sec % 3600) / 60);
-        const s = u.sec % 60;
-        tri.for = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      if (u.typ === 'numeric') {
+        if (u.field === 'below') {
+          delete tri.above;
+          tri.below = u.val;
+        } else {
+          delete tri.below;
+          tri.above = u.val;
+        }
       }
+      if (u.typ === 'for') tri.for = AAParse.formatDurationSeconds(u.sec, u.forOrig);
     });
     if (!Array.isArray(cfg.triggers)) n.triggers = trs[0];
+    return n;
+  };
+
+  AA.walkCfgNoder = (node, fn) => {
+    if (!node) return;
+    if (Array.isArray(node)) node.forEach((x) => AA.walkCfgNoder(x, fn));
+    else if (typeof node === 'object') {
+      fn(node);
+      Object.keys(node).forEach((k) => AA.walkCfgNoder(node[k], fn));
+    }
+  };
+
+  AA.harMallTroskel = (cfg) => {
+    let har = false;
+    AA.walkCfgNoder(cfg && cfg.actions, (o) => {
+      if (o.value_template && /\|\s*float\s*[<>]/i.test(String(o.value_template))) har = true;
+    });
+    return har;
+  };
+
+  AA.syncMallTrosklar = (cfg, entityId, field, val) => {
+    if (!entityId || !cfg) return cfg;
+    const n = JSON.parse(JSON.stringify(cfg));
+    const ent = String(entityId).replace(/^state\./, '');
+    const re = field === 'below' ? /\|\s*float\s*<\s*([\d.]+)/gi : /\|\s*float\s*>\s*([\d.]+)/gi;
+    AA.walkCfgNoder(n.actions, (o) => {
+      if (!o.value_template) return;
+      const tpl = String(o.value_template);
+      if (!tpl.includes(ent.split('.').pop()) && !tpl.includes(ent)) return;
+      o.value_template = tpl.replace(re, (m, num) => m.replace(num, String(val)));
+    });
     return n;
   };
 
@@ -555,7 +672,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       reorder: AA.reorder,
       flik: AA.flik,
       kat: AA.kat,
-      modalOpen: !!document.getElementById('aa-ikon-modal')?.classList.contains('syns'),
+      modalOpen: !!rot.querySelector('#aa-ikon-modal')?.classList.contains('syns'),
       modalEid: rot.dataset.modalEid || '',
       dragEid: AA.drag?.eid || '',
       adjDraft: {},
@@ -599,10 +716,10 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
           `<button type="button" class="flik ${AA.aktFlik() === id ? 'på' : ''}" data-a="flik" data-v="${id}">${t}</button>`,
       )
       .join('');
-    return `<div class="aa ${AA.tema === 'mork' ? 'mork' : 'ljus'} ha-chrome-off">
+    return `<div class="aa-app aa ${AA.tema === 'mork' ? 'mork' : 'ljus'} ha-chrome-off">
       <header class="hdr">
         <button type="button" class="meny" data-a="meny" aria-label="Meny">≡</button>
-        <span class="hdr-t">Automationer</span>
+        <span class="hdr-t">Automationer<span class="hdr-ver">v${VER}</span></span>
         <div class="hdr-akt">
           <button type="button" class="tb" data-a="tema-pop" aria-label="Tema">${ik('mdi:palette-outline', 22)}</button>
         </div>
@@ -612,6 +729,20 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         <nav class="flikar">${flikHtml}</nav>
         <div data-aa="innehall"></div>
       </main>
+      <div class="aa-overlays" data-aa="overlays">
+        <div id="aa-toast"></div>
+        <div id="aa-ikon-modal" class="modal-bg" aria-hidden="true">
+          <div class="modal" role="dialog">
+            <h2>Välj ikon</h2>
+            <input type="search" class="ikon-sok" data-aa="ikon-sok" placeholder="Filtrera ikoner…" enterkeyhint="search">
+            <div data-aa="ikon-inne"></div>
+            <label style="display:block;margin-top:12px">Egen MDI<br><input type="text" data-aa="ikon-custom" placeholder="mdi:robot" style="width:100%;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--dim) 35%,transparent);background:var(--card);color:var(--tx)"></label>
+            <button type="button" class="btn btn-sec" style="margin-top:12px;width:100%" data-a="modal-stang">Stäng</button>
+          </div>
+        </div>
+        <div id="aa-tpop" class="tpop"></div>
+        <div id="aa-tpanel" class="tpanel"></div>
+      </div>
     </div>`;
   };
 
@@ -623,7 +754,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
   AA.mount = (el) => {
     const sr = el.shadowRoot;
     if (!sr) return;
-    if (el._aaVer === VER && sr.querySelector('.aa')) return;
+    if (el._aaVer === VER && sr.querySelector('.aa-app')) return;
     el._aaVer = VER;
     sr.innerHTML = `<style>${AA.css()}</style>${AA.skal()}`;
     const rot = AA.rot(el);
@@ -742,32 +873,62 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       .join('');
   };
 
+  AA.plejdKanalNyckel = (id, e) => {
+    const oid = (e && e.entity_id && e.entity_id.split('/').pop()) || (e && e.unique_id) || id;
+    const slug = String(oid).replace(/\.(start_brightness|minimum_brightness|maximum_brightness|transition_time).*$/i, '');
+    const ch = slug.match(/_(\d+)$/) || id.match(/_(\d+)_/);
+    if (ch) return slug.replace(/_\d+$/, '') + '::ch' + ch[1];
+    return slug + '::ch0';
+  };
+
+  AA.plejdKanalEtikett = (id, e) => {
+    const fn = AA.hass.states[id]?.attributes?.friendly_name || '';
+    if (/\bkanal\s*\d/i.test(fn)) return fn.replace(/.*?(kanal\s*\d+).*/i, '$1');
+    if (/\bch\s*\d/i.test(fn)) return fn.match(/\bch\s*\d+/i)[0];
+    const uk = (e && e.unique_id) || id;
+    const m = String(uk).match(/_(\d+)_/);
+    return m ? `Kanal ${m[1]}` : fn || 'Kanal';
+  };
+
   AA.plejdGrupp = () => {
     const h = AA.hass.states;
     const reg = AA.reg || {};
     const dev = AA.dev || {};
     const byDev = {};
     const entNamn = (id) => h[id]?.attributes?.friendly_name || id;
-    const add = (id, kind) => {
-      const e = reg[id] || {};
-      const did = e.device_id || id;
-      if (!byDev[did])
-        byDev[did] = { id: did, namn: dev[did]?.name_by_user || dev[did]?.name || entNamn(id), nums: [], faults: [] };
-      byDev[did][kind].push(id);
+    const ensure = (did, kanalKey, kanalLabel) => {
+      if (!byDev[did]) {
+        byDev[did] = { id: did, namn: dev[did]?.name_by_user || dev[did]?.name || 'Plejd-enhet', kanaler: {} };
+      }
+      if (!byDev[did].kanaler[kanalKey]) byDev[did].kanaler[kanalKey] = { label: kanalLabel, nums: [], faults: [] };
+      return byDev[did].kanaler[kanalKey];
     };
     Object.keys(h).forEach((id) => {
-      if (id.startsWith('number.') && /brightness|transition_time/i.test(id)) add(id, 'nums');
-      if (id.startsWith('binary_sensor.') && id.endsWith('_fault')) add(id, 'faults');
+      if (!AA.erPlejdEnt(id)) return;
+      const e = reg[id] || {};
+      const did = e.device_id || id;
+      if (id.startsWith('number.') && /brightness|transition_time/i.test(id)) {
+        const k = AA.plejdKanalNyckel(id, e);
+        const g = ensure(did, k, AA.plejdKanalEtikett(id, e));
+        g.nums.push(id);
+        if (!byDev[did].namn || byDev[did].namn === 'Plejd-enhet') byDev[did].namn = dev[did]?.name_by_user || dev[did]?.name || entNamn(id);
+      }
+      if (id.startsWith('binary_sensor.') && id.endsWith('_fault')) {
+        const k = AA.plejdKanalNyckel(id, e);
+        const g = ensure(did, k, AA.plejdKanalEtikett(id, e));
+        g.faults.push(id);
+      }
     });
-    return Object.values(byDev);
+    return Object.values(byDev).filter((d) => Object.keys(d.kanaler).length);
   };
 
   AA.plejdLabel = (id) => {
     const n = (AA.hass.states[id]?.attributes?.friendly_name || id).toLowerCase();
-    if (n.includes('start')) return 'Startljusstyrka';
-    if (n.includes('minimum') || n.includes('min')) return 'Min-ljusstyrka';
-    if (n.includes('maximum') || n.includes('max')) return 'Max-ljusstyrka';
-    if (n.includes('transition') || n.includes('dim')) return 'Dimhastighet';
+    const oid = (id.split('.')[1] || '').toLowerCase();
+    if (/start_brightness/.test(oid) || /\bstart\b/.test(n)) return 'Startljusstyrka';
+    if (/minimum_brightness/.test(oid) || /\bminimum\b/i.test(n) || /\bmin\b|minimum/i.test(n)) return 'Min-ljusstyrka';
+    if (/maximum_brightness/.test(oid) || /\bmaximum\b/i.test(n) || /\bmax\b/.test(oid)) return 'Max-ljusstyrka';
+    if (/transition_time/.test(oid) || /transition|dimhast/i.test(n)) return 'Dimhastighet';
     return AA.hass.states[id]?.attributes?.friendly_name || id;
   };
 
@@ -776,20 +937,29 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     if (!gr.length) return '<div class="tom">Inga Plejd-enheter hittades</div>';
     return gr
       .map((g) => {
-        const faultOn = g.faults.some((fid) => AA.hass.states[fid]?.state === 'on');
-        const sliders = g.nums
-          .map((nid) => {
-            const v = parseFloat(AA.hass.states[nid]?.state);
-            const min = AA.hass.states[nid]?.attributes?.min ?? 0;
-            const max = AA.hass.states[nid]?.attributes?.max ?? 100;
-            const step = AA.hass.states[nid]?.attributes?.step ?? 1;
-            return `<div class="just-rad"><div class="just-lab">${esc(AA.plejdLabel(nid))}</div>
+        const kanaler = Object.values(g.kanaler || {});
+        const kanalHtml = kanaler
+          .map((ch) => {
+            const faultOn = (ch.faults || []).some((fid) => AA.hass.states[fid]?.state === 'on');
+            const sliders = (ch.nums || [])
+              .map((nid) => {
+                const v = parseFloat(AA.hass.states[nid]?.state);
+                const min = AA.hass.states[nid]?.attributes?.min ?? 0;
+                const max = AA.hass.states[nid]?.attributes?.max ?? 100;
+                const step = AA.hass.states[nid]?.attributes?.step ?? 1;
+                return `<div class="just-rad"><div class="just-lab">${esc(AA.plejdLabel(nid))}</div>
             <span class="just-read" data-aa="pval" data-e="${esc(nid)}">${isNaN(v) ? '–' : v}</span>
             <input type="range" data-a="plejd" data-e="${esc(nid)}" min="${min}" max="${max}" step="${step}" value="${isNaN(v) ? min : v}"></div>`;
+              })
+              .join('');
+            return `<div class="plejd-kanal">${esc(ch.label)}${
+              faultOn ? ' <span class="badge fel">FAULT</span>' : ' <span class="badge ok">OK</span>'
+            }</div>${sliders}`;
           })
           .join('');
+        const anyFault = kanaler.some((ch) => (ch.faults || []).some((fid) => AA.hass.states[fid]?.state === 'on'));
         return `<div class="kort plejd-puck"><div class="plejd-namn">${esc(g.namn)}
-          <span class="badge ${faultOn ? 'fel' : 'ok'}">${faultOn ? 'FAULT' : 'OK'}</span></div>${sliders}</div>`;
+          <span class="badge ${anyFault ? 'fel' : 'ok'}">${anyFault ? 'FAULT' : 'OK'}</span></div>${kanalHtml}</div>`;
       })
       .join('');
   };
@@ -798,13 +968,24 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     const fl = AA.aktFlik();
     const box = rot.querySelector('[data-aa="innehall"]');
     if (!box) return;
-    const busy = snap.modalOpen || (snap.expand && rot.querySelector('[data-aa="adj"] input[type=range]:active'));
-    const sig = fl + '|' + AA.kat + '|' + AA.reorder + '|' + AA.sok + '|' + AA.automationer().length;
-    if (!busy && !(fl === 'auto' && AA.expand) && box.dataset.sig !== sig) {
+    const busy =
+      snap.modalOpen ||
+      (snap.expand && rot.querySelector('[data-aa="adj"] input[type=range]:active') && !AA._forceLista);
+    const sig = AA.innehallSig();
+    if ((!busy || AA._forceLista) && box.dataset.sig !== sig) {
+      AA._forceLista = false;
       box.dataset.sig = sig;
       if (fl === 'plejd') box.innerHTML = AA.plejdHtml();
       else if (fl === 'tl') box.innerHTML = AA.tidslinjeHtml();
       else box.innerHTML = AA.listaHtml();
+      if (fl === 'auto' && AA.expand) {
+        const card = rot.querySelector(`[data-eid="${AA.expand.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
+        const adj = card?.querySelector('[data-aa="adj"]');
+        if (adj) {
+          adj.style.display = 'block';
+          if (!adj.dataset.loaded) AA.laddaAdj(adj, AA.expand);
+        }
+      }
     }
     rot.querySelectorAll('[data-eid]').forEach((card) => {
       const id = card.dataset.eid;
@@ -908,10 +1089,14 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       })
       .join('');
     const arm = AA.runArm === eid;
-    adj.innerHTML = `${rows || '<p class="dim">Inga enkla parametrar att justera här</p>'}
+    const mallHint =
+      ui.some((u) => u.typ === 'numeric') && AA.harMallTroskel(cfg)
+        ? '<p class="mall-hint">Obs: kontrollera även ev. mallvillkor i åtgärder</p>'
+        : '';
+    adj.innerHTML = `${rows || '<p class="dim">Inga enkla parametrar att justera här</p>'}${mallHint}
       <div class="btn-rad">
         <button type="button" class="btn btn-prim" data-a="spara" data-e="${esc(eid)}">Spara ändringar</button>
-        <button type="button" class="btn ${arm ? 'btn-far' : 'btn-sec'}" data-a="run" data-e="${esc(eid)}">${arm ? 'Tryck igen för att köra' : 'Kör nu'}</button>
+        <button type="button" class="btn ${arm ? 'btn-far' : 'btn-sec'}" data-a="run" data-e="${esc(eid)}">${arm ? 'Bekräfta körning?' : 'Kör nu'}</button>
         <a class="btn btn-sec" href="/config/automation/edit/${esc(attrId)}" data-a="ha-link">Öppna i HA</a>
       </div>`;
     adj._cfg = cfg;
@@ -922,7 +1107,12 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     const s = AA.hass.states[eid];
     const attrId = s?.attributes?.id;
     if (!attrId || !adj._cfg) return;
-    const cfg = AA.applyTriggerUI(adj._cfg, adj._ui || []);
+    let cfg = AA.applyTriggerUI(adj._cfg, adj._ui || []);
+    (adj._ui || [])
+      .filter((u) => u.modified && u.typ === 'numeric' && u.entity)
+      .forEach((u) => {
+        cfg = AA.syncMallTrosklar(cfg, u.entity, u.field, u.val);
+      });
     try {
       await AA.hass.callApi('POST', `config/automation/config/${attrId}`, cfg);
       await AA.hass.callService('automation', 'reload');
@@ -935,34 +1125,61 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
   };
 
   AA.ikonModal = (rot, eid, onlyShow) => {
-    let bg = document.getElementById('aa-ikon-modal');
-    if (!bg) {
-      bg = document.createElement('div');
-      bg.id = 'aa-ikon-modal';
-      bg.className = 'modal-bg';
-      bg.innerHTML = `<div class="modal" role="dialog"><h2>Välj ikon</h2><div data-aa="ikon-inne"></div>
-        <label style="display:block;margin-top:12px">Egen MDI<br><input type="text" data-aa="ikon-custom" placeholder="mdi:robot" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--dim)"></label>
-        <button type="button" class="btn btn-sec" style="margin-top:12px;width:100%" data-a="modal-stang">Stäng</button></div>`;
-      document.body.appendChild(bg);
-      bg.addEventListener('click', (ev) => {
-        if (ev.target === bg || ev.target.closest('[data-a="modal-stang"]')) {
-          bg.classList.remove('syns');
-          rot.dataset.modalEid = '';
-        }
-      });
-    }
+    const bg = rot.querySelector('#aa-ikon-modal');
+    if (!bg) return;
     rot.dataset.modalEid = eid;
     const reg = AA.reg?.[eid] || {};
+    const filt = (rot._ikonFilt || '').toLowerCase();
     const inne = bg.querySelector('[data-aa="ikon-inne"]');
-    inne.innerHTML = IKON_GRUPPER.map(
-      ([tit, ikoner]) =>
-        `<div class="ikon-grupp"><h3>${tit}</h3><div class="ikon-rut">${ikoner
-          .map((ic) => `<button type="button" data-a="ikon-val" data-e="${esc(eid)}" data-i="${esc(ic)}">${ik(ic, 22)}</button>`)
-          .join('')}</div></div>`,
-    ).join('');
-    bg.querySelector('[data-aa="ikon-custom"]').value = reg.icon || '';
-    if (!onlyShow) bg.classList.add('syns');
-    else if (eid) bg.classList.add('syns');
+    inne.innerHTML = IKON_GRUPPER.map(([tit, ikoner]) => {
+      const vis = ikoner.filter((ic) => !filt || ic.toLowerCase().includes(filt));
+      if (!vis.length) return '';
+      return `<div class="ikon-grupp"><h3>${tit}</h3><div class="ikon-rut">${vis
+        .map(
+          (ic) =>
+            `<button type="button" data-a="ikon-val" data-e="${esc(eid)}" data-i="${esc(ic)}">${ik(ic, 22)}</button>`,
+        )
+        .join('')}</div></div>`;
+    }).join('');
+    const cust = bg.querySelector('[data-aa="ikon-custom"]');
+    if (cust && document.activeElement !== cust) cust.value = reg.icon || '';
+    bg.classList.toggle('syns', !!(eid || onlyShow));
+    bg.setAttribute('aria-hidden', bg.classList.contains('syns') ? 'false' : 'true');
+  };
+
+  AA.stangIkonModal = (rot) => {
+    const bg = rot?.querySelector('#aa-ikon-modal');
+    if (bg) {
+      bg.classList.remove('syns');
+      bg.setAttribute('aria-hidden', 'true');
+    }
+    if (rot) rot.dataset.modalEid = '';
+  };
+
+  AA.navTillAutomation = async (cardEl, id) => {
+    const rot = AA.rot(cardEl);
+    if (!rot || !id) return;
+    AA.flik = 'auto';
+    minne('flik', 'auto');
+    rot.querySelectorAll('[data-aa="adj"]').forEach((adj) => {
+      adj.style.display = 'none';
+      delete adj.dataset.loaded;
+    });
+    AA.expand = id;
+    AA._forceLista = true;
+    AA.flushLista(rot);
+    await AA.patch(cardEl);
+    requestAnimationFrame(() => {
+      rot.querySelectorAll('.flik').forEach((b) => b.classList.toggle('på', b.dataset.v === 'auto'));
+      const card = rot.querySelector(`[data-eid="${id}"]`);
+      const adj = card?.querySelector('[data-aa="adj"]');
+      if (adj) {
+        adj.style.display = 'block';
+        delete adj.dataset.loaded;
+        AA.laddaAdj(adj, id);
+      }
+      card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   };
 
   AA.flyttaOrd = (eid, dir) => {
@@ -977,21 +1194,34 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     o[j] = t;
     AA.order = o;
     minne('order', JSON.stringify(o));
-    [...AA.kort].forEach((el) => AA.patch(el));
+    AA._forceLista = true;
+    [...AA.kort].forEach((el) => {
+      const r = AA.rot(el);
+      if (r) AA.flushLista(r);
+      AA.patch(el);
+    });
   };
 
   AA.klick = (ev, cardEl) => {
+    const rot = AA.rot(cardEl);
+    if (ev.target.id === 'aa-ikon-modal') {
+      AA.stangIkonModal(rot);
+      return;
+    }
     const t = ev.target.closest('[data-a]');
     if (!t) return;
     const a = t.dataset.a;
-    const rot = AA.rot(cardEl);
     if (a === 'meny') {
       ev.stopPropagation();
       AA.hameny(cardEl.shadowRoot || cardEl);
       return;
     }
     if (a === 'tema-pop') {
-      AA.temaPanel();
+      AA.temaPanel(rot);
+      return;
+    }
+    if (a === 'modal-stang') {
+      AA.stangIkonModal(rot);
       return;
     }
     if (a === 'flik') {
@@ -1029,12 +1259,21 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       if (i >= 0) AA.pins.splice(i, 1);
       else AA.pins.push(id);
       minne('pins', JSON.stringify(AA.pins));
+      AA._forceLista = true;
+      AA.flushLista(rot);
       AA.patch(cardEl);
       return;
     }
-    if (a === 'expand' || a === 'tl-open') {
+    if (a === 'tl-open') {
+      ev.preventDefault();
+      AA.navTillAutomation(cardEl, t.dataset.e);
+      return;
+    }
+    if (a === 'expand') {
       const id = t.dataset.e;
       AA.expand = AA.expand === id ? '' : id;
+      AA._forceLista = true;
+      AA.flushLista(rot);
       const card = rot.querySelector(`[data-eid="${id}"]`);
       const adj = card?.querySelector('[data-aa="adj"]');
       if (adj) {
@@ -1044,10 +1283,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
           AA.laddaAdj(adj, id);
         }
       }
-      if (a === 'tl-open') {
-        AA.flik = 'auto';
-        minne('flik', 'auto');
-      }
+      AA.patch(cardEl);
       return;
     }
     if (a === 'ikon') {
@@ -1061,7 +1297,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         .then(() => {
           AA._regT = 0;
           AA.toast('Ikon uppdaterad ✓');
-          document.getElementById('aa-ikon-modal')?.classList.remove('syns');
+          AA.stangIkonModal(rot);
           AA.patch(cardEl);
         })
         .catch((e) => AA.meddela(e.message));
@@ -1078,7 +1314,13 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       if (AA.sakerhetNyckel(auto?.namn || '', id)) {
         if (AA.runArm !== id) {
           AA.runArm = id;
-          AA.patch(cardEl);
+          AA._forceLista = true;
+          AA.flushLista(rot);
+          const adj = rot.querySelector(`[data-aa="adj"][data-e="${id}"]`);
+          if (adj) {
+            delete adj.dataset.loaded;
+            AA.laddaAdj(adj, id);
+          } else AA.patch(cardEl);
           return;
         }
         AA.runArm = null;
@@ -1119,10 +1361,22 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       const k = t.dataset.k;
       const part = adj._ui.find((u, i) => `${adj.dataset.e}:${u.idx}:${u.typ}` === k);
       if (!part) return;
-      if (part.typ === 'time') part.min = val;
-      if (part.typ === 'sun') part.min = val;
-      if (part.typ === 'numeric') part.val = val;
-      if (part.typ === 'for') part.sec = val;
+      if (part.typ === 'time') {
+        part.min = val;
+        part.modified = true;
+      }
+      if (part.typ === 'sun') {
+        part.min = val;
+        part.modified = true;
+      }
+      if (part.typ === 'numeric') {
+        part.val = val;
+        part.modified = true;
+      }
+      if (part.typ === 'for') {
+        part.sec = val;
+        part.modified = true;
+      }
       const read = t.closest('.just-rad')?.querySelector('.just-read');
       if (read) {
         if (part.typ === 'time') read.textContent = `${String(Math.floor(val / 60)).padStart(2, '0')}:${String(val % 60).padStart(2, '0')}`;
@@ -1143,9 +1397,18 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       AA.hass.callService('number', 'set_value', { entity_id: t.dataset.e, value: +t.value });
       AA.toast('Sparat ✓');
     }
+    if (t.dataset?.aa === 'ikon-sok') {
+      const rot = AA.rot(cardEl);
+      if (rot) {
+        rot._ikonFilt = t.value;
+        const eid = rot.dataset.modalEid;
+        if (eid) AA.ikonModal(rot, eid, true);
+      }
+      return;
+    }
     if (t.dataset?.aa === 'ikon-custom') {
-      const bg = document.getElementById('aa-ikon-modal');
-      const eid = cardEl && AA.rot(cardEl)?.dataset.modalEid;
+      const rot = AA.rot(cardEl);
+      const eid = rot?.dataset.modalEid;
       if (eid && t.value.trim().startsWith('mdi:')) {
         AA.hass
           .callWS({ type: 'config/entity_registry/update', entity_id: eid, icon: t.value.trim() })
@@ -1158,23 +1421,16 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     }
   };
 
-  AA.temaPanel = () => {
-    let pop = document.getElementById('aa-tpop');
-    let pan = document.getElementById('aa-tpanel');
-    if (!pop) {
-      pop = document.createElement('div');
-      pop.id = 'aa-tpop';
-      pop.className = 'tpop';
-      pan = document.createElement('div');
-      pan.id = 'aa-tpanel';
-      pan.className = 'tpanel';
-      document.body.appendChild(pop);
-      document.body.appendChild(pan);
-      pop.addEventListener('click', () => {
-        pop.classList.remove('syns');
-        pan.classList.remove('syns');
-      });
-    }
+  AA.temaPanel = (rot) => {
+    if (!rot) return;
+    const pop = rot.querySelector('#aa-tpop');
+    const pan = rot.querySelector('#aa-tpanel');
+    if (!pop || !pan) return;
+    const stang = () => {
+      pop.classList.remove('syns');
+      pan.classList.remove('syns');
+    };
+    pop.onclick = stang;
     pan.innerHTML = `<h2 style="margin:0 0 12px">Utseende</h2>
       <div class="tema-rad">
         <button type="button" data-a="tema" data-v="ljus" style="background:var(--card)">Ljust</button>
@@ -1188,16 +1444,17 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         )
         .join('')}</div>`;
     pan.querySelectorAll('[data-a]').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
         if (btn.dataset.a === 'tema') AA.tema = btn.dataset.v;
         if (btn.dataset.a === 'accent') AA.accent = btn.dataset.v;
         minne('tema', AA.tema);
         minne('accent', AA.accent);
-        pop.classList.remove('syns');
-        pan.classList.remove('syns');
+        stang();
         [...AA.kort].forEach((el) => AA.patch(el));
       };
     });
+    pan.onclick = (ev) => ev.stopPropagation();
     pop.classList.add('syns');
     pan.classList.add('syns');
   };
