@@ -213,13 +213,24 @@ button_card_templates:
       # Effekt per smartplugg – på valfri lampa/uttag i _rum:
       #   - entity: switch.aqara_smart_plug_eu_2
       #     effekt: sensor.aqara_smart_plug_eu_effekt_2
+      # Vad som drar mest just nu (Energi-fliken) – sensorer sorterade efter effekt (kW→W automatiskt):
+      # _topp_laster:
+      #   - entity: sensor.aqara_smart_plug_eu_effekt_2
+      #     namn: Väggplugg vardagsrum
+      #   - entity: sensor.f372_cu_power_internal_add_heat
+      #     namn: NIBE elpatron
+      # Batterityp och ungefärlig livslängd i Hushåll → Batterier (matchar entitet eller del av id):
+      # _batteri_info:
+      #   binary_sensor.entredorr_oppning: { typ: "2× AA", livslangd: "~1 år" }
+      #   brandvarnare: { typ: "1× CR2032", livslangd: "~1–2 år" }
       # Notiser – klocka uppe till höger (false = av). Tom lista = bara persistent_notification från HA.
       # _notiser:
       #   - entity: binary_sensor.f372_cu_larm
       #     namn: Värmepump
       #     beskrivning: NIBE F372 larmar
       #     kategori: Värme
-      #     villkor: 'on'          # on / off / unavailable / '> 75' / '< 20'
+      #     villkor: 'on'          # on / off / unavailable / '> 75' / '< 20' / '!= OK'
+      #     beskrivning: '{state}' # tom eller {state} = visa entitetens aktuella tillstånd
       #     ikon: mdi:heat-pump-alert
       #     allvar: fel             # fel, varn, info, ok
 

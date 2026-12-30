@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.22.0";
+const VER = "3.22.1";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -33,6 +33,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   const kr = (v, d = 2) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const wattFmt = (w) => { if (w == null || isNaN(w)) return '–'; const n = Math.round(w); return n.toLocaleString('sv-SE') + ' W'; };
   const effektW = (id) => { const v = tal(id); if (v == null) return null; const u = String((S(id) && S(id).attributes.unit_of_measurement) || '').toLowerCase(); return u === 'kw' || u === 'kwh' ? v * 1000 : v; };
+  const effektVis = (w) => { if (w == null || isNaN(w)) return '–'; if (Math.abs(w) >= 1000) return kr(w / 1000, Math.abs(w) >= 1e4 ? 1 : 2) + ' kW'; return wattFmt(w); };
   const grad = (v) => v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('sv-SE');
   const klamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const hh = (d) => String(d.getHours()).padStart(2, '0');
@@ -191,9 +192,18 @@ if (!window.Aura || window.Aura.v !== VER) {
           elpatron_effekt: o.elpatron_effekt || '', elpatron_idag: o.elpatron_idag || '', kompressorstarter: o.kompressorstarter || '', anslutning: o.anslutning || '', larm: o.larm || '' }; })(),
       notiserVisa: v._notiser != null && v._notiser !== false,
       notiser: lista(v._notiser).map(n => typeof n === 'string' ? { entity: n } : n || {}).filter(n => n.entity).map(n => ({
-        e: n.entity, namn: n.namn || '', beskrivning: n.beskrivning || '', kategori: String(n.kategori || 'Enheter').trim(),
+        e: n.entity, namn: n.namn || '', beskrivning: n.beskrivning != null ? String(n.beskrivning) : '', kategori: String(n.kategori || 'Enheter').trim(),
         villkor: n.villkor != null && n.villkor !== '' ? String(n.villkor) : 'on', ikon: n.ikon || '', allvar: n.allvar || 'varn'
       })),
+      toppLaster: lista(v._topp_laster).map(x => typeof x === 'string' ? { e: x } : { e: x.entity || x.e, namn: x.namn || '' }).filter(x => x.e),
+      battInfo: (() => {
+        const raw = v._batteri_info; if (!raw) return [];
+        const arr = Array.isArray(raw) ? raw : Object.entries(raw).map(([match, o]) => Object.assign({ match }, typeof o === 'object' ? o : {}));
+        return arr.map(x => typeof x === 'string' ? { match: x, typ: '', livslangd: '' } : {
+          match: x.entity || x.id || x.match || x.prefix || '',
+          typ: x.typ || '', livslangd: x.livslangd || x.liv || ''
+        }).filter(x => x.match && (x.typ || x.livslangd));
+      })(),
       portVind: parseFloat(v._markis_vind) || 9, portSolTemp: parseFloat(v._solskydd_temp) || 24, portSolLage: v._solskydd_lage != null ? +v._solskydd_lage : 30,
       spa, elbil: (() => { const e = v._elbil && typeof v._elbil === 'object' ? v._elbil : v._elbil ? { prefix: v._elbil } : null; if (!e) return null;
         return { namn: e.namn || 'Elbilen', prefix: String(e.prefix || '').replace(/^[a-z_]+\./, '').replace(/_$/, ''), batteri: e.batteri || '', rackvidd: e.rackvidd || '', laddstatus: e.laddstatus || '', effekt: e.effekt || '',
@@ -1273,7 +1283,14 @@ if (!window.Aura || window.Aura.v !== VER) {
     .ellay > [data-s="elnu"] { grid-column:1; grid-row:1 / 4; } .ellay > [data-s="elgraf"] { grid-column:2 / 4; grid-row:1; } .ellay > [data-s="elapp"] { grid-column:2 / 4; grid-row:2; }
     .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:3; }
     /* Med elbil: kompakt bilkort under "Just nu" */
-    .ellay > .el-vanster { grid-column:1; grid-row:1 / 4; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > .elbilkort { flex:none; }
+    .ellay > .el-vanster { grid-column:1; grid-row:1 / 4; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
+    .tl-lista { display:grid; gap:8px; margin-top:4px; }
+    .tl-r { display:grid; grid-template-columns:minmax(0, 1fr) minmax(56px, 72px); grid-template-rows:auto auto; gap:4px 10px; align-items:center; width:100%; padding:10px 12px; border-radius:16px; background:var(--yta2); text-align:left; }
+    .tl-r:active { transform:scale(.98); } .tl-n { grid-column:1; font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tl-r b { grid-column:2; grid-row:1 / 3; font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; color:var(--acc); align-self:center; }
+    .tl-bar { grid-column:1; height:6px; border-radius:3px; background:var(--yta3); overflow:hidden; } .tl-bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg, color-mix(in srgb, var(--acc) 70%, transparent), var(--acc)); transition:width .5s var(--ease); }
+    .bat-meta { display:block; margin-top:3px; font-size:11px; font-weight:700; color:var(--dim); line-height:1.3; }
+    .bat-meta em { font-style:normal; padding:2px 7px; border-radius:999px; background:var(--yta); color:var(--dim); font-size:10.5px; font-weight:800; margin-right:4px; }
     .elbilkort { display:flex; flex-direction:column; } .elbilkort .kh { margin-bottom:4px; }
     .eb-topp { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:6px; align-items:center; } .eb-bil { position:relative; height:74px; margin-left:-8px; cursor:pointer; }
     .eb-topp .eb-rad { flex-direction:column; align-items:flex-end; gap:2px; } .eb-topp .eb-rack { margin:0; }
@@ -3330,6 +3347,14 @@ if (!window.Aura || window.Aura.v !== VER) {
 `;
   };
   // "Vad kostar det?" – eget kort under diagrammet
+  R.topplaster = (_, k) => {
+    if (!k.toppLaster.length) return '';
+    const rader = k.toppLaster.map(x => ({ e: x.e, namn: x.namn || namn(x.e), w: effektW(x.e) })).filter(x => S(x.e) && x.w != null).sort((a, b) => b.w - a.w);
+    if (!rader.length) return kh('mdi:flash-alert-outline', 'Vad som drar mest just nu') + tom('Inga effektsensorer svarar – kontrollera _topp_laster', 'mdi:flash-off');
+    const mx = Math.max(...rader.map(x => x.w), 1);
+    return kh('mdi:flash-alert-outline', 'Vad som drar mest just nu', '<span class="dim">W · uppdateras live</span>')
+      + `<div class="tl-lista">${rader.map(x => `<button class="tl-r" data-a="info" data-e="${esc(x.e)}"><span class="tl-n">${esc(x.namn)}</span><span class="tl-bar"><i style="width:${klamp(x.w / mx * 100, 0, 100).toFixed(1)}%"></i></span><b>${effektVis(x.w)}</b></button>`).join('')}</div>`;
+  };
   R.elapp = (_, k) => {
     const d = A.elData(k);
     if (!d || !d.apparater.length) return kh('mdi:calculator-variant-outline', 'Vad kostar det?') + tom('Inga timpriser att räkna med just nu', 'mdi:calculator-variant-outline');
@@ -4441,10 +4466,14 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.notisSnooze = (id, h = 1) => { try { localStorage.setItem('aura.notis.' + id, String(Date.now() + h * 36e5)); } catch (e) {} };
   A.notisIgn = () => { try { return new Set(JSON.parse(localStorage.getItem('aura.notis.dismiss') || '[]') || []); } catch (e) { return new Set(); } };
   A.notisDismiss = (id) => { const s = A.notisIgn(); s.add(id); try { localStorage.setItem('aura.notis.dismiss', JSON.stringify([...s].slice(-80))); } catch (e) {} };
+  A.notisStateText = (s) => { if (!s) return ''; const st = String(s.state); return st === 'unknown' || st === 'unavailable' ? '' : st; };
+  A.notisBeskriv = (n, s) => { const st = A.notisStateText(s); let b = n.beskrivning; if (b && b.includes('{state}')) return b.replace(/\{state\}/g, st); if (!b || !b.trim()) return st; return b; };
   A.notisPass = (s, villkor) => {
     if (!s) return villkor === 'unavailable';
     const v = String(villkor || 'on').trim();
     if (v === 'unavailable') return ['unavailable', 'unknown'].includes(s.state);
+    const ne = v.match(/^!=\s*(.+)$/);
+    if (ne) { if (['unavailable', 'unknown'].includes(s.state)) return false; return s.state !== ne[1].trim(); }
     if (v === 'on' || v === 'off') return s.state === v;
     const m = v.match(/^([<>=]+)\s*(-?\d+(?:[.,]\d+)?)$/);
     if (m) {
@@ -4467,7 +4496,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     (k.notiser || []).forEach(n => {
       const s = S(n.e); if (ign.has(n.e)) return;
       const aktiv = A.notisPass(s, n.villkor);
-      ut.push({ id: n.e, e: n.e, namn: n.namn || namn(n.e), beskrivning: n.beskrivning || (s && (s.attributes.friendly_name || '')),
+      ut.push({ id: n.e, e: n.e, namn: n.namn || namn(n.e), beskrivning: A.notisBeskriv(n, s),
         kategori: n.kategori, ikon: n.ikon || (s && s.attributes.icon) || 'mdi:bell-outline', allvar: n.allvar || 'varn', tid: s && s.last_changed, aktiv, regel: true });
     });
     A.notisPersist().forEach(p => { if (!ign.has(p.id)) ut.push(Object.assign(p, { aktiv: true })); });
@@ -5760,13 +5789,21 @@ if (!window.Aura || window.Aura.v !== VER) {
     return (aktiva.map(x => rad(x, false)).join('') || tom('Inget att komma ihåg', 'mdi:check-all')) + klara.slice(0, 2).map(x => rad(x, true)).join('')
       + (klara.length ? `<button class="rensa" data-a="todorensa">Rensa ${klara.length} klara</button>` : '');
   };
-  R.batterier = () => {
-    const h = A.hass.states;
+  A.battInfoFor = (id, rules) => {
+    if (!rules || !rules.length) return null;
+    const ex = rules.find(r => id === r.match);
+    if (ex) return ex;
+    return rules.find(r => r.match && id.includes(r.match)) || null;
+  };
+  R.batterier = (_, k) => {
+    const h = A.hass.states, rules = (k && k.battInfo) || [];
     const l = Object.keys(h).filter(id => id.startsWith('sensor.') && h[id].attributes.device_class === 'battery' && !isNaN(parseFloat(h[id].state)))
       .map(id => ({ id, v: parseFloat(h[id].state), n: namn(id).replace(/\s*(batteri(nivå)?|battery( level)?)$/i, '') })).sort((a, b) => a.v - b.v);
     const f = (v) => v < 20 ? 'var(--fel)' : v < 50 ? 'var(--varn)' : 'var(--ok)';
-    return l.map(b => `<div class="bat ${b.v < 20 ? 'lag' : ''}" data-a="info" data-e="${b.id}" style="--bc:${f(b.v)};--p:${(klamp(b.v, 0, 100) / 100).toFixed(2)}"><span>${esc(b.n)}</span>
-      <span class="bat-ik"><i></i><b>${Math.round(b.v)}%</b></span></div>`).join('') || tom('Inga batterisensorer', 'mdi:battery-unknown');
+    return l.map(b => { const info = A.battInfoFor(b.id, rules);
+      const meta = info ? `<span class="bat-meta">${info.typ ? `<em>${esc(info.typ)}</em>` : ''}${info.livslangd ? esc(info.livslangd) : ''}</span>` : '';
+      return `<div class="bat ${b.v < 20 ? 'lag' : ''}" data-a="info" data-e="${b.id}" style="--bc:${f(b.v)};--p:${(klamp(b.v, 0, 100) / 100).toFixed(2)}"><span>${esc(b.n)}${meta}</span>
+      <span class="bat-ik"><i></i><b>${Math.round(b.v)}%</b></span></div>`; }).join('') || tom('Inga batterisensorer', 'mdi:battery-unknown');
   };
 
   // ═════════════ Skalet ═════════════
@@ -5794,7 +5831,8 @@ if (!window.Aura || window.Aura.v !== VER) {
             <div class="kort bib"><label class="sokfalt">${ik('mdi:magnify', 20)}<input type="search" enterkeyhint="search" placeholder="Sök låtar, artister, album, radio …"
               oninput="window.Aura.sokSnart(this)" onkeydown="if (event.key === 'Enter') { window.Aura.sokNu(this.value); this.blur(); }"></label>
               ${s('mflikar', 'mflikar')}${s('mlista', 'mlista rull-y')}</div></div>`)}
-          ${sida('energi', () => `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${k.elbil ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${s('elbil', 'kort elbilkort')}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${s('elstat', 'kort')}</div>`)}
+          ${sida('energi', () => { const elV = k.elbil || k.toppLaster.length;
+            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${s('elstat', 'kort')}</div>`; })}
           ${sida('sakerhet', () => `<div class="lay saklay ny ${k.kameror.length ? 'medkam' : ''} ${k.handelser ? 'medhand' : ''}">${s('larm', 'kort larmkort rull-y')}${k.kameror.length ? s('kameror', 'kort kamkort') : ''}${k.handelser ? s('handelser', 'kort handkort') : ''}${!k.larm ? s('skydd') : ''}</div>`)}
           ${sida('vader', () => `<div class="lay vlay">${s('vnu', 'kort vnu-kort')}<div class="kort rull-y vsidokort">${k.radar ? s('vradar', 'radar-slot') : ''}${s('vsido', k.radar ? 'sido-del' : 'sido-slot')}</div>${s('vkoll', 'kort rull-y')}${s('vute', 'kort rull-y')}${s('vprog')}</div>`)}
           ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt) ? s('rumklimat', 'kort vmkort') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
