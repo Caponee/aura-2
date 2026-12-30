@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.22.1";
+const VER = "3.22.2";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -848,6 +848,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .topp { flex-wrap:wrap; gap:10px; min-height:0; } .topp h1 { font-size:22px; } .klocka { display:none; }
       .aura.med-gnchip .topp-namn { display:none; }
       .flikar { order:3; width:100%; } .topp-h .chip .txt { display:none; } .topp-h .chip { padding:5px; } .topp-h .vtopp { padding:2px 12px 2px 2px; gap:6px; } .topp-h .vtopp small, .topp-h .vtopp .vtopp-hl { display:none; } .topp-h .vtopp-ik, .topp-h .vtopp-ik svg { width:34px; height:34px; }
+      .topp-h .chip.notbell { padding:2px 12px 2px 2px; gap:6px; min-height:0; }
     }
 
     /* ── Hem ── */
@@ -1426,9 +1427,11 @@ if (!window.Aura || window.Aura.v !== VER) {
     .damm-slit-r .bar { flex:1; height:6px; border-radius:3px; background:var(--yta3); overflow:hidden; } .damm-slit-r .bar i { display:block; height:100%; border-radius:3px; background:var(--ok); }
     .damm-slit-r.lag .bar i { background:var(--varn); } .damm-slit-r.krit .bar i { background:var(--fel); }
     .damm-slit-r b { font-size:12.5px; font-weight:800; min-width:42px; text-align:right; font-variant-numeric:tabular-nums; }
-    .damm-rum { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; } .damm-rum button { padding:8px 12px; border-radius:999px; background:var(--yta2); font-size:12.5px; font-weight:800; }
+    .damm-rum { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; margin-bottom:12px; } .damm-rum button { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; background:var(--yta2); font-size:12.5px; font-weight:800; }
     .damm-rum button:active { transform:scale(.96); }
-    .chip.notbell { position:relative; width:42px; padding:0; justify-content:center; } .chip.notbell .not-dot { position:absolute; top:4px; right:4px; width:8px; height:8px; border-radius:50%; background:var(--fel); box-shadow:0 0 0 2px var(--bg); }
+    .chip.notbell { position:relative; --vt:var(--acc); padding:3px 14px 3px 4px; border:0; min-height:44px; }
+    .chip.notbell.har { --vt:var(--fel); }
+    .chip.notbell .not-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--fel); box-shadow:0 0 0 2px var(--bg); }
     .vm-chips { display:flex; flex-wrap:wrap; gap:5px; } .vm-chips button { display:flex; align-items:center; gap:4px; padding:7px 10px; border-radius:999px; background:var(--yta2); font-size:12px; font-weight:800; color:var(--dim); }
     .vm-chips button.pa { background:var(--text); color:var(--bg); } .vm-chips.pre button { padding:5px 10px; font-size:11.5px; }
     .r-flode { animation:flode 1.6s ease-in-out infinite; transform-box:fill-box; } @keyframes flode { 0% { opacity:.15; transform:translateY(-3px); } 50% { opacity:.95; } 100% { opacity:.15; transform:translateY(4px); } }
@@ -2844,7 +2847,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const flikar = A.sida === 'hem' ? `<div class="flikar"><button class="flik ${A.rum === 'oversikt' ? 'pa' : ''}" data-a="rum" data-v="oversikt">Översikt</button>
       ${k.rum.map((r, i) => `<button class="flik ${String(A.rum) === String(i) ? 'pa' : ''}" data-a="rum" data-v="${i}">${esc(r.namn)}</button>`).join('')}</div>` : '';
     const nAkt = k.notiserVisa ? A.notisAktiva(k).filter(x => !A.notisSnoozad(x.id)).length : 0;
-    const notKnapp = k.notiserVisa ? `<button class="chip notbell ${nAkt ? 'har' : ''}" data-a="notiser" aria-label="Notiser">${ik('mdi:bell-outline', 17)}${nAkt ? '<i class="not-dot"></i>' : ''}</button>` : '';
+    const notKnapp = k.notiserVisa ? `<button class="chip vtopp notbell ${nAkt ? 'har' : ''}" data-a="notiser" aria-label="Notiser"><span class="vtopp-ik">${ik('mdi:bell-outline', 20)}</span>${nAkt ? '<i class="not-dot"></i>' : ''}</button>` : '';
     return `<div class="topp-v"><div class="topp-ey">${A.sida === 'hem' ? forsta(d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })) : hals}</div>
       <h1>${A.sida === 'hem' ? hals : sida[3]}</h1></div>${flikar}
       <div class="topp-h">${k.gn ? (() => { const L = A.gnLage(k); return `<button class="chip gnchip ${L ? 'pa' : ''}" data-a="godnatt" aria-label="God natt"><span class="chip-ik">${L ? ik('mdi:timer-sand', 18) : A.maneIk(20)}</span>${L && L.slut ? `<b data-ned="${L.slut}"></b>` : ''}</button>`; })() : ''}${notKnapp}${larm}${vad}<span class="klocka" data-tick="klocka"></span></div>`;
@@ -4503,36 +4506,50 @@ if (!window.Aura || window.Aura.v !== VER) {
     return ut;
   };
   A.notisAktiva = (k) => A.notisLista(k).filter(x => x.aktiv);
+  A.notisVisa = (k) => A.notisLista(k).filter(x => x.aktiv && !A.notisSnoozad(x.id));
   A.notisPanel = (k) => {
     document.getElementById('aura-notis')?.remove();
     A.notisFil = minne('notisfilt') || 'Alla';
     const mork = !A.arLjus(k.tema), noir = /noir|glas|aurora/.test(k.tema);
-    const T = noir ? { bg: '#141210', y2: '#1E1B17', tx: '#F5EFE6', dim: 'rgba(245,239,230,.6)', acc: k.accent || '#D4AF7A' } : mork ? { bg: '#111427', y2: '#1A1E36', tx: '#EEF0FF', dim: 'rgba(238,240,255,.6)', acc: k.accent || '#7568FF' } : { bg: '#FBF9F5', y2: '#F2EDE5', tx: '#1E1A15', dim: 'rgba(30,26,21,.58)', acc: k.accent || '#B07D3A' };
+    const T = noir ? { bg: '#141210', y2: '#1E1B17', tx: '#F5EFE6', dim: 'rgba(245,239,230,.6)', acc: k.accent || '#D4AF7A', kant: 'rgba(245,239,230,.1)' } : mork ? { bg: '#111427', y2: '#1A1E36', tx: '#EEF0FF', dim: 'rgba(238,240,255,.6)', acc: k.accent || '#7568FF', kant: 'rgba(238,240,255,.1)' } : { bg: '#FBF9F5', y2: '#F2EDE5', tx: '#1E1A15', dim: 'rgba(30,26,21,.58)', acc: k.accent || '#B07D3A', kant: 'rgba(30,26,21,.08)' };
     const m = document.createElement('div'); m.id = 'aura-notis';
-    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:12px;background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
+    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
     const rita = () => {
-      const alla = A.notisLista(k).filter(x => !A.notisSnoozad(x.id));
+      const allaAkt = A.notisVisa(k);
       const filt = A.notisFil;
-      const vis = filt === 'Alla' ? alla : alla.filter(x => x.kategori === filt);
-      const akt = vis.filter(x => x.aktiv);
-      const chips = A.notisKat.map(kat => `<button class="${filt === kat ? 'pa' : ''}" data-nf="${esc(kat)}">${esc(kat)}${kat === 'Alla' && akt.length ? `<i>${akt.length}</i>` : ''}</button>`).join('');
-      const farg = (a) => a === 'fel' ? '#E5484D' : a === 'ok' ? '#2FA36B' : a === 'info' ? '#2D8CFF' : '#E8A317';
-      const rad = (x) => `<div class="nt-r ${x.aktiv ? 'pa' : ''}" style="--nf:${farg(x.allvar)}">
-        <button class="nt-inne" data-na="info" data-e="${esc(x.e)}">${ik(x.ikon || 'mdi:bell-outline', 20)}<div><b>${esc(x.namn)}</b>${x.beskrivning ? `<p>${esc(x.beskrivning)}</p>` : ''}<small>${x.tid ? sedan(Date.parse(x.tid)) : ''}${x.kategori ? ' · ' + esc(x.kategori) : ''}</small></div></button>
-        <button class="nt-x" data-na="snooze" data-e="${esc(x.id)}" aria-label="Snooza 1 tim">${ik('mdi:bell-sleep-outline', 16)}</button>
+      const vis = filt === 'Alla' ? allaAkt : allaAkt.filter(x => x.kategori === filt);
+      const chips = A.notisKat.map(kat => `<button class="${filt === kat ? 'pa' : ''}" data-nf="${esc(kat)}">${esc(kat)}${kat === 'Alla' && allaAkt.length ? `<i>${allaAkt.length}</i>` : ''}</button>`).join('');
+      const farg = (a) => ({ fel: '#E5484D', kritisk: '#E5484D', varning: '#E8A317', varn: '#E8A317', ok: '#2FA36B', info: 'color-mix(in srgb, ' + T.acc + ' 72%, #2D8CFF)' })[a] || '#E8A317';
+      const tom = allaAkt.length === 0 && filt === 'Alla'
+        ? `<div class="nt-tom">${ik('mdi:shield-check-outline', 36)}<b>Allt ser bra ut</b><p>Inga aktiva notiser</p></div>`
+        : `<div class="nt-tom en">${ik('mdi:filter-outline', 28)}<p>Inga notiser${filt !== 'Alla' ? ' i ' + esc(filt) : ''}</p></div>`;
+      const rad = (x) => `<div class="nt-r pa" style="--nf:${farg(x.allvar)}">
+        <button class="nt-inne" data-na="info" data-e="${esc(x.e)}"><span class="nt-ik">${ik(x.ikon || 'mdi:bell-outline', 20)}</span><div><b>${esc(x.namn)}</b>${x.beskrivning ? `<p>${esc(x.beskrivning)}</p>` : ''}<small>${x.tid ? sedan(Date.parse(x.tid)) : ''}${x.kategori ? ' · ' + esc(x.kategori) : ''}</small></div></button>
+        <button class="nt-x nt-z" data-na="snooze" data-e="${esc(x.id)}" aria-label="Snooza 1 tim">${ik('mdi:bell-sleep-outline', 16)}</button>
         <button class="nt-x" data-na="dismiss" data-e="${esc(x.id)}" data-p="${x.persist ? '1' : ''}" aria-label="Stäng">✕</button></div>`;
       m.innerHTML = `<style>
-        #aura-notis .nt { width:min(460px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
-        .nt-topp { display:flex;align-items:center;gap:12px;margin-bottom:12px; } .nt-topp h2 { margin:0;font-size:22px;font-weight:800; }
-        .nt-filt { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px; } .nt-filt button { padding:7px 12px;border-radius:999px;background:${T.y2};font-size:12px;font-weight:800; }
-        .nt-filt button.pa { background:color-mix(in srgb, ${T.acc} 20%, ${T.y2}); color:${T.acc}; } .nt-filt i { font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--fel);color:#fff;font-size:10px; }
+        #aura-notis button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; margin:0; }
+        #aura-notis .nt { width:min(460px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
+        .nt-topp { display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-top:4px; } .nt-topp h2 { margin:0;font-size:22px;font-weight:800;flex:1; }
+        .nt-filt { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px; } .nt-filt button { padding:7px 12px;border-radius:999px;background:${T.y2};font-size:12px;font-weight:800;color:${T.tx};border:1px solid ${T.kant}; }
+        .nt-filt button.pa { background:color-mix(in srgb, ${T.acc} 20%, ${T.y2}); color:${T.acc}; border-color:color-mix(in srgb, ${T.acc} 28%, transparent); }
+        .nt-filt i { font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:#E5484D;color:#fff;font-size:10px;font-weight:800; }
         .nt-r { display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:stretch;margin-bottom:8px; }
-        .nt-inne { display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:${T.y2};text-align:left; }
-        .nt-r.pa .nt-inne { box-shadow:inset 3px 0 0 var(--nf); } .nt-inne p { margin:4px 0 0;font-size:13px;font-weight:600;opacity:.8;line-height:1.35; }
-        .nt-inne small { display:block;margin-top:4px;font-size:11.5px;font-weight:700;color:${T.dim}; } .nt-x { width:38px;border-radius:14px;background:${T.y2};font-size:15px; }
-      </style><div class="nt"><div class="nt-topp"><button class="nt-x" data-na="stang" style="width:40px;height:40px;border-radius:50%">✕</button><h2>Notiser</h2></div>
+        .nt-inne { display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:${T.y2};text-align:left;width:100%;border:1px solid ${T.kant}; }
+        .nt-inne .nt-ik { width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none;background:color-mix(in srgb, var(--nf) 14%, ${T.y2});color:var(--nf); }
+        .nt-r .nt-inne { box-shadow:inset 3px 0 0 var(--nf); } .nt-inne b { display:block;font-size:14px;font-weight:800;color:${T.tx}; }
+        .nt-inne p { margin:4px 0 0;font-size:13px;font-weight:600;color:${T.dim};line-height:1.35; }
+        .nt-inne small { display:block;margin-top:4px;font-size:11.5px;font-weight:700;color:${T.dim}; }
+        .nt-x { width:40px;min-height:44px;border-radius:14px;background:${T.y2};font-size:15px;font-weight:800;color:${T.dim};display:grid;place-items:center;border:1px solid ${T.kant}; }
+        .nt-x.nt-z { color:${T.acc}; }
+        .nt-tom { padding:32px 16px;text-align:center;color:${T.dim}; } .nt-tom b { display:block;margin-top:10px;font-size:17px;font-weight:800;color:${T.tx}; }
+        .nt-tom p { margin:6px 0 0;font-size:14px;font-weight:700; } .nt-tom.en p { margin-top:10px; }
+        .nt-topp > .nt-x { width:40px;height:40px;border-radius:50%;background:${T.y2}; }
+        @media (max-width:600px) { #aura-notis { place-items:end center; padding:0; background:rgba(10,8,5,.5); }
+          #aura-notis .nt { width:100vw;max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top, 0px)));border-radius:32px 32px 0 0;padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)); } }
+      </style><div class="nt"><div class="nt-topp"><button class="nt-x" data-na="stang" aria-label="Stäng">✕</button><h2>Notiser</h2></div>
         <div class="nt-filt">${chips}</div>
-        ${vis.length ? vis.map(rad).join('') : `<div style="padding:28px 12px;text-align:center;color:${T.dim};font-weight:700">Inga notiser${filt !== 'Alla' ? ' i ' + esc(filt) : ''}</div>`}</div>`;
+        ${vis.length ? vis.map(rad).join('') : tom}</div>`;
     };
     m.addEventListener('click', (e) => {
       const b = e.target.closest('[data-na], [data-nf]'); if (!b) { if (e.target === m) m.remove(); return; }
@@ -5331,10 +5348,15 @@ if (!window.Aura || window.Aura.v !== VER) {
     const slit = (x.slitdelar || []).map(sd => {
       const id = sd.entity, st = id && S(id); if (!st) return '';
       const v = parseFloat(String(st.state).replace(',', '.')); const u = String(st.attributes.unit_of_measurement || '').trim();
-      const pctMode = sd.typ === 'pct' || u === '%' || (sd.typ !== 'tim' && !isNaN(v) && v >= 0 && v <= 100);
+      const timMode = sd.typ === 'tim' || u === 'h' || /\bh\b/i.test(u);
+      const pctMode = !timMode && (sd.typ === 'pct' || u === '%' || (!isNaN(v) && v >= 0 && v <= 100));
       let pct, txt, lag = false, krit = false;
       if (pctMode && !isNaN(v)) { pct = klamp(v, 0, 100); txt = Math.round(v) + ' %'; lag = v < 20; krit = v < 10; }
-      else if (!isNaN(v)) { const max = parseFloat(sd.max) || parseFloat(st.attributes.max) || 300; pct = klamp(v / max * 100, 0, 100); txt = st.state + (u ? ' ' + u : ' h'); lag = v < 30; krit = v < 15; }
+      else if (!isNaN(v)) {
+        const max = parseFloat(sd.max) || (timMode ? 30 : (parseFloat(st.attributes.max) || 300));
+        pct = klamp(v / max * 100, 0, 100); txt = st.state + (u ? ' ' + u : timMode ? ' h' : '');
+        if (timMode) { lag = pct < 25; krit = pct < 12; } else { lag = v < 30; krit = v < 15; }
+      }
       else { txt = st.state + (u ? ' ' + u : ''); pct = 50; }
       return `<button class="damm-slit-r ${lag ? 'lag' : ''} ${krit ? 'krit' : ''}" data-a="info" data-e="${esc(id)}">${ik(sd.ikon || 'mdi:progress-wrench', 16)}<span style="flex:1;font-weight:800;font-size:13px">${esc(sd.namn || namn(id))}</span><span class="bar"><i style="width:${pct}%"></i></span><b>${esc(txt)}</b></button>`;
     }).join('');
