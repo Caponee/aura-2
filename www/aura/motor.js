@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.23.0";
+const VER = "3.24.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -32,7 +32,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   const lista = (x) => Array.isArray(x) ? x.filter(Boolean) : x ? [x] : [];
   const kr = (v, d = 2) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const wattFmt = (w) => { if (w == null || isNaN(w)) return '–'; const n = Math.round(w); return n.toLocaleString('sv-SE') + ' W'; };
-  const effektW = (id) => { const v = tal(id); if (v == null) return null; const u = String((S(id) && S(id).attributes.unit_of_measurement) || '').toLowerCase(); return u === 'kw' || u === 'kwh' ? v * 1000 : v; };
+  const effektW = (id) => { if (!id || !S(id)) return null; const v = tal(id); if (v == null) return null; const u = String(S(id).attributes.unit_of_measurement || '').toLowerCase(); return u === 'kw' || u === 'kwh' ? v * 1000 : v; };
+  const harLampEffekt = (info) => !!(info && info.effekt && S(info.effekt));
   const effektVis = (w) => { if (w == null || isNaN(w)) return '–'; if (Math.abs(w) >= 1000) return kr(w / 1000, Math.abs(w) >= 1e4 ? 1 : 2) + ' kW'; return wattFmt(w); };
   const grad = (v) => v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('sv-SE');
   const klamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -242,7 +243,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       dammar: (v._dammsugare === false ? [] : lista(v._dammsugare).length ? lista(v._dammsugare) : Object.keys(h.states).filter(id => id.startsWith('vacuum.'))).map((x, i) => {
         const d = typeof x === 'string' ? { e: x } : { e: x.entity || x.e, namn: x.namn, batteri: x.batteri, popup: x.popup, karta: x.karta,
           slitdelar: lista(x.slitdelar).map(s => typeof s === 'string' ? { entity: s } : s).filter(s => s.entity),
-          rum: lista(x.rum).map(r => typeof r === 'string' ? { namn: r } : r).filter(r => r.namn) };
+          rum: lista(x.rum).map(r => typeof r === 'string' ? { namn: r } : r).filter(r => r.namn),
+          installningar: lista(x.installningar).map(i => typeof i === 'string' ? { e: i } : { e: i.entity || i.e, namn: i.namn || '' }).filter(i => i.e) };
         if (i === 0) { d.namn = d.namn || v._dammsugare_namn || ''; d.batteri = d.batteri || v._dammsugare_batteri || ''; }
         // Batteri och karta hittas på robotens namn, så att det fungerar med alla märken
         const stam = String(d.e || '').split('.')[1] || '', hitta = (re, dom) => stam && Object.keys(h.states).find(id => dom.includes(id.split('.')[0]) && id.split('.')[1].startsWith(stam) && re.test(id.split('.')[1]));
@@ -1428,8 +1430,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     .frost-rad { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; background:var(--yta2); }
     .frost-rad > span:first-child { width:34px; height:34px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--info) 14%, var(--yta)); color:var(--info); flex:none; }
     .frost-rad .frost-txt { flex:1; min-width:0; } .frost-rad b { display:block; font-size:14px; font-weight:800; } .frost-rad small { font-size:12px; font-weight:700; color:var(--dim); }
-    .enh-eff { position:absolute; right:0; bottom:0; z-index:3; padding:4px 8px; border-radius:10px; font-size:11.5px; font-weight:800; background:var(--yta); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.08); font-variant-numeric:tabular-nums; }
-    .enh-eff:active { transform:scale(.94); }
+    .enh-watt { display:inline-flex; margin-top:5px; padding:3px 9px; border-radius:9px; font-size:11.5px; font-weight:800; background:var(--yta2); color:var(--text); font-variant-numeric:tabular-nums; }
+    .enh-topp { position:relative; z-index:2; }
     .damm-slit { display:grid; gap:8px; margin:10px 0 4px; }
     .damm-slit-r { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:14px; background:var(--yta2); text-align:left; width:100%; }
     .damm-slit-r .bar { flex:1; height:6px; border-radius:3px; background:var(--yta3); overflow:hidden; } .damm-slit-r .bar i { display:block; height:100%; border-radius:3px; background:var(--ok); }
@@ -1437,6 +1439,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     .damm-slit-r b { font-size:12.5px; font-weight:800; min-width:42px; text-align:right; font-variant-numeric:tabular-nums; }
     .damm-rum { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; margin-bottom:12px; } .damm-rum button { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; background:var(--yta2); font-size:12.5px; font-weight:800; }
     .damm-rum button:active { transform:scale(.96); }
+    .damm-rum button.vald { background:color-mix(in srgb, var(--acc) 22%, var(--yta2)); color:var(--acc); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent); }
+    .hh-bild .damm-karta { position:absolute; inset:8px; border-radius:18px; background:center/contain no-repeat var(--yta2); box-shadow:inset 0 0 0 1px var(--kant); }
+    .hh-bild.har-karta .produkt { opacity:.08; }
     .rum-extra { display:grid; gap:10px; }
     .rm-term .vm-mal { margin-top:4px; }
     .rm-term .vm-topp { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px 8px; }
@@ -1447,6 +1452,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .rum-lacka b { display:block; font-size:14px; font-weight:800; } .rum-lacka .pill { margin-top:4px; }
     .rum-vp .vp-rad.kompakt { grid-template-columns:repeat(3, minmax(0, 1fr)); } .rum-vp .vp-tal b { font-size:16px; }
     .rm-stad { width:100%; justify-content:center; }
+    .rm-term { margin-top:4px; } .rm-term .vm-bild { max-height:120px; }
     .chip.notbell { position:relative; --vt:var(--acc); padding:3px 14px 3px 4px; border:0; min-height:44px; }
     .chip.notbell.har { --vt:var(--fel); }
     .chip.notbell .not-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--fel); box-shadow:0 0 0 2px var(--bg); }
@@ -2928,18 +2934,18 @@ if (!window.Aura || window.Aura.v !== VER) {
 
   const enhet = (o) => `<div class="enh ${o.pa ? 'pa' : ''} ${o.dim ? 'dim' : ''} ${o.av ? 'av' : ''} ${o.foto ? 'foto' : ''}" ${o.attr || ''} style="--c:${o.c || '255,190,110'};--fyll:${o.fyll || 0}%">
       ${o.foto ? `<div class="enh-foto" style="background-image:url('${esc(o.foto)}')"></div>` : ''}
-      <div class="enh-topp">${o.ikA ? `<button class="enh-ik" ${o.ikA}>${ik(o.ikon, 18)}</button>` : `<span class="enh-ik">${ik(o.ikon, 18)}</span>`}${o.tgl || ''}${o.eff || ''}</div>
+      <div class="enh-topp">${o.ikA ? `<button class="enh-ik" ${o.ikA}>${ik(o.ikon, 18)}</button>` : `<span class="enh-ik">${ik(o.ikon, 18)}</span>`}${o.tgl || ''}</div>
       ${o.produkt}
-      <div class="enh-txt"><div class="enh-namn">${esc(o.namn)}</div><div class="enh-sub">${o.sub}</div></div>
+      <div class="enh-txt"><div class="enh-namn">${esc(o.namn)}</div><div class="enh-sub">${o.sub}</div>${o.watt ? o.watt : ''}</div>
       ${o.dim ? `<div class="enh-bar"><i></i></div><div class="enh-stor">${o.fyll || 0}%</div>` : ''}</div>`;
-  const lampEffBadge = (info) => { const w = info.effekt && effektW(info.effekt); return w != null ? `<button class="enh-eff" data-a="info" data-e="${esc(info.effekt)}">${wattFmt(w)}</button>` : ''; };
   const lampEnhet = (id, k) => {
     const L = A.ljus(id), info = A.lampInfo(k, id), s = S(id);
     if (!L.finns) return enhet({ namn: info.namn || id, sub: 'Hittas inte', ikon: 'mdi:help', produkt: A.produkt('glod', false), av: true });
-    const w = info.effekt && effektW(info.effekt), eff = lampEffBadge(info);
-    const sub = L.av ? 'Ej ansluten' : L.on ? (L.dim ? `Tänd · ${L.pct} %` : (w != null ? wattFmt(w) : 'På')) : (w != null ? `0 W · Av` : 'Av');
-    return enhet({ namn: info.namn || namn(id), sub, ikon: info.ikon || s.attributes.icon || 'mdi:lightbulb-outline',
-      produkt: A.produkt(A.lamptyp(info, s), L.on, L.c), pa: L.on, dim: L.dim, av: L.av, c: L.c, fyll: L.on && L.dim ? L.pct : 0, eff,
+    const mata = harLampEffekt(info), w = mata ? effektW(info.effekt) : null;
+    const sub = L.av ? 'Ej ansluten' : L.on ? (L.dim ? `Tänd · ${L.pct} %` : 'På') : 'Av';
+    const watt = mata && w != null ? `<button class="enh-watt" data-a="info" data-e="${esc(info.effekt)}">${wattFmt(w)}${L.on ? '' : ' · Av'}</button>` : '';
+    return enhet({ namn: info.namn || namn(id), sub, watt, ikon: info.ikon || s.attributes.icon || 'mdi:lightbulb-outline',
+      produkt: A.produkt(A.lamptyp(info, s), L.on, L.c), pa: L.on, dim: L.dim, av: L.av, c: L.c, fyll: L.on && L.dim ? L.pct : 0,
       attr: `data-dim="${id}" data-pct="${L.pct}"`, ikA: (L.dim && !L.av) ? `data-a="ljuspanel" data-e="${id}" aria-label="Färg och ljusstyrka"` : "", tgl: `<span class="vxl ${L.on ? 'pa' : ''}"></span>` });
   };
   R.enheter = (_, k) => {
@@ -2991,15 +2997,6 @@ if (!window.Aura || window.Aura.v !== VER) {
       + (rutor.length ? `<div class="enheter ${rutor.length > 6 && rutor.length <= 8 ? 'fyra' : ''}">${rutor.join('')}</div>` : '')
       + extra;
   };
-  A.rumTermostat = (eid) => {
-    const s = S(eid); if (!s) return tom('Termostat hittas inte', 'mdi:thermostat-box');
-    const a = s.attributes, o = A.vmOpt[eid], mal = o && Date.now() < o.till ? o.t : a.temperature;
-    const steg = a.target_temp_step || 0.5, dec = steg < 1 ? 1 : 0;
-    return `<div class="rm-term">${kh('mdi:thermostat', esc(namn(eid)))}
-      <div class="vm-topp"><button class="vm-nu" data-a="info" data-e="${esc(eid)}"><b>${a.current_temperature != null ? kr(a.current_temperature, 1) + '°' : '–'}</b><small>nuvarande</small></button></div>
-      ${mal != null ? `<div class="vm-mal"><button data-a="vmsteg" data-e="${esc(eid)}" data-v="-1" aria-label="Sänk">${ik('mdi:minus', 20)}</button><div><small>Önskad</small><b>${kr(mal, dec)}°</b></div>
-        <button data-a="vmsteg" data-e="${esc(eid)}" data-v="1" aria-label="Höj">${ik('mdi:plus', 20)}</button></div>` : ''}</div>`;
-  };
   A.rumVarmepump = (vp) => {
     if (!vp) return '';
     const [st, sf] = A.varmepumpStatus(vp);
@@ -3015,7 +3012,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const r = rumNu(k);
     if (!r || !A.rumHarKort(r)) return '';
     const del = [];
-    if (r.klimat) del.push(A.rumTermostat(r.klimat));
+    if (r.klimat) del.push(`<div class="rm-term">${R.varmekort(r.klimat, k)}</div>`);
     if (r.lacka) { const s = S(r.lacka.e), pa = s && s.state === 'on';
       del.push(`<button class="rum-lacka ${pa ? 'alarm' : ''}" data-a="info" data-e="${esc(r.lacka.e)}">${ik(pa ? 'mdi:water-alert' : 'mdi:water-check-outline', 20)}<span><b>${esc(r.lacka.namn || namn(r.lacka.e))}</b><span class="pill ${pa ? 'fel' : 'ok'}">${pa ? 'VATTENLÄCKA' : 'Torr'}</span></span></button>`); }
     if (r.stad) del.push(`<button class="knapp prim rm-stad" data-a="rumstad" data-e="${esc(r.stad.e)}" data-seg="${r.stad.segment}">${ik('mdi:robot-vacuum', 17)}Städa ${esc(r.stad.namn || r.namn)}</button>`);
@@ -5393,6 +5390,71 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="hh-bild">${A.produkt('kaffe', l !== 'off', '', { brygger, hh: true, lage: l })}</div>
       <div class="drycker">${DR.map(([prog, n, i]) => `<button class="dryck ${val === prog ? 'bekrafta' : ''}" data-a="kaffe" data-v="${prog}" ${l === 'off' || brygger ? 'disabled' : ''}>${ik(i, 20)}<span>${val === prog ? 'Igen!' : n}</span></button>`).join('')}</div></div>`;
   };
+  const DREAME_SV = { sweeping: 'Dammsug', mopping: 'Moppa', sweeping_and_mopping: 'Dammsug & moppa', mopping_after_sweeping: 'Moppa efter dammsugning',
+    quiet: 'Tyst', standard: 'Standard', strong: 'Stark', turbo: 'Turbo', quick: 'Snabb', intensive: 'Intensiv', deep: 'Djup',
+    slightly_dry: 'Lätt fuktig', moist: 'Fuktig', wet: 'Blöt', off: 'Av', high_frequency: 'Hög', low_frequency: 'Låg',
+    avoidance: 'Undvik', adaptation: 'Anpassa', remove_mop: 'Ta av mopp', ignore: 'Ignorera', cross: 'Korsa', routine_cleaning: 'Rutin', deep_cleaning: 'Djupstäd' };
+  A.dreameEtikett = (v) => DREAME_SV[String(v).toLowerCase()] || String(v).replace(/_/g, ' ');
+  A.dammSegGet = (ix) => { try { return new Set(JSON.parse(minne('dammseg' + ix) || '[]') || []); } catch (e) { return new Set(); } };
+  A.dammSegSet = (ix, set) => { try { minne('dammseg' + ix, JSON.stringify([...set])); } catch (e) {} };
+  A.dammKartaUrl = (id) => { const s = S(id), a = s && s.attributes; if (!s) return ''; const tok = a.access_token; if (tok) return `/api/camera_proxy/${id}?token=${tok}`; return a.entity_picture || ''; };
+  A.dammInstRad = (id) => {
+    const s = S(id); if (!s) return '';
+    const dom = id.split('.')[0], a = s.attributes, rub = esc(namn(id));
+    if (dom === 'select') {
+      const opts = (a.options || []).slice(0, 24);
+      return `<div class="di-rad"><small>${rub}</small><div class="vm-chips">${opts.map(o => `<button class="${s.state === o ? 'pa' : ''}" data-na="dinsel" data-e="${esc(id)}" data-v="${esc(o)}">${esc(A.dreameEtikett(o))}</button>`).join('')}</div></div>`;
+    }
+    if (dom === 'number') {
+      const v = parseFloat(s.state), steg = parseFloat(a.step) || 1, mn = parseFloat(a.min), mx = parseFloat(a.max);
+      const dec = steg < 1 ? 1 : 0;
+      return `<div class="di-rad"><small>${rub}</small><div class="vm-mal"><button data-na="dinum" data-e="${esc(id)}" data-v="-1" aria-label="Sänk">${ik('mdi:minus', 18)}</button><b>${isNaN(v) ? '–' : kr(v, dec)}</b><button data-na="dinum" data-e="${esc(id)}" data-v="1" aria-label="Höj">${ik('mdi:plus', 18)}</button></div></div>`;
+    }
+    if (dom === 'switch') {
+      return `<div class="di-rad di-sw"><span>${rub}</span><button class="vxl ${s.state === 'on' ? 'pa' : ''}" data-na="disw" data-e="${esc(id)}" aria-label="Växla"></button></div>`;
+    }
+    return `<button class="di-rad" data-na="info" data-e="${esc(id)}">${rub}<span>${esc(s.state)}</span></button>`;
+  };
+  A.dammInstPanel = (k, ix) => {
+    document.getElementById('aura-damm-ins')?.remove();
+    const rob = k.dammar[ix]; if (!rob || !(rob.installningar || []).length) return;
+    const mork = !A.arLjus(k.tema), noir = /noir|glas|aurora/.test(k.tema);
+    const T = noir ? { bg: '#141210', y2: '#1E1B17', tx: '#F5EFE6', dim: 'rgba(245,239,230,.6)', acc: k.accent || '#D4AF7A', kant: 'rgba(245,239,230,.1)' }
+      : mork ? { bg: '#111427', y2: '#1A1E36', tx: '#EEF0FF', dim: 'rgba(238,240,255,.6)', acc: k.accent || '#7568FF', kant: 'rgba(238,240,255,.1)' }
+      : { bg: '#FBF9F5', y2: '#F2EDE5', tx: '#1E1A15', dim: 'rgba(30,26,21,.58)', acc: k.accent || '#B07D3A', kant: 'rgba(30,26,21,.08)' };
+    const m = document.createElement('div'); m.id = 'aura-damm-ins';
+    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
+    const rita = () => {
+      const rader = (rob.installningar || []).map(i => A.dammInstRad(i.e)).filter(Boolean).join('') || `<div style="padding:20px;text-align:center;color:${T.dim}">Inga inställningar svarar</div>`;
+      m.innerHTML = `<style>
+        #aura-damm-ins button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; margin:0; background:transparent; }
+        #aura-damm-ins .di { width:min(460px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));border-radius:28px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
+        .di-topp { display:flex;align-items:center;gap:12px;margin-bottom:14px; } .di-topp h2 { margin:0;font-size:20px;font-weight:800;flex:1; }
+        .di-topp .nt-x { width:40px;height:40px;border-radius:50%;background:${T.y2};display:grid;place-items:center;font-size:15px; }
+        .di-rad { display:block;width:100%;padding:10px 0 14px;border-bottom:1px solid ${T.kant}; text-align:left; }
+        .di-rad small { display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:${T.dim};margin-bottom:8px; }
+        .di-sw { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+        .di-rad .vm-chips button { padding:6px 10px;border-radius:999px;background:${T.y2};font-size:11.5px;font-weight:800;border:1px solid ${T.kant}; }
+        .di-rad .vm-chips button.pa { background:var(--text);color:var(--bg); }
+        .di-rad .vm-mal { margin-top:0; }
+        @media (max-width:600px) { #aura-damm-ins { place-items:end center;padding:0; } #aura-damm-ins .di { width:100vw;border-radius:32px 32px 0 0; } }
+      </style><div class="di"><div class="di-topp"><button class="nt-x" data-na="stang" aria-label="Stäng">✕</button><h2>Inställningar</h2></div>${rader}</div>`;
+    };
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-na]'); if (!b) { if (e.target === m) m.remove(); return; }
+      const a = b.dataset.na; A.vibb(6);
+      if (a === 'stang') return m.remove();
+      if (a === 'info') return A.info(b, b.dataset.e);
+      if (a === 'dinsel') { A.tj('select', 'select_option', { entity_id: b.dataset.e, option: b.dataset.v }); return setTimeout(rita, 400); }
+      if (a === 'disw') { A.tj('switch', 'toggle', { entity_id: b.dataset.e }); return setTimeout(rita, 400); }
+      if (a === 'dinum') {
+        const s = S(b.dataset.e); if (!s) return; const at = s.attributes, steg = parseFloat(at.step) || 1, v = parseFloat(s.state);
+        const ny = klamp(Math.round((v + steg * +b.dataset.v) / steg) * steg, parseFloat(at.min) ?? v - 100, parseFloat(at.max) ?? v + 100);
+        A.tj('number', 'set_value', { entity_id: b.dataset.e, value: ny }); return setTimeout(rita, 400);
+      }
+    });
+    rita(); document.body.appendChild(m);
+  };
   R.dammsugare = (_, k) => {
     const lst = k.dammar.filter(x => S(x.e)), x = lst[klamp(A.dammVal || 0, 0, Math.max(lst.length - 1, 0))], e = x && S(x.e);
     if (!e) return kh('mdi:robot-vacuum', 'Dammsugare') + tom('Hittar ingen dammsugare – ändra _dammsugare i mitt_hem', 'mdi:robot-vacuum-alert');
@@ -5404,9 +5466,14 @@ if (!window.Aura || window.Aura.v !== VER) {
       return `<button class="${y === x ? 'pa' : ''}" data-a="dammval" data-v="${k.dammar.indexOf(y)}">${aktiv ? '<i></i>' : ''}${esc(y.namn || t.attributes.friendly_name || y.e)}</button>`; }).join('')}</div>` : '';
     const T = { cleaning: ['Städar', 'acc'], returning: ['På väg hem', 'acc'], docked: [batt === 100 ? 'Fulladdad' : 'Laddar', 'ok'], idle: ['Väntar', ''], paused: ['Pausad', 'varn'], error: ['Behöver hjälp', 'fel'] };
     const [txt, f] = T[s] || ['Ej ansluten', ''], bf = batt == null ? 'var(--svag)' : batt < 20 ? 'var(--fel)' : batt < 50 ? 'var(--varn)' : 'var(--ok)';
-    const knapp = (d, ikon, text, prim) => `<button class="knapp ${prim ? 'prim' : ''}" data-a="tj" data-d="vacuum.${d}" data-e="${e.entity_id}">${ik(ikon, 17)}${text}</button>`;
+    const dammIx = k.dammar.indexOf(x);
+    const segVal = A.dammSegGet(dammIx);
+    const segN = [...segVal].filter(j => (x.rum || [])[j] && (x.rum || [])[j].segment != null).length;
+    const knapp = (d, ikon, text, prim, extra) => `<button class="knapp ${prim ? 'prim' : ''}" ${extra || `data-a="tj" data-d="vacuum.${d}" data-e="${e.entity_id}"`}>${ik(ikon, 17)}${text}</button>`;
+    const startTxt = segN ? `Städa valda (${segN})` : (s === 'paused' ? 'Fortsätt' : 'Städa nu');
+    const startExtra = segN ? `data-a="dammvalda" data-i="${dammIx}"` : '';
     const knappar = s === 'cleaning' ? knapp('pause', 'mdi:pause', 'Pausa') + knapp('return_to_base', 'mdi:home-import-outline', 'Hem')
-      : s === 'returning' ? knapp('pause', 'mdi:pause', 'Stoppa') : knapp('start', 'mdi:play', s === 'paused' ? 'Fortsätt' : 'Städa nu', true) + (s !== 'docked' ? knapp('return_to_base', 'mdi:home-import-outline', 'Hem') : '');
+      : s === 'returning' ? knapp('pause', 'mdi:pause', 'Stoppa') : knapp('start', 'mdi:play', startTxt, true, startExtra || undefined) + (s !== 'docked' ? knapp('return_to_base', 'mdi:home-import-outline', 'Hem') : '');
     const slit = (x.slitdelar || []).map(sd => {
       const id = sd.entity, st = id && S(id); if (!st) return '';
       const v = parseFloat(String(st.state).replace(',', '.')); const u = String(st.attributes.unit_of_measurement || '').trim();
@@ -5422,13 +5489,19 @@ if (!window.Aura || window.Aura.v !== VER) {
       else { txt = st.state + (u ? ' ' + u : ''); pct = 50; }
       return `<button class="damm-slit-r ${lag ? 'lag' : ''} ${krit ? 'krit' : ''}" data-a="info" data-e="${esc(id)}">${ik(sd.ikon || 'mdi:progress-wrench', 16)}<span style="flex:1;font-weight:800;font-size:13px">${esc(sd.namn || namn(id))}</span><span class="bar"><i style="width:${pct}%"></i></span><b>${esc(txt)}</b></button>`;
     }).join('');
-    const dammIx = k.dammar.indexOf(x);
-    const rumKnappar = (x.rum || []).map((rm, j) => `<button data-a="dammrum" data-i="${dammIx}" data-v="${j}">${ik(rm.ikon || 'mdi:floor-plan', 14)}${esc(rm.namn)}</button>`).join('');
+    const kartaUrl = x.karta ? A.dammKartaUrl(x.karta) : '';
+    const rumKnappar = (x.rum || []).map((rm, j) => {
+      const kanVal = rm.segment != null;
+      return `<button class="${kanVal && segVal.has(j) ? 'vald' : ''}" data-a="dammrum" data-i="${dammIx}" data-v="${j}">${ik(rm.ikon || 'mdi:floor-plan', 14)}${esc(rm.namn)}</button>`;
+    }).join('');
+    const instKnapp = (x.installningar || []).length ? `<button class="knapp" data-a="damminst" data-i="${dammIx}">${ik('mdi:tune-variant', 17)}Inställningar</button>` : '';
+    const kartaKnapp = x.popup ? `<button class="knapp" data-a="popup" data-v="${esc(x.popup)}">${ik('mdi:map-outline', 17)}Karta</button>` : '';
+    const bildAttr = kartaUrl ? `data-a="info" data-e="${esc(x.karta)}"` : (x.popup ? `data-a="popup" data-v="${esc(x.popup)}"` : `data-a="info" data-e="${e.entity_id}"`);
     return `<div class="hh">${kh('mdi:robot-vacuum', esc(x.namn || a.friendly_name || 'Dammsugare'), `<span class="pill ${f}">${txt}</span>`)}${val}
-      <div class="hh-bild" ${x.popup ? `data-a="popup" data-v="${esc(x.popup)}"` : `data-a="info" data-e="${e.entity_id}"`}>${A.produkt('robot', s === 'cleaning', '', { hh: true, lage: s, batt })}</div>
+      <div class="hh-bild ${kartaUrl ? 'har-karta' : ''}" ${bildAttr}>${kartaUrl ? `<div class="damm-karta" style="background-image:url('${esc(kartaUrl)}')"></div>` : ''}${A.produkt('robot', s === 'cleaning', '', { hh: true, lage: s, batt })}</div>
       <div class="knapprad" style="margin-bottom:12px">${batt != null ? `${ik('mdi:battery-outline', 18)}<div class="batt"><i style="width:${batt}%;background:${bf}"></i></div><b style="font-size:13px;color:${bf}">${Math.round(batt)} %</b>` : ''}</div>
       ${slit ? `<div class="damm-slit">${slit}</div>` : ''}${rumKnappar ? `<div class="damm-rum"><small style="width:100%;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:2px">Rumsstädning</small>${rumKnappar}</div>` : ''}
-      <div class="knapprad">${knappar}${x.popup ? `<button class="knapp" data-a="popup" data-v="${esc(x.popup)}">${ik('mdi:map-outline', 17)}Karta</button>` : S(x.karta) ? `<button class="knapp" data-a="info" data-e="${esc(x.karta)}">${ik('mdi:map-outline', 17)}Karta</button>` : ''}</div></div>`;
+      <div class="knapprad">${knappar}${instKnapp}${kartaKnapp}</div></div>`;
   };
   R.rumklimat = (_, k) => {
     const l = k.rum.filter(r => r.daggpunkt || r.kondensrisk || r.frostvakt);
@@ -6252,12 +6325,28 @@ if (!window.Aura || window.Aura.v !== VER) {
         .catch(() => A.tj('xiaomi_miio', 'vacuum_clean_segment', { entity_id: ent, segments: [seg] }))
         .catch(() => A.meddela('Kunde inte starta städning – kontrollera dammsugaren'));
     }
+    if (a === 'damminst') { A.vibb(8); return A.dammInstPanel(k, +b.dataset.i); }
+    if (a === 'dammvalda') {
+      const ix = +b.dataset.i, rob = k.dammar[ix]; if (!rob) return;
+      const sel = A.dammSegGet(ix);
+      const segs = (rob.rum || []).filter((rm, j) => sel.has(j) && rm.segment != null).map(rm => +rm.segment);
+      if (!segs.length) return A.meddela('Välj minst ett rum');
+      A.dammSegSet(ix, new Set()); A.vibb(12);
+      return A.tj('dreame_vacuum', 'vacuum_clean_segment', { entity_id: rob.e, segments: segs })
+        .catch(() => A.tj('xiaomi_miio', 'vacuum_clean_segment', { entity_id: rob.e, segments: segs }))
+        .catch(() => A.tj('vacuum', 'send_command', { entity_id: rob.e, command: 'clean_segment', params: { segments: segs } }));
+    }
     if (a === 'dammrum') { const rob = k.dammar[+b.dataset.i], rm = rob && (rob.rum || [])[+b.dataset.v];
       if (!rob || !rm) return;
+      if (rm.segment != null) {
+        const sel = A.dammSegGet(+b.dataset.i);
+        if (sel.has(+b.dataset.v)) sel.delete(+b.dataset.v); else sel.add(+b.dataset.v);
+        A.dammSegSet(+b.dataset.i, sel); A.vibb(8); return A.patchaAlla();
+      }
       A.vibb(12);
       if (rm.script) return A.tj('script', 'turn_on', { entity_id: rm.script });
       if (rm.service) { const p = rm.service.split('.'), dom = p.shift(); return A.tj(dom, p.join('.'), Object.assign({ entity_id: rob.e }, rm.data || {})); }
-      if (rm.segment != null) return A.tj('dreame_vacuum', 'vacuum_clean_segment', { entity_id: rob.e, segments: [+rm.segment] })
+      return A.tj('dreame_vacuum', 'vacuum_clean_segment', { entity_id: rob.e, segments: [+rm.segment] })
         .catch(() => A.tj('xiaomi_miio', 'vacuum_clean_segment', { entity_id: rob.e, segments: [+rm.segment] }))
         .catch(() => A.tj('vacuum', 'send_command', { entity_id: rob.e, command: 'clean_segment', params: { segments: [+rm.segment] } })); }
     if (a === 'spainst') return A.spaInst(k);

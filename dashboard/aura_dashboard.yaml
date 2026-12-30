@@ -317,11 +317,17 @@ button_card_templates:
         #     - entity: sensor.kerstin_side_brush
         #       namn: Sidoborste
         #       typ: pct
-        #   rum:                       # Dreame: segment-nummer. Annars script eller service.
+        #   karta: camera.kerstin_map  # live karta i kortet (tryck → more-info)
+        #   rum:                       # flervals-chips: segment → Städa valda (N)
         #     - namn: Vardagsrum
         #       segment: 1
         #     - namn: Kök
         #       segment: 2
+        #   installningar:             # Inställningar-knapp (Dreame select/number/switch)
+        #     - entity: select.kerstin_suction_level
+        #       namn: Sugkraft
+        #     - entity: select.kerstin_mop_mode
+        #       namn: Mopp-läge
       # Spabad (Gecko) – stort kort på Hushåll och en ruta på Hem. Hittas automatiskt via Watercare-väljaren.
       # Ta bort # för att ändra något, eller skriv _spa: false om du inte vill ha kortet.
       # _spa:
