@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.6";
+const VER = "3.24.7";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -728,7 +728,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .gnchip .chip-ik { background:none; color:inherit; } .gnchip b { font-variant-numeric:tabular-nums; }
     .chip.ha-meny { flex:none; padding:5px 5px 5px 6px; gap:0; }
     .chip.ha-meny .chip-ik { background:var(--yta2); color:var(--text); }
-    .aura.ha-chrome-off > .main { padding-top:8px; }
+    .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 8px); }
     .main { position:relative; z-index:1; min-width:0; }
     .sida { display:none; }
     ${visa} { display:block; }
@@ -788,7 +788,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .gnchip:not(.pa) .chip-ik { color:inherit; margin:0; }
       .chip.ha-meny { order:-1; }
       .main { padding:14px 12px calc(100px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; }
-      .aura.ha-chrome-off > .main { padding-top:8px; }
+      .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 8px); }
       .aura { --gap:12px; }
     }
 
