@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.24.7";
+const VER = "3.24.8";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -728,7 +728,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .gnchip .chip-ik { background:none; color:inherit; } .gnchip b { font-variant-numeric:tabular-nums; }
     .chip.ha-meny { flex:none; padding:5px 5px 5px 6px; gap:0; }
     .chip.ha-meny .chip-ik { background:var(--yta2); color:var(--text); }
-    .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 8px); }
+    .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
     .main { position:relative; z-index:1; min-width:0; }
     .sida { display:none; }
     ${visa} { display:block; }
@@ -788,7 +788,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .gnchip:not(.pa) .chip-ik { color:inherit; margin:0; }
       .chip.ha-meny { order:-1; }
       .main { padding:14px 12px calc(100px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; }
-      .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 8px); }
+      .aura.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
       .aura { --gap:12px; }
     }
 
@@ -6470,8 +6470,15 @@ if (!window.Aura || window.Aura.v !== VER) {
     const sattOpt = (ids, on) => ids.forEach(x => { A.opt[x] = { on, till: Date.now() + 4000 }; });
     if (a === 'hameny') {
       A.vibb(6); e.stopPropagation();
-      const ha = document.querySelector('home-assistant') || rot;
-      ha.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
+      const menyEv = () => new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true });
+      const kortEl = rot.getRootNode && rot.getRootNode().host;
+      if (kortEl && kortEl.isConnected) { kortEl.dispatchEvent(menyEv()); return; }
+      const ha = document.querySelector('home-assistant');
+      const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
+      if (main && main.isConnected) { main.dispatchEvent(menyEv()); return; }
+      const ll = A.haChrome.llRoot();
+      const mb = ll && ll.querySelector('ha-menu-button');
+      if (mb) mb.click();
       return;
     }
     if (a === 'sida') { if (A.hlStor) { A.hlStor = false; A.hlStorSynk(); } return A.byt(b.dataset.v); }
