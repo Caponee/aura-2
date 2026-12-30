@@ -1,0 +1,1223 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   AURA 2 · Automationer (Lovelace-inbäddad motor)
+   Laddas via button-card → window.AuraAuto.render(el, hass, vars)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const AAParse = {
+  parseTimeAt(at) {
+    if (!at || typeof at !== 'string') return 0;
+    const p = at.trim().split(':').map(Number);
+    if (p.length < 2 || p.some((x) => isNaN(x))) return 0;
+    const h = p[0] | 0, m = p[1] | 0;
+    return Math.max(0, Math.min(23 * 60 + 55, h * 60 + m));
+  },
+  formatTimeAt(min) {
+    const m = Math.round(min / 5) * 5;
+    const h = Math.floor(m / 60) % 24;
+    const mm = m % 60;
+    return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`;
+  },
+  parseSunOffset(off) {
+    if (off == null || off === '') return 0;
+    if (typeof off === 'number' && !isNaN(off)) return Math.round(off);
+    const s = String(off).trim();
+    const neg = s.startsWith('-');
+    const p = s.replace(/^[-+]/, '').split(':').map(Number);
+    if (p.length < 2 || p.some((x) => isNaN(x))) return 0;
+    const mins = (p[0] | 0) * 60 + (p[1] | 0);
+    return neg ? -mins : mins;
+  },
+  formatSunOffset(min) {
+    const neg = min < 0;
+    const a = Math.abs(Math.round(min));
+    const h = Math.floor(a / 60);
+    const m = a % 60;
+    return `${neg ? '-' : '+'}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+  },
+  setNumericThreshold(cfg, triIdx, field, val) {
+    if (!cfg || !Array.isArray(cfg.triggers)) return cfg;
+    const tri = cfg.triggers[triIdx];
+    if (!tri) return cfg;
+    const n = JSON.parse(JSON.stringify(cfg));
+    if (field === 'below') {
+      delete n.triggers[triIdx].above;
+      n.triggers[triIdx].below = val;
+    } else if (field === 'above') {
+      delete n.triggers[triIdx].below;
+      n.triggers[triIdx].above = val;
+    }
+    return n;
+  },
+};
+
+const VER = '1.0.0';
+if (!document.getElementById('aa-font')) {
+  const l = document.createElement('link');
+  l.id = 'aa-font';
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap';
+  document.head.appendChild(l);
+}
+if (!window.AuraAuto || window.AuraAuto.v !== VER) {
+  if (window.AuraAuto && window.AuraAuto._cleanup) window.AuraAuto._cleanup();
+  const AA = (window.AuraAuto = {
+    v: VER,
+    kort: new Set(),
+    hass: null,
+    reg: null,
+    dev: null,
+    cats: null,
+    cfgCache: {},
+    drag: null,
+    runArm: null,
+    _regT: 0,
+  });
+
+  const minne = (n, v) => {
+    try {
+      if (v === undefined) return localStorage.getItem('aa.' + n);
+      localStorage.setItem('aa.' + n, v);
+    } catch (e) {}
+    return null;
+  };
+  const esc = (AA.esc = (t) =>
+    String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const ik = (i, px = 20) =>
+    `<ha-icon icon="${esc(i)}" style="--mdc-icon-size:${px}px;width:${px}px;height:${px}px;display:inline-flex;flex:none"></ha-icon>`;
+  const klamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  AA.tema = minne('tema') || 'ljus';
+  AA.accent = minne('accent') || 'salvia';
+  AA.flik = minne('flik') || 'auto';
+  AA.kat = minne('kat') || 'alla';
+  AA.sok = minne('sok') || '';
+  try {
+    AA.order = JSON.parse(minne('order') || '[]') || [];
+  } catch (e) {
+    AA.order = [];
+  }
+  try {
+    AA.pins = JSON.parse(minne('pins') || '[]') || [];
+  } catch (e) {
+    AA.pins = [];
+  }
+  AA.reorder = minne('reorder') === '1';
+  AA.expand = '';
+
+  const ACCENTS = {
+    salvia: { n: 'Salvia', acc: '#6B9E78', acc2: '#8BB898', grad: 'linear-gradient(135deg,#6B9E78,#4A7D5A)' },
+    smaragd: { n: 'Smaragd', acc: '#2FA87A', acc2: '#4CC99A', grad: 'linear-gradient(135deg,#2FA87A,#1A7A5C)' },
+    guld: { n: 'Guld', acc: '#D4A03C', acc2: '#E8C06A', grad: 'linear-gradient(135deg,#D4A03C,#B8842A)' },
+    skiffer: { n: 'Skiffer', acc: '#5A7DA8', acc2: '#7A9DC8', grad: 'linear-gradient(135deg,#5A7DA8,#3D5E85)' },
+    lavendel: { n: 'Lavendel', acc: '#9B86C9', acc2: '#B8A6E0', grad: 'linear-gradient(135deg,#9B86C9,#7A64A8)' },
+  };
+
+  AA.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('.aa');
+  AA.toast = (txt) => {
+    let t = document.getElementById('aa-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'aa-toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = txt;
+    t.classList.add('syns');
+    clearTimeout(AA._toastT);
+    AA._toastT = setTimeout(() => t.classList.remove('syns'), 2800);
+  };
+  AA.meddela = (text) => {
+    const el = [...AA.kort].find((k) => k.isConnected);
+    if (el)
+      el.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: text }, bubbles: true, composed: true }));
+    else AA.toast(text);
+  };
+
+  AA.hameny = (el) => {
+    const host = el && el.host ? el.host : el;
+  const targets = [host, host && host.closest && host.closest('hui-root'), document.querySelector('home-assistant-main'), document.querySelector('home-assistant')].filter(Boolean);
+    for (const t of targets) {
+      try {
+        t.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
+        return;
+      } catch (e) {}
+    }
+  };
+
+  AA.haChrome = {
+    header: null,
+    _host: null,
+    _view: null,
+    _klar: false,
+    init() {
+      if (AA.haChrome._klar) return;
+      AA.haChrome._klar = true;
+      const synk = () => AA.haChrome.sync();
+      window.addEventListener('location-changed', synk);
+      window.addEventListener('popstate', synk);
+      AA.haChrome._mo = new MutationObserver(() => synk());
+      AA.haChrome._mo.observe(document.body, { childList: true, subtree: true });
+    },
+    llRoot() {
+      const ha = document.querySelector('home-assistant');
+      const stega = (root, d) => {
+        if (!root || d > 14) return null;
+        const hr = root.querySelector && root.querySelector('hui-root');
+        if (hr && hr.shadowRoot) return hr.shadowRoot;
+        const barn = root.querySelectorAll ? root.querySelectorAll('*') : [];
+        for (let i = 0; i < barn.length; i++) {
+          if (barn[i].shadowRoot) {
+            const r = stega(barn[i].shadowRoot, d + 1);
+            if (r) return r;
+          }
+        }
+        return null;
+      };
+      return ha && ha.shadowRoot ? stega(ha.shadowRoot, 0) : null;
+    },
+    redigera(ll) {
+      if (/[?&]edit(?:=1|=true)?(?:&|$)/i.test(location.search)) return true;
+      try {
+        const host = ll && ll.host;
+        if (host && (host.hasAttribute('edit-mode') || host.editMode)) return true;
+        const ha = document.querySelector('home-assistant');
+        const hr = ha && ha.shadowRoot && ha.shadowRoot.querySelector('hui-root');
+        if (hr && (hr.hasAttribute('edit-mode') || hr.editMode)) return true;
+      } catch (e) {}
+      return false;
+    },
+    auraSynlig(ll) {
+      if (!ll || !ll.host) return false;
+      const hr = ll.host;
+      for (const el of AA.kort) {
+        if (!el.isConnected) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height <= 0 || r.width <= 0) continue;
+        let n = el;
+        for (let d = 0; d < 48 && n; d++) {
+          if (n === hr) return true;
+          const root = n.getRootNode && n.getRootNode();
+          n = root && root.host ? root.host : n.parentElement || n.parentNode;
+        }
+      }
+      return false;
+    },
+    dolj(ll) {
+      if (!ll || !ll.host) return;
+      const h = ll.querySelector('.header') || ll.querySelector('app-header');
+      if (h && AA.haChrome.header !== h) {
+        AA.haChrome.aterstall();
+        h.dataset.auraHdrGomd = '1';
+        h.style.setProperty('display', 'none', 'important');
+        AA.haChrome.header = h;
+      } else if (!h && !AA.haChrome.header) AA.haChrome.aterstall();
+      const host = ll.host;
+      AA.haChrome._host = host;
+      host.dataset.auraLlGap = '1';
+      host.style.setProperty('--header-height', '0px');
+      const view = ll.querySelector('#view');
+      AA.haChrome._view = view;
+      if (view) {
+        view.dataset.auraLlGap = '1';
+        view.style.setProperty('padding-top', '0px', 'important');
+        view.style.setProperty('margin-top', '0px', 'important');
+        view.style.setProperty('min-height', '100vh');
+      }
+    },
+    aterstall() {
+      const h = AA.haChrome.header;
+      if (h && h.isConnected) {
+        h.style.removeProperty('display');
+        delete h.dataset.auraHdrGomd;
+      }
+      AA.haChrome.header = null;
+      const host = AA.haChrome._host;
+      if (host && host.isConnected) {
+        host.style.removeProperty('--header-height');
+        delete host.dataset.auraLlGap;
+      }
+      AA.haChrome._host = null;
+      const view = AA.haChrome._view;
+      if (view && view.isConnected) {
+        view.style.removeProperty('padding-top');
+        view.style.removeProperty('margin-top');
+        view.style.removeProperty('min-height');
+        delete view.dataset.auraLlGap;
+      }
+      AA.haChrome._view = null;
+    },
+    sync() {
+      const ll = AA.haChrome.llRoot();
+      const synlig = AA.haChrome.auraSynlig(ll);
+      const edit = AA.haChrome.redigera(ll);
+      if (synlig && ll && !edit) AA.haChrome.dolj(ll);
+      else AA.haChrome.aterstall();
+      const pa = synlig && !edit;
+      AA.kort.forEach((el) => {
+        const r = AA.rot(el);
+        if (r) r.classList.toggle('ha-chrome-off', pa);
+      });
+    },
+  };
+
+  AA.css = () => {
+    const acc = ACCENTS[AA.accent] || ACCENTS.salvia;
+    const ljus = AA.tema !== 'mork';
+    const bg = ljus ? '#F4F1EC' : '#12141A';
+    const card = ljus ? '#FFFFFF' : '#1C1F28';
+    const tx = ljus ? '#1A1A1E' : '#F2F2F6';
+    const dim = ljus ? 'rgba(26,26,30,.55)' : 'rgba(242,242,246,.55)';
+    return `
+:host, .aa { --bg:${bg}; --card:${card}; --tx:${tx}; --dim:${dim}; --acc:${acc.acc}; --acc2:${acc.acc2}; --grad:${acc.grad};
+  --ok:#3FB27F; --varn:#E0A23B; --fel:#E05A5A; --rad:22px; font-family:Manrope,system-ui,sans-serif; color:var(--tx); }
+* { box-sizing:border-box; }
+.aa { min-height:100vh; background:var(--bg); overflow-x:hidden; max-width:100vw; }
+.aa.ha-chrome-off .main { padding-top:calc(env(safe-area-inset-top,0px) + 4px); }
+.hdr { display:flex; align-items:center; gap:12px; padding:8px 16px 4px; }
+.meny { width:44px;height:44px;border-radius:14px;border:none;background:var(--card);color:var(--tx);font-size:22px;cursor:pointer;
+  box-shadow:0 2px 12px rgba(0,0,0,.08); display:flex;align-items:center;justify-content:center; flex:none; }
+.hdr-t { flex:1; font-weight:700; font-size:17px; }
+.hdr-akt { display:flex; gap:8px; }
+.tb { width:44px;height:44px;border-radius:14px;border:none;background:var(--card);cursor:pointer;color:var(--tx); }
+.main { padding:0 14px 32px; max-width:480px; margin:0 auto; }
+.hero { border-radius:24px; background:var(--grad); color:#fff; padding:20px 18px; margin-bottom:16px; box-shadow:0 8px 28px rgba(0,0,0,.12); }
+.hero h1 { margin:0 0 4px; font-size:26px; font-weight:800; }
+.hero .st { font-size:15px; opacity:.92; margin-bottom:14px; }
+.pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.pill { font-size:12px; padding:6px 11px; border-radius:999px; background:rgba(255,255,255,.2); backdrop-filter:blur(8px); }
+.pill.ok { background:rgba(63,178,127,.35); }
+.pill.varn { background:rgba(224,162,59,.45); }
+.sokrad { display:flex; gap:8px; align-items:center; }
+.sokf { flex:1; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.22); border-radius:16px; padding:0 12px; min-height:44px; }
+.sokf input { flex:1; border:none; background:transparent; color:#fff; font-size:15px; outline:none; min-height:40px; }
+.sokf input::placeholder { color:rgba(255,255,255,.65); }
+.btn-g { border:none; border-radius:14px; padding:10px 14px; font-weight:600; font-size:13px; background:rgba(255,255,255,.25); color:#fff; cursor:pointer; white-space:nowrap; min-height:40px; }
+.flikar { display:flex; gap:6px; padding:4px; background:var(--card); border-radius:16px; margin-bottom:14px; overflow-x:auto; }
+.flik { flex:1; min-width:max-content; border:none; background:transparent; padding:10px 14px; border-radius:12px; font-weight:600; font-size:13px; color:var(--dim); cursor:pointer; min-height:40px; }
+.flik.på { background:var(--acc); color:#fff; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.chip { border:none; padding:8px 14px; border-radius:999px; font-size:13px; font-weight:600; background:var(--card); color:var(--dim); cursor:pointer; min-height:40px; }
+.chip.på { background:color-mix(in srgb, var(--acc) 18%, var(--card)); color:var(--acc); }
+.kort { background:var(--card); border-radius:var(--rad); padding:14px; margin-bottom:10px; box-shadow:0 2px 14px rgba(0,0,0,.06); }
+.auto-rad { display:flex; gap:12px; align-items:flex-start; }
+.ikon-btn { width:48px;height:48px;border-radius:50%;border:none;background:color-mix(in srgb,var(--acc) 15%,var(--card));
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none; }
+.auto-body { flex:1; min-width:0; }
+.auto-namn { font-weight:700; font-size:16px; margin:0 0 4px; }
+.auto-meta { font-size:12px; color:var(--dim); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.kat-pill { font-size:11px; padding:3px 8px; border-radius:8px; background:color-mix(in srgb,var(--acc) 12%,transparent); color:var(--acc); font-weight:600; }
+.auto-verk { display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
+.swich { width:52px;height:32px;border-radius:16px;border:none;background:var(--dim); position:relative; cursor:pointer; transition:.2s; }
+.swich.på { background:var(--acc); }
+.swich i { position:absolute; top:4px; left:4px; width:24px;height:24px;border-radius:50%;background:#fff; transition:.2s; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+.swich.på i { left:24px; }
+.pin, .exp { border:none; background:transparent; color:var(--dim); font-size:18px; cursor:pointer; min-width:40px; min-height:40px; }
+.pin.på { color:#E0A23B; }
+.justera { margin-top:10px; padding-top:10px; border-top:1px solid color-mix(in srgb,var(--dim) 25%,transparent); }
+.just-rad { margin-bottom:12px; }
+.just-lab { font-size:12px; font-weight:700; color:var(--dim); margin-bottom:6px; }
+.just-read { font-size:20px; font-weight:800; margin-bottom:6px; }
+input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
+.steg { display:flex; gap:8px; align-items:center; }
+.steg button { width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,var(--dim) 30%,transparent); background:var(--card); cursor:pointer; font-size:18px; }
+.btn-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.btn { border:none; border-radius:14px; padding:12px 16px; font-weight:700; font-size:14px; cursor:pointer; min-height:44px; }
+.btn-prim { background:var(--acc); color:#fff; }
+.btn-sec { background:color-mix(in srgb,var(--acc) 12%,var(--card)); color:var(--acc); }
+.btn-far { background:var(--fel); color:#fff; }
+.reorder .handtag { cursor:grab; color:var(--dim); font-size:20px; padding:8px; }
+.ord-knappar button { min-width:40px; min-height:40px; }
+.modal-bg { position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,.45); display:none; align-items:flex-end; justify-content:center; padding:16px; }
+.modal-bg.syns { display:flex; }
+.modal { background:var(--card); border-radius:24px 24px 20px 20px; max-width:420px; width:100%; max-height:85vh; overflow:auto; padding:18px; }
+.modal h2 { margin:0 0 12px; font-size:18px; }
+.ikon-grupp { margin-bottom:14px; }
+.ikon-grupp h3 { font-size:12px; color:var(--dim); margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+.ikon-rut { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+.ikon-rut button { aspect-ratio:1; border-radius:14px; border:1px solid transparent; background:color-mix(in srgb,var(--acc) 8%,var(--card)); cursor:pointer; }
+.ikon-rut button:hover, .ikon-rut button.fok { border-color:var(--acc); }
+.tpop { position:fixed; inset:0; z-index:9997; background:rgba(0,0,0,.35); display:none; }
+.tpop.syns { display:block; }
+.tpanel { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:var(--card); border-radius:20px; padding:18px; width:min(360px,92vw); z-index:9998; display:none; }
+.tpanel.syns { display:block; }
+.tema-rad { display:flex; gap:8px; margin-bottom:14px; }
+.tema-rad button { flex:1; padding:12px; border-radius:14px; border:2px solid transparent; cursor:pointer; font-weight:700; }
+.acc-rut { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.acc-rut button { padding:14px; border-radius:14px; border:2px solid transparent; cursor:pointer; font-weight:600; }
+.acc-rut button.på { border-color:var(--acc); }
+#aa-toast { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(120%);
+  background:#1A1A1E; color:#fff; padding:12px 20px; border-radius:14px; font-weight:600; z-index:10000; transition:.3s; opacity:0; }
+#aa-toast.syns { transform:translateX(-50%) translateY(0); opacity:1; }
+.tl-rad { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid color-mix(in srgb,var(--dim) 15%,transparent); }
+.tl-tid { font-size:12px; color:var(--dim); width:72px; flex:none; }
+.plejd-puck { margin-bottom:16px; }
+.plejd-namn { font-weight:800; font-size:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.badge { font-size:11px; padding:4px 8px; border-radius:8px; font-weight:700; }
+.badge.ok { background:color-mix(in srgb,var(--ok) 20%,transparent); color:var(--ok); }
+.badge.fel { background:color-mix(in srgb,var(--fel) 20%,transparent); color:var(--fel); }
+.tom { text-align:center; padding:32px; color:var(--dim); }
+`;
+  };
+
+  AA.relTid = (iso) => {
+    if (!iso) return 'Aldrig';
+    const ms = new Date(iso).getTime();
+    if (isNaN(ms)) return 'Aldrig';
+    const nu = Date.now();
+    const diff = nu - ms;
+    const dag = new Date();
+    dag.setHours(0, 0, 0, 0);
+    const dIso = new Date(iso);
+    const idag = dIso >= dag;
+    if (idag && diff < 86400000)
+      return `idag ${dIso.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`;
+    const m = Math.round(diff / 60000);
+    if (m < 1) return 'nyss';
+    if (m < 60) return `för ${m} min sedan`;
+    if (m < 1440) return `för ${Math.round(m / 60)} tim sedan`;
+    return dIso.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
+  };
+
+  AA.sakerhetNyckel = (namn, id) => {
+    const s = `${namn} ${id}`.toLowerCase();
+    return /larm|vatten|kritisk|fault|vakt/.test(s);
+  };
+
+  AA.harPlejd = () => {
+    const h = AA.hass && AA.hass.states;
+    if (!h) return false;
+    return Object.keys(h).some((id) => {
+      if (!id.startsWith('number.') && !id.startsWith('binary_sensor.')) return false;
+      const pl = h[id].attributes.platform || '';
+      const mfg = (h[id].attributes.manufacturer || '').toLowerCase();
+      return pl === 'plejd' || mfg.includes('plejd') || /plejd|start_brightness|minimum_brightness|maximum_brightness|transition_time|_fault/.test(id);
+    });
+  };
+
+  AA.plejdConn = () => {
+    const h = AA.hass.states;
+    const id = Object.keys(h).find((x) => x.startsWith('sensor.') && /plejd.*connection/i.test(x));
+    return id ? h[id] : null;
+  };
+
+  AA.faultOn = () => Object.keys(AA.hass.states).filter((id) => id.startsWith('binary_sensor.') && id.endsWith('_fault') && AA.hass.states[id].state === 'on');
+
+  AA.laddaReg = async () => {
+    const nu = Date.now();
+    if (AA.reg && nu - AA._regT < 60000) return;
+    AA._regT = nu;
+    try {
+      const [ents, devs, cats] = await Promise.all([
+        AA.hass.callWS({ type: 'config/entity_registry/list' }),
+        AA.hass.callWS({ type: 'config/device_registry/list' }),
+        AA.hass.callWS({ type: 'config/category_registry/list', scope: 'automation' }).catch(() => []),
+      ]);
+      AA.reg = {};
+      (ents || []).forEach((e) => {
+        AA.reg[e.entity_id] = e;
+      });
+      AA.dev = {};
+      (devs || []).forEach((d) => {
+        AA.dev[d.id] = d;
+      });
+      AA.cats = cats || [];
+    } catch (e) {
+      console.warn('AuraAuto registry', e);
+    }
+  };
+
+  AA.automationer = () => {
+    const h = AA.hass.states;
+    const reg = AA.reg || {};
+    const list = Object.keys(h)
+      .filter((id) => id.startsWith('automation.'))
+      .map((id) => {
+        const s = h[id];
+        const e = reg[id] || {};
+        const attrId = s.attributes.id || id.split('.')[1];
+        return {
+          id,
+          attrId,
+          namn: s.attributes.friendly_name || attrId,
+          on: s.state === 'on',
+          last: s.attributes.last_triggered,
+          icon: e.icon || s.attributes.icon || 'mdi:robot-outline',
+          cat: e.category_id || null,
+        };
+      });
+    const ord = AA.order;
+    list.sort((a, b) => {
+      const pa = AA.pins.includes(a.id) ? 0 : 1;
+      const pb = AA.pins.includes(b.id) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const ia = ord.indexOf(a.id);
+      const ib = ord.indexOf(b.id);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.namn.localeCompare(b.namn, 'sv');
+    });
+    return list;
+  };
+
+  AA.senastKord = (list) => {
+    let b = null;
+    list.forEach((a) => {
+      if (!a.last) return;
+      const t = new Date(a.last).getTime();
+      if (!b || t > new Date(b.last).getTime()) b = a;
+    });
+    return b;
+  };
+
+  AA.filtrera = (list) => {
+    const q = (AA.sok || '').trim().toLowerCase();
+    let l = list;
+    if (AA.kat === 'fav') l = l.filter((a) => AA.pins.includes(a.id));
+    else if (AA.kat === 'ovrig')
+      l = l.filter((a) => !a.cat);
+    else if (AA.kat && AA.kat !== 'alla') l = l.filter((a) => a.cat === AA.kat);
+    if (q) l = l.filter((a) => a.namn.toLowerCase().includes(q) || a.id.includes(q));
+    return l;
+  };
+
+  AA.parseTriggersUI = (cfg) => {
+    const out = [];
+    if (!cfg || !cfg.triggers) return out;
+    const trs = Array.isArray(cfg.triggers) ? cfg.triggers : [cfg.triggers];
+    trs.forEach((tri, idx) => {
+      const plat = tri.platform || tri.trigger || '';
+      if (plat === 'time' && tri.at) {
+        out.push({ typ: 'time', idx, min: AAParse.parseTimeAt(tri.at) });
+      } else if (plat === 'sun' && tri.event) {
+        out.push({ typ: 'sun', idx, event: tri.event, min: AAParse.parseSunOffset(tri.offset || 0) });
+      } else if (plat === 'numeric_state') {
+        const field = tri.below != null ? 'below' : 'above';
+        const val = tri[field] != null ? Number(tri[field]) : 0;
+        out.push({ typ: 'numeric', idx, field, val, entity: tri.entity_id });
+      }
+      if (tri.for) {
+        let sec = 0;
+        if (typeof tri.for === 'number') sec = tri.for;
+        else if (typeof tri.for === 'string') {
+          const p = tri.for.trim().split(':').map(Number);
+          if (p.length >= 3) sec = (p[0] | 0) * 3600 + (p[1] | 0) * 60 + (p[2] | 0);
+          else sec = AAParse.parseTimeAt(tri.for) * 60;
+        }
+        out.push({ typ: 'for', idx, sec });
+      }
+    });
+    return out;
+  };
+
+  AA.applyTriggerUI = (cfg, ui) => {
+    const n = JSON.parse(JSON.stringify(cfg));
+    const trs = Array.isArray(n.triggers) ? n.triggers : [n.triggers];
+    ui.forEach((u) => {
+      const tri = trs[u.idx];
+      if (!tri) return;
+      if (u.typ === 'time') tri.at = AAParse.formatTimeAt(u.min);
+      if (u.typ === 'sun') tri.offset = AAParse.formatSunOffset(u.min);
+      if (u.typ === 'numeric') tri[u.field] = u.val;
+      if (u.typ === 'for') {
+        const h = Math.floor(u.sec / 3600);
+        const m = Math.floor((u.sec % 3600) / 60);
+        const s = u.sec % 60;
+        tri.for = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+    });
+    if (!Array.isArray(cfg.triggers)) n.triggers = trs[0];
+    return n;
+  };
+
+  AA.sunText = (ev, min) => {
+    const evN = ev === 'sunrise' ? 'soluppgång' : 'solnedgång';
+    if (!min) return `Vid ${evN}`;
+    const a = Math.abs(min);
+    return min < 0 ? `${a} min före ${evN}` : `${a} min efter ${evN}`;
+  };
+
+  const IKON_GRUPPER = [
+    ['Belysning', ['mdi:lightbulb', 'mdi:lightbulb-outline', 'mdi:floor-lamp', 'mdi:lamps', 'mdi:track-light']],
+    ['Klimat & Värme', ['mdi:thermometer', 'mdi:radiator', 'mdi:fire', 'mdi:snowflake', 'mdi:fan']],
+    ['Säkerhet & Larm', ['mdi:shield-home', 'mdi:alarm-light', 'mdi:lock', 'mdi:cctv', 'mdi:door']],
+    ['Notiser', ['mdi:bell', 'mdi:bell-ring', 'mdi:message-alert', 'mdi:cellphone-message']],
+    ['Energi', ['mdi:flash', 'mdi:solar-power', 'mdi:battery-charging', 'mdi:transmission-tower']],
+    ['Städ & Hem', ['mdi:broom', 'mdi:washing-machine', 'mdi:robot-vacuum', 'mdi:flower']],
+    ['Automatik', ['mdi:robot', 'mdi:gesture-tap', 'mdi:toggle-switch', 'mdi:timer', 'mdi:calendar-clock']],
+  ];
+
+  AA.uiSnap = (rot) => {
+    const ae = document.activeElement;
+    const snap = {
+      sok: '',
+      sSel: null,
+      sSelEnd: null,
+      expand: AA.expand || '',
+      reorder: AA.reorder,
+      flik: AA.flik,
+      kat: AA.kat,
+      modalOpen: !!document.getElementById('aa-ikon-modal')?.classList.contains('syns'),
+      modalEid: rot.dataset.modalEid || '',
+      dragEid: AA.drag?.eid || '',
+      adjDraft: {},
+    };
+    const inp = rot.querySelector('[data-aa="sok"]');
+    if (inp) {
+      snap.sok = inp.value;
+      if (ae === inp) {
+        snap.sSel = inp.selectionStart;
+        snap.sSelEnd = inp.selectionEnd;
+      }
+    }
+    rot.querySelectorAll('[data-adj]').forEach((n) => {
+      const k = n.dataset.adj;
+      if (n.type === 'range') snap.adjDraft[k] = n.value;
+    });
+    return snap;
+  };
+
+  AA.uiRestore = (rot, snap) => {
+    const inp = rot.querySelector('[data-aa="sok"]');
+    if (inp && inp.value !== snap.sok) inp.value = snap.sok;
+    if (snap.sSel != null && inp) {
+      try {
+        inp.focus();
+        inp.setSelectionRange(snap.sSel, snap.sSelEnd);
+      } catch (e) {}
+    }
+    if (snap.expand) AA.expand = snap.expand;
+  };
+
+  AA.skal = () => {
+    const showPlejd = AA.harPlejd();
+    const flikHtml = [
+      ['auto', 'Automationer'],
+      ...(showPlejd ? [['plejd', 'Plejd-labb']] : []),
+      ['tl', 'Tidslinje'],
+    ]
+      .map(
+        ([id, t]) =>
+          `<button type="button" class="flik ${AA.aktFlik() === id ? 'på' : ''}" data-a="flik" data-v="${id}">${t}</button>`,
+      )
+      .join('');
+    return `<div class="aa ${AA.tema === 'mork' ? 'mork' : 'ljus'} ha-chrome-off">
+      <header class="hdr">
+        <button type="button" class="meny" data-a="meny" aria-label="Meny">≡</button>
+        <span class="hdr-t">Automationer</span>
+        <div class="hdr-akt">
+          <button type="button" class="tb" data-a="tema-pop" aria-label="Tema">${ik('mdi:palette-outline', 22)}</button>
+        </div>
+      </header>
+      <main class="main" data-aa-main>
+        <div data-aa="hero"></div>
+        <nav class="flikar">${flikHtml}</nav>
+        <div data-aa="innehall"></div>
+      </main>
+    </div>`;
+  };
+
+  AA.aktFlik = () => {
+    if (AA.flik === 'plejd' || AA.flik === 'tl') return AA.flik;
+    return 'auto';
+  };
+
+  AA.mount = (el) => {
+    const sr = el.shadowRoot;
+    if (!sr) return;
+    if (el._aaVer === VER && sr.querySelector('.aa')) return;
+    el._aaVer = VER;
+    sr.innerHTML = `<style>${AA.css()}</style>${AA.skal()}`;
+    const rot = AA.rot(el);
+    if (!rot) return;
+    if (!rot._aaBound) {
+      rot._aaBound = true;
+      rot.addEventListener('click', (ev) => AA.klick(ev, el));
+      rot.addEventListener('input', (ev) => AA.input(ev, el));
+      rot.addEventListener('change', (ev) => AA.change(ev, el));
+      rot.addEventListener(
+        'pointerdown',
+        (ev) => {
+          const h = ev.target.closest('[data-a="dstart"]');
+          if (!h) return;
+          ev.preventDefault();
+          AA.drag = { eid: h.dataset.e, y: ev.clientY, el: h.closest('[data-eid]') };
+        },
+        { passive: false },
+      );
+      window.addEventListener('pointermove', (ev) => {
+        if (!AA.drag) return;
+        const dy = ev.clientY - AA.drag.y;
+        if (Math.abs(dy) < 36) return;
+        AA.flyttaOrd(AA.drag.eid, dy > 0 ? 1 : -1);
+        AA.drag.y = ev.clientY;
+      });
+      window.addEventListener('pointerup', () => {
+        AA.drag = null;
+      });
+    }
+  };
+
+  AA.heroHtml = (list) => {
+    const akt = list.filter((a) => a.on).length;
+    const sen = AA.senastKord(list);
+    const faults = AA.faultOn();
+    const pc = AA.plejdConn();
+    let halsa = faults.length ? `Varning: ${faults.length} fel` : 'Allt OK';
+    let hklass = faults.length ? 'varn' : 'ok';
+    if (pc && ['unavailable', 'unknown', 'off'].includes(pc.state)) {
+      halsa = `Plejd: ${pc.state}`;
+      hklass = 'varn';
+    }
+    return `<h1>Automationer</h1>
+      <div class="st"><strong>${akt}</strong> av <strong>${list.length}</strong> aktiva</div>
+      <div class="pills">
+        <span class="pill">${sen ? `Senast körd: ${esc(sen.namn)} · ${AA.relTid(sen.last)}` : 'Senast körd: –'}</span>
+        <span class="pill ${hklass}">Systemhälsa: ${esc(halsa)}</span>
+      </div>
+      <div class="sokrad">
+        <label class="sokf">${ik('mdi:magnify', 20)}<input type="search" data-aa="sok" enterkeyhint="search" placeholder="Sök automation…" value="${esc(AA.sok)}"></label>
+        <button type="button" class="btn-g ${AA.reorder ? 'på' : ''}" data-a="reorder">${AA.reorder ? 'Klar' : 'Redigera ordning'}</button>
+      </div>`;
+  };
+
+  AA.kategorier = () => {
+    const chips = [{ id: 'alla', n: 'Alla' }, { id: 'fav', n: 'Favoriter ★' }];
+    (AA.cats || []).forEach((c) => chips.push({ id: c.category_id, n: c.name }));
+    const harOvr = AA.automationer().some((a) => !a.cat);
+    if (harOvr) chips.push({ id: 'ovrig', n: 'Övriga' });
+    return chips;
+  };
+
+  AA.autoKort = (a) => {
+    const exp = AA.expand === a.id;
+    const ro = AA.reorder
+      ? `<span class="handtag" data-a="dstart" data-e="${esc(a.id)}">⋮⋮</span><span class="ord-knappar"><button type="button" data-a="upp" data-e="${esc(a.id)}">▲</button><button type="button" data-a="ned" data-e="${esc(a.id)}">▼</button></span>`
+      : '';
+    const pinOn = AA.pins.includes(a.id);
+    const katNamn =
+      (AA.cats || []).find((c) => c.category_id === a.cat)?.name || (a.cat ? a.cat : 'Övrigt');
+    return `<article class="kort auto ${AA.reorder ? 'reorder' : ''}" data-eid="${esc(a.id)}">
+      <div class="auto-rad">${ro}
+        <button type="button" class="ikon-btn" data-a="ikon" data-e="${esc(a.id)}" aria-label="Byt ikon">${ik(a.icon, 24)}</button>
+        <div class="auto-body">
+          <p class="auto-namn">${esc(a.namn)}</p>
+          <div class="auto-meta"><span class="kat-pill">${esc(katNamn)}</span><span>Senast: ${AA.relTid(a.last)}</span></div>
+        </div>
+        <div class="auto-verk">
+          <button type="button" class="pin ${pinOn ? 'på' : ''}" data-a="pin" data-e="${esc(a.id)}" aria-label="Favorit">★</button>
+          <button type="button" class="swich ${a.on ? 'på' : ''}" data-a="toggle" data-e="${esc(a.id)}"><i></i></button>
+        </div>
+      </div>
+      <button type="button" class="exp" data-a="expand" data-e="${esc(a.id)}">${exp ? '▲ Dölj justering' : '▼ Justera'}</button>
+      <div class="justera" data-aa="adj" data-e="${esc(a.id)}" style="display:${exp ? 'block' : 'none'}">${exp ? '<span class="dim">Hämtar …</span>' : ''}</div>
+    </article>`;
+  };
+
+  AA.listaHtml = () => {
+    const chips = AA.kategorier()
+      .map(
+        (c) =>
+          `<button type="button" class="chip ${AA.kat === c.id ? 'på' : ''}" data-a="kat" data-v="${esc(c.id)}">${esc(c.n)}</button>`,
+      )
+      .join('');
+    const list = AA.filtrera(AA.automationer());
+    return `<div class="chips">${chips}</div>${list.map((a) => AA.autoKort(a)).join('') || '<div class="tom">Inga automationer matchar</div>'}`;
+  };
+
+  AA.tidslinjeHtml = () => {
+    const list = [...AA.automationer()].sort((a, b) => {
+      const ta = a.last ? new Date(a.last).getTime() : 0;
+      const tb = b.last ? new Date(b.last).getTime() : 0;
+      return tb - ta;
+    });
+    return list
+      .map((a) => {
+        const d = a.last ? new Date(a.last) : null;
+        const tid = d ? d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '–';
+        return `<button type="button" class="kort tl-rad" data-a="tl-open" data-e="${esc(a.id)}">
+          <span class="tl-tid">${tid}<br>${AA.relTid(a.last)}</span>
+          ${ik(a.icon, 22)}
+          <span style="flex:1;text-align:left"><strong>${esc(a.namn)}</strong><br><span class="kat-pill">${a.on ? 'Aktiv' : 'Av'}</span></span>
+        </button>`;
+      })
+      .join('');
+  };
+
+  AA.plejdGrupp = () => {
+    const h = AA.hass.states;
+    const reg = AA.reg || {};
+    const dev = AA.dev || {};
+    const byDev = {};
+    const entNamn = (id) => h[id]?.attributes?.friendly_name || id;
+    const add = (id, kind) => {
+      const e = reg[id] || {};
+      const did = e.device_id || id;
+      if (!byDev[did])
+        byDev[did] = { id: did, namn: dev[did]?.name_by_user || dev[did]?.name || entNamn(id), nums: [], faults: [] };
+      byDev[did][kind].push(id);
+    };
+    Object.keys(h).forEach((id) => {
+      if (id.startsWith('number.') && /brightness|transition_time/i.test(id)) add(id, 'nums');
+      if (id.startsWith('binary_sensor.') && id.endsWith('_fault')) add(id, 'faults');
+    });
+    return Object.values(byDev);
+  };
+
+  AA.plejdLabel = (id) => {
+    const n = (AA.hass.states[id]?.attributes?.friendly_name || id).toLowerCase();
+    if (n.includes('start')) return 'Startljusstyrka';
+    if (n.includes('minimum') || n.includes('min')) return 'Min-ljusstyrka';
+    if (n.includes('maximum') || n.includes('max')) return 'Max-ljusstyrka';
+    if (n.includes('transition') || n.includes('dim')) return 'Dimhastighet';
+    return AA.hass.states[id]?.attributes?.friendly_name || id;
+  };
+
+  AA.plejdHtml = () => {
+    const gr = AA.plejdGrupp();
+    if (!gr.length) return '<div class="tom">Inga Plejd-enheter hittades</div>';
+    return gr
+      .map((g) => {
+        const faultOn = g.faults.some((fid) => AA.hass.states[fid]?.state === 'on');
+        const sliders = g.nums
+          .map((nid) => {
+            const v = parseFloat(AA.hass.states[nid]?.state);
+            const min = AA.hass.states[nid]?.attributes?.min ?? 0;
+            const max = AA.hass.states[nid]?.attributes?.max ?? 100;
+            const step = AA.hass.states[nid]?.attributes?.step ?? 1;
+            return `<div class="just-rad"><div class="just-lab">${esc(AA.plejdLabel(nid))}</div>
+            <span class="just-read" data-aa="pval" data-e="${esc(nid)}">${isNaN(v) ? '–' : v}</span>
+            <input type="range" data-a="plejd" data-e="${esc(nid)}" min="${min}" max="${max}" step="${step}" value="${isNaN(v) ? min : v}"></div>`;
+          })
+          .join('');
+        return `<div class="kort plejd-puck"><div class="plejd-namn">${esc(g.namn)}
+          <span class="badge ${faultOn ? 'fel' : 'ok'}">${faultOn ? 'FAULT' : 'OK'}</span></div>${sliders}</div>`;
+      })
+      .join('');
+  };
+
+  AA.patchInnehall = (rot, snap) => {
+    const fl = AA.aktFlik();
+    const box = rot.querySelector('[data-aa="innehall"]');
+    if (!box) return;
+    const busy = snap.modalOpen || (snap.expand && rot.querySelector('[data-aa="adj"] input[type=range]:active'));
+    const sig = fl + '|' + AA.kat + '|' + AA.reorder + '|' + AA.sok + '|' + AA.automationer().length;
+    if (!busy && !(fl === 'auto' && AA.expand) && box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      if (fl === 'plejd') box.innerHTML = AA.plejdHtml();
+      else if (fl === 'tl') box.innerHTML = AA.tidslinjeHtml();
+      else box.innerHTML = AA.listaHtml();
+    }
+    rot.querySelectorAll('[data-eid]').forEach((card) => {
+      const id = card.dataset.eid;
+      const s = AA.hass.states[id];
+      if (!s) return;
+      const on = s.state === 'on';
+      card.querySelectorAll('.swich').forEach((b) => b.classList.toggle('på', on));
+      const meta = card.querySelector('.auto-meta span:last-child');
+      if (meta) meta.textContent = `Senast: ${AA.relTid(s.attributes.last_triggered)}`;
+    });
+    rot.querySelectorAll('[data-aa="pval"]').forEach((n) => {
+      const id = n.dataset.e;
+      const v = parseFloat(AA.hass.states[id]?.state);
+      if (!isNaN(v) && document.activeElement !== n.parentElement?.querySelector('input')) n.textContent = String(v);
+    });
+  };
+
+  AA.patchHero = (rot, snap) => {
+    const hero = rot.querySelector('[data-aa="hero"]');
+    if (!hero) return;
+    const list = AA.automationer();
+    const sen = AA.senastKord(list);
+    const akt = list.filter((a) => a.on).length;
+  const hSig = akt + '|' + list.length + '|' + (sen?.last || '') + '|' + AA.reorder + '|' + AA.sok;
+    if (document.activeElement?.dataset?.aa === 'sok' && hero.dataset.hSig === hSig) return;
+    if (hero.dataset.hSig !== hSig) {
+      hero.dataset.hSig = hSig;
+      hero.className = 'hero';
+      hero.innerHTML = AA.heroHtml(list);
+    }
+  };
+
+  AA.patch = async (el) => {
+    const rot = AA.rot(el);
+    if (!rot || !AA.hass) return;
+    const snap = AA.uiSnap(rot);
+    await AA.laddaReg();
+    const sty = el.shadowRoot?.querySelector('style');
+    if (sty) sty.textContent = AA.css();
+    rot.classList.toggle('mork', AA.tema === 'mork');
+    rot.classList.toggle('ljus', AA.tema !== 'mork');
+    if (!snap.modalOpen && document.activeElement?.dataset?.aa !== 'sok') {
+      AA.patchHero(rot, snap);
+    }
+    AA.patchInnehall(rot, snap);
+    rot.querySelectorAll('.flik').forEach((b) => b.classList.toggle('på', b.dataset.v === AA.aktFlik()));
+    if (snap.expand) {
+      const adj = rot.querySelector(`[data-aa="adj"][data-e="${snap.expand}"]`);
+      if (adj && !adj.dataset.loaded) AA.laddaAdj(adj, snap.expand);
+    }
+    AA.uiRestore(rot, snap);
+    if (snap.modalOpen && snap.modalEid) AA.ikonModal(rot, snap.modalEid, true);
+  };
+
+  AA.laddaAdj = async (adj, eid) => {
+    const s = AA.hass.states[eid];
+    if (!s) return;
+    const attrId = s.attributes.id;
+    if (!attrId) {
+      adj.innerHTML = '<p class="tom">Ingen konfigurations-id</p>';
+      return;
+    }
+    adj.dataset.loaded = '1';
+    let cfg = AA.cfgCache[attrId];
+    if (!cfg) {
+      try {
+        cfg = await AA.hass.callApi('GET', `config/automation/config/${attrId}`);
+        AA.cfgCache[attrId] = cfg;
+      } catch (e) {
+        adj.innerHTML = `<p class="tom">Kunde inte läsa config</p>`;
+        return;
+      }
+    }
+    const ui = AA.parseTriggersUI(cfg);
+    const rows = ui
+      .map((u, i) => {
+        const key = `${eid}:${u.idx}:${u.typ}`;
+        if (u.typ === 'time') {
+          const hh = String(Math.floor(u.min / 60)).padStart(2, '0');
+          const mm = String(u.min % 60).padStart(2, '0');
+          return `<div class="just-rad"><div class="just-lab">Tidutlösare</div><div class="just-read">${hh}:${mm}</div>
+            <div class="steg"><button type="button" data-a="t-m" data-k="${key}" data-d="-5">−5m</button>
+            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="time" min="0" max="1435" step="5" value="${u.min}">
+            <button type="button" data-a="t-m" data-k="${key}" data-d="5">+5m</button></div></div>`;
+        }
+        if (u.typ === 'sun') {
+          return `<div class="just-rad"><div class="just-lab">Sol (${u.event})</div><div class="just-read">${AA.sunText(u.event, u.min)}</div>
+            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="sun" data-ev="${u.event}" min="-120" max="120" step="5" value="${u.min}"></div>`;
+        }
+        if (u.typ === 'numeric') {
+          const vmin = u.val - 50;
+          const vmax = u.val + 50;
+          return `<div class="just-rad"><div class="just-lab">Tröskel (${u.field})</div><div class="just-read">${u.val}</div>
+            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="numeric" data-field="${u.field}" data-ti="${u.idx}" min="${vmin}" max="${vmax}" step="1" value="${u.val}"></div>`;
+        }
+        if (u.typ === 'for') {
+          return `<div class="just-rad"><div class="just-lab">Varaktighet (for)</div><div class="just-read">${u.sec}s</div>
+            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="for" data-ti="${u.idx}" min="0" max="3600" step="30" value="${u.sec}"></div>`;
+        }
+        return '';
+      })
+      .join('');
+    const arm = AA.runArm === eid;
+    adj.innerHTML = `${rows || '<p class="dim">Inga enkla parametrar att justera här</p>'}
+      <div class="btn-rad">
+        <button type="button" class="btn btn-prim" data-a="spara" data-e="${esc(eid)}">Spara ändringar</button>
+        <button type="button" class="btn ${arm ? 'btn-far' : 'btn-sec'}" data-a="run" data-e="${esc(eid)}">${arm ? 'Tryck igen för att köra' : 'Kör nu'}</button>
+        <a class="btn btn-sec" href="/config/automation/edit/${esc(attrId)}" data-a="ha-link">Öppna i HA</a>
+      </div>`;
+    adj._cfg = cfg;
+    adj._ui = ui;
+  };
+
+  AA.sparaAdj = async (eid, adj) => {
+    const s = AA.hass.states[eid];
+    const attrId = s?.attributes?.id;
+    if (!attrId || !adj._cfg) return;
+    const cfg = AA.applyTriggerUI(adj._cfg, adj._ui || []);
+    try {
+      await AA.hass.callApi('POST', `config/automation/config/${attrId}`, cfg);
+      await AA.hass.callService('automation', 'reload');
+      AA.cfgCache[attrId] = cfg;
+      adj._cfg = cfg;
+      AA.toast('Sparat i Home Assistant ✓');
+    } catch (e) {
+      AA.meddela((e && e.message) || 'Kunde inte spara');
+    }
+  };
+
+  AA.ikonModal = (rot, eid, onlyShow) => {
+    let bg = document.getElementById('aa-ikon-modal');
+    if (!bg) {
+      bg = document.createElement('div');
+      bg.id = 'aa-ikon-modal';
+      bg.className = 'modal-bg';
+      bg.innerHTML = `<div class="modal" role="dialog"><h2>Välj ikon</h2><div data-aa="ikon-inne"></div>
+        <label style="display:block;margin-top:12px">Egen MDI<br><input type="text" data-aa="ikon-custom" placeholder="mdi:robot" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--dim)"></label>
+        <button type="button" class="btn btn-sec" style="margin-top:12px;width:100%" data-a="modal-stang">Stäng</button></div>`;
+      document.body.appendChild(bg);
+      bg.addEventListener('click', (ev) => {
+        if (ev.target === bg || ev.target.closest('[data-a="modal-stang"]')) {
+          bg.classList.remove('syns');
+          rot.dataset.modalEid = '';
+        }
+      });
+    }
+    rot.dataset.modalEid = eid;
+    const reg = AA.reg?.[eid] || {};
+    const inne = bg.querySelector('[data-aa="ikon-inne"]');
+    inne.innerHTML = IKON_GRUPPER.map(
+      ([tit, ikoner]) =>
+        `<div class="ikon-grupp"><h3>${tit}</h3><div class="ikon-rut">${ikoner
+          .map((ic) => `<button type="button" data-a="ikon-val" data-e="${esc(eid)}" data-i="${esc(ic)}">${ik(ic, 22)}</button>`)
+          .join('')}</div></div>`,
+    ).join('');
+    bg.querySelector('[data-aa="ikon-custom"]').value = reg.icon || '';
+    if (!onlyShow) bg.classList.add('syns');
+    else if (eid) bg.classList.add('syns');
+  };
+
+  AA.flyttaOrd = (eid, dir) => {
+    const list = AA.automationer().map((a) => a.id);
+    const i = list.indexOf(eid);
+    if (i < 0) return;
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    const o = [...list];
+    const t = o[i];
+    o[i] = o[j];
+    o[j] = t;
+    AA.order = o;
+    minne('order', JSON.stringify(o));
+    [...AA.kort].forEach((el) => AA.patch(el));
+  };
+
+  AA.klick = (ev, cardEl) => {
+    const t = ev.target.closest('[data-a]');
+    if (!t) return;
+    const a = t.dataset.a;
+    const rot = AA.rot(cardEl);
+    if (a === 'meny') {
+      ev.stopPropagation();
+      AA.hameny(cardEl.shadowRoot || cardEl);
+      return;
+    }
+    if (a === 'tema-pop') {
+      AA.temaPanel();
+      return;
+    }
+    if (a === 'flik') {
+      AA.flik = t.dataset.v;
+      minne('flik', AA.flik);
+      const box = rot.querySelector('[data-aa="innehall"]');
+      if (box) box.dataset.sig = '';
+      AA.patch(cardEl);
+      return;
+    }
+    if (a === 'kat') {
+      AA.kat = t.dataset.v;
+      minne('kat', AA.kat);
+      rot.querySelector('[data-aa="innehall"]').dataset.sig = '';
+      AA.patch(cardEl);
+      return;
+    }
+    if (a === 'reorder') {
+      AA.reorder = !AA.reorder;
+      minne('reorder', AA.reorder ? '1' : '0');
+      rot.querySelector('[data-aa="innehall"]').dataset.sig = '';
+      AA.patch(cardEl);
+      return;
+    }
+    if (a === 'toggle') {
+      ev.stopPropagation();
+      const id = t.dataset.e;
+      const on = AA.hass.states[id]?.state === 'on';
+      AA.hass.callService('automation', on ? 'turn_off' : 'turn_on', { entity_id: id });
+      return;
+    }
+    if (a === 'pin') {
+      const id = t.dataset.e;
+      const i = AA.pins.indexOf(id);
+      if (i >= 0) AA.pins.splice(i, 1);
+      else AA.pins.push(id);
+      minne('pins', JSON.stringify(AA.pins));
+      AA.patch(cardEl);
+      return;
+    }
+    if (a === 'expand' || a === 'tl-open') {
+      const id = t.dataset.e;
+      AA.expand = AA.expand === id ? '' : id;
+      const card = rot.querySelector(`[data-eid="${id}"]`);
+      const adj = card?.querySelector('[data-aa="adj"]');
+      if (adj) {
+        adj.style.display = AA.expand === id ? 'block' : 'none';
+        if (AA.expand === id) {
+          delete adj.dataset.loaded;
+          AA.laddaAdj(adj, id);
+        }
+      }
+      if (a === 'tl-open') {
+        AA.flik = 'auto';
+        minne('flik', 'auto');
+      }
+      return;
+    }
+    if (a === 'ikon') {
+      AA.ikonModal(rot, t.dataset.e);
+      return;
+    }
+    if (a === 'ikon-val') {
+      const icon = t.dataset.i;
+      AA.hass
+        .callWS({ type: 'config/entity_registry/update', entity_id: t.dataset.e, icon })
+        .then(() => {
+          AA._regT = 0;
+          AA.toast('Ikon uppdaterad ✓');
+          document.getElementById('aa-ikon-modal')?.classList.remove('syns');
+          AA.patch(cardEl);
+        })
+        .catch((e) => AA.meddela(e.message));
+      return;
+    }
+    if (a === 'spara') {
+      const adj = rot.querySelector(`[data-aa="adj"][data-e="${t.dataset.e}"]`);
+      AA.sparaAdj(t.dataset.e, adj);
+      return;
+    }
+    if (a === 'run') {
+      const id = t.dataset.e;
+      const auto = AA.automationer().find((x) => x.id === id);
+      if (AA.sakerhetNyckel(auto?.namn || '', id)) {
+        if (AA.runArm !== id) {
+          AA.runArm = id;
+          AA.patch(cardEl);
+          return;
+        }
+        AA.runArm = null;
+      }
+      AA.hass.callService('automation', 'trigger', { entity_id: id, skip_condition: false });
+      AA.toast('Automation körd');
+      return;
+    }
+    if (a === 'upp') AA.flyttaOrd(t.dataset.e, -1);
+    if (a === 'ned') AA.flyttaOrd(t.dataset.e, 1);
+    if (a === 't-m') {
+      const adj = t.closest('.justera');
+      const inp = adj?.querySelector(`[data-k="${t.dataset.k}"]`);
+      if (inp) {
+        inp.value = klamp(+inp.value + +t.dataset.d, +inp.min, +inp.max);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  };
+
+  AA.input = (ev, cardEl) => {
+    const t = ev.target;
+    const rot = AA.rot(cardEl);
+    if (t.dataset?.aa === 'sok') {
+      AA.sok = t.value;
+      minne('sok', AA.sok);
+      clearTimeout(AA._sokT);
+      AA._sokT = setTimeout(() => {
+        rot.querySelector('[data-aa="innehall"]').dataset.sig = '';
+        AA.patch(cardEl);
+      }, 280);
+      return;
+    }
+    if (t.dataset?.a === 'adj') {
+      const adj = t.closest('[data-aa="adj"]');
+      if (!adj || !adj._ui) return;
+      const val = +t.value;
+      const k = t.dataset.k;
+      const part = adj._ui.find((u, i) => `${adj.dataset.e}:${u.idx}:${u.typ}` === k);
+      if (!part) return;
+      if (part.typ === 'time') part.min = val;
+      if (part.typ === 'sun') part.min = val;
+      if (part.typ === 'numeric') part.val = val;
+      if (part.typ === 'for') part.sec = val;
+      const read = t.closest('.just-rad')?.querySelector('.just-read');
+      if (read) {
+        if (part.typ === 'time') read.textContent = `${String(Math.floor(val / 60)).padStart(2, '0')}:${String(val % 60).padStart(2, '0')}`;
+        if (part.typ === 'sun') read.textContent = AA.sunText(t.dataset.ev || part.event, val);
+        if (part.typ === 'numeric') read.textContent = String(val);
+        if (part.typ === 'for') read.textContent = `${val}s`;
+      }
+    }
+    if (t.dataset?.a === 'plejd') {
+      const pv = rot.querySelector(`[data-aa="pval"][data-e="${t.dataset.e}"]`);
+      if (pv) pv.textContent = t.value;
+    }
+  };
+
+  AA.change = (ev, cardEl) => {
+    const t = ev.target;
+    if (t.dataset?.a === 'plejd') {
+      AA.hass.callService('number', 'set_value', { entity_id: t.dataset.e, value: +t.value });
+      AA.toast('Sparat ✓');
+    }
+    if (t.dataset?.aa === 'ikon-custom') {
+      const bg = document.getElementById('aa-ikon-modal');
+      const eid = cardEl && AA.rot(cardEl)?.dataset.modalEid;
+      if (eid && t.value.trim().startsWith('mdi:')) {
+        AA.hass
+          .callWS({ type: 'config/entity_registry/update', entity_id: eid, icon: t.value.trim() })
+          .then(() => {
+            AA.toast('Ikon uppdaterad ✓');
+            AA._regT = 0;
+            AA.patch(cardEl);
+          });
+      }
+    }
+  };
+
+  AA.temaPanel = () => {
+    let pop = document.getElementById('aa-tpop');
+    let pan = document.getElementById('aa-tpanel');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'aa-tpop';
+      pop.className = 'tpop';
+      pan = document.createElement('div');
+      pan.id = 'aa-tpanel';
+      pan.className = 'tpanel';
+      document.body.appendChild(pop);
+      document.body.appendChild(pan);
+      pop.addEventListener('click', () => {
+        pop.classList.remove('syns');
+        pan.classList.remove('syns');
+      });
+    }
+    pan.innerHTML = `<h2 style="margin:0 0 12px">Utseende</h2>
+      <div class="tema-rad">
+        <button type="button" data-a="tema" data-v="ljus" style="background:var(--card)">Ljust</button>
+        <button type="button" data-a="tema" data-v="mork" style="background:#12141A;color:#fff">Mörkt</button>
+      </div>
+      <p style="font-size:12px;color:var(--dim);margin:0 0 8px">Accent</p>
+      <div class="acc-rut">${Object.entries(ACCENTS)
+        .map(
+          ([k, v]) =>
+            `<button type="button" data-a="accent" data-v="${k}" style="background:${v.acc};color:#fff" class="${AA.accent === k ? 'på' : ''}">${v.n}</button>`,
+        )
+        .join('')}</div>`;
+    pan.querySelectorAll('[data-a]').forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.dataset.a === 'tema') AA.tema = btn.dataset.v;
+        if (btn.dataset.a === 'accent') AA.accent = btn.dataset.v;
+        minne('tema', AA.tema);
+        minne('accent', AA.accent);
+        pop.classList.remove('syns');
+        pan.classList.remove('syns');
+        [...AA.kort].forEach((el) => AA.patch(el));
+      };
+    });
+    pop.classList.add('syns');
+    pan.classList.add('syns');
+  };
+
+  AA._cleanup = () => {
+    try {
+      AA.haChrome._mo?.disconnect();
+    } catch (e) {}
+  };
+
+  AA.render = function (el, hass, vars) {
+    AA.hass = hass;
+    AA.vars = vars || {};
+    AA.kort.add(el);
+    AA.haChrome.init();
+    AA.mount(el);
+    clearTimeout(el._aaT);
+    el._aaT = setTimeout(() => {
+      AA.patch(el);
+      AA.haChrome.sync();
+    }, 0);
+  };
+}
