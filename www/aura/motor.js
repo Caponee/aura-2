@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.26.2";
+const VER = "3.26.3";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -14,7 +14,40 @@ if (!window.Aura || window.Aura.v !== VER) {
   const minne = (n, v) => { try { if (v === undefined) return localStorage.getItem('aura.' + n); localStorage.setItem('aura.' + n, v); } catch (e) {} return null; };
   const SHARED_THEME_KEY = 'aura_shared_theme_v1';
   A.sharedThemeRead = () => { try { const x = JSON.parse(localStorage.getItem(SHARED_THEME_KEY) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; } };
-  A.sharedThemeWrite = (mode, accent) => { try { const cur = A.sharedThemeRead() || {}; localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, accent: accent != null ? accent : cur.accent, t: Date.now() })); } catch (e) {} };
+  A.NAMED_ACCENTS = {
+    salvia: { acc: '#6B9E78', acc2: '#8BB898' }, smaragd: { acc: '#2FA87A', acc2: '#4CC99A' }, guld: { acc: '#D4A03C', acc2: '#E8C06A' },
+    skiffer: { acc: '#5A7DA8', acc2: '#7A9DC8' }, lavendel: { acc: '#9B86C9', acc2: '#B8A6E0' },
+  };
+  A.CSS_COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl|oklch|oklab|lab|lch)\([^)]+\))$/i;
+  A.resolveAccent = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    const named = A.NAMED_ACCENTS[s.toLowerCase()];
+    if (named) return { acc: named.acc, acc2: named.acc2, name: s.toLowerCase() };
+    if (A.CSS_COLOR_RE.test(s)) return { acc: s, acc2: s };
+    return null;
+  };
+  A.packSharedAccent = (raw) => {
+    const r = A.resolveAccent(raw);
+    if (!r) return null;
+    return r.name ? { accent: r.acc, accent2: r.acc2, accentName: r.name } : { accent: r.acc, accent2: r.acc2 };
+  };
+  A.sharedThemeWrite = (mode, accent) => {
+    try {
+      const cur = A.sharedThemeRead() || {};
+      const out = { mode: mode != null ? mode : cur.mode, t: Date.now() };
+      if (accent != null) {
+        const p = A.packSharedAccent(accent);
+        if (p) Object.assign(out, p);
+        else { out.accent = cur.accent; if (cur.accentName) out.accentName = cur.accentName; if (cur.accent2) out.accent2 = cur.accent2; }
+      } else {
+        out.accent = cur.accent;
+        if (cur.accentName) out.accentName = cur.accentName;
+        if (cur.accent2) out.accent2 = cur.accent2;
+      }
+      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify(out));
+    } catch (e) {}
+  };
   const shTemaInit = (() => { const sh = A.sharedThemeRead(); return sh && sh.mode && !minne('tema') ? String(sh.mode) : ''; })();
   A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || shTemaInit || '';
   A.bussP = (() => { try { const x = JSON.parse(minne('buss') || 'null'); return x && x.t > Date.now() - 10 * 6e4 ? x : null; } catch (e) { return null; } })();
@@ -183,7 +216,13 @@ if (!window.Aura || window.Aura.v !== VER) {
     // Temat kan bytas per enhet under Hushåll – valet sparas i den här enheten
     const tema = ['ljus', 'mork', 'noir', 'glas', 'linne', 'aurora'].includes(A.temaVal) ? A.temaVal : t0.startsWith('a') ? 'aurora' : t0.startsWith('li') ? 'linne' : t0.startsWith('g') ? 'glas' : t0.startsWith('n') ? 'noir' : t0.startsWith('m') ? 'mork' : 'ljus';
     return {
-      tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', accent: v._accent || (() => { try { const sh = A.sharedThemeRead(); return sh && sh.accent ? String(sh.accent) : ''; } catch (e) { return ''; } })(), bild: A.bildUrl(v._bakgrundsbild),
+      tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', ...(() => {
+        try {
+          const sh = A.sharedThemeRead();
+          const r = A.resolveAccent(v._accent || (sh && (sh.accentName || sh.accent)) || '');
+          return r ? { accent: r.acc, accent2: r.acc2 } : { accent: '', accent2: '' };
+        } catch (e) { return { accent: '', accent2: '' }; }
+      })(), bild: A.bildUrl(v._bakgrundsbild),
       rum, scener, effekter, effektVal: v._ljuseffekt || '', effektScript: v._ljuseffekt_script || '',
       slack: v._slack_allt || '', slackMin: +v._slack_minuter || 5,
       gn: v._godnatt === false ? null : { script: v._godnatt_script || 'script.aura_godnatt', timer: v._godnatt_timer || 'timer.aura_godnatt', min: parseFloat(v._godnatt_minuter) || parseFloat(v._kvall_minuter) || 5 },
@@ -646,7 +685,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     const sidor = A.sidor(k).map(s => s[0]);
     const visa = sidor.map(s => `.aura[data-sida="${s}"] .sida[data-p="${s}"]`).join(',');
     const aktiv = sidor.map(s => `.aura[data-sida="${s}"] .navk[data-v="${s}"]`).join(',');
-    const acc = k.accent ? `--acc:${k.accent};` : '';
+    const accR = A.resolveAccent(k.accent);
+    const acc = accR ? `--acc:${accR.acc};--acc2:${accR.acc2 || accR.acc};` : '';
     const sidIn = sidor.map(s => `.aura[data-sida="${s}"] .sida[data-p="${s}"]`).join(',');
     return `
     ${sidIn} { animation:sidain .28s ease-out both; }
@@ -679,7 +719,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     .aura.glas .kort { background:linear-gradient(160deg, rgba(255,255,255,.13), rgba(18,18,22,.28) 45%, rgba(10,10,14,.34)); border:1px solid rgba(255,255,255,.14);
       backdrop-filter:blur(30px) saturate(170%); -webkit-backdrop-filter:blur(30px) saturate(170%); box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 24px 60px -30px rgba(0,0,0,.6); }
     .aura.glas .forslag { background:linear-gradient(150deg, rgba(243,215,164,.42), rgba(243,215,164,.12)); border-color:rgba(243,215,164,.35); }
-    .aura.glas .chip, .aura.glas .flikar { background:rgba(255,255,255,.08); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-color:rgba(255,255,255,.14); }
+    .aura.glas .chip:not(.gnchip), .aura.glas .flikar { background:rgba(255,255,255,.08); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-color:rgba(255,255,255,.14); }
+    .aura.glas .gnchip:not(.pa), .aura.aurora .gnchip:not(.pa) { background:linear-gradient(135deg, color-mix(in srgb, var(--acc) 70%, #232A5C), color-mix(in srgb, var(--acc) 45%, #161A3E)); color:var(--acc-ink); border-color:transparent; }
+    .aura.glas .gnchip:not(.pa) .chip-ik, .aura.aurora .gnchip:not(.pa) .chip-ik { color:inherit; }
     .aura.glas .nav-logo { background:linear-gradient(145deg, #FFF6E4, #F0D29A 55%, #C99E58); }
     /* Linne: ljust och lugnt – varmvitt, salviagrönt, mjuka skuggor */
     .aura.linne { --bg:#E9ECE4; --yta:#FBFCF8; --yta2:#F0F3EB; --yta3:#E2E7DA; --text:#1B211C; --dim:rgba(27,33,28,.58); --svag:rgba(27,33,28,.36);
@@ -883,7 +925,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       .topp { flex-wrap:wrap; gap:10px; min-height:0; } .topp h1 { font-size:22px; } .klocka { display:none; }
       .aura.med-gnchip .topp-namn { display:none; }
       .flikar { order:3; width:100%; } .topp-h .chip .txt { display:none; } .topp-h .chip { padding:5px; } .topp-h .vtopp { padding:2px 12px 2px 2px; gap:6px; } .topp-h .vtopp small, .topp-h .vtopp .vtopp-hl { display:none; } .topp-h .vtopp-ik, .topp-h .vtopp-ik svg { width:34px; height:34px; }
-      .topp-h .chip.notbell { padding:2px 12px 2px 2px; gap:6px; min-height:0; }
+      .topp-h .chip.notbell { width:40px; height:40px; padding:0; justify-content:center; min-height:40px; border-radius:50%; gap:0; }
+      .topp-h .chip.notbell .vtopp-ik, .topp-h .chip.notbell .vtopp-ik svg { width:20px; height:20px; filter:none; }
     }
 
     /* ── Hem ── */
@@ -906,7 +949,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .hero-namn { font-size:32px; font-weight:800; letter-spacing:-.04em; line-height:1; text-shadow:0 2px 20px rgba(0,0,0,.3); }
     .hero-chips { display:flex; gap:8px; flex-wrap:wrap; } button.hc { font-family:inherit; color:inherit; cursor:pointer; max-width:100%; } button.hc:active { transform:scale(.96); }
     .hc { min-width:0; } .hc > :not(ha-icon) { overflow:hidden; text-overflow:ellipsis; }
-    @media (min-width:1000px) and (min-height:580px) { .aura[data-sida="hem"] .topp .vtopp { display:none; } }
+    @media (min-width:1000px) and (min-height:580px) { .aura[data-sida="hem"] .topp .vtopp:not(.notbell) { display:none; } }
     .hc-hint { display:inline-flex; align-items:center; gap:3px; opacity:.72; font-weight:800; margin-left:2px; }
     .hc { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; font-size:12.5px; font-weight:800;
       background:rgba(255,255,255,.16); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.2); }
@@ -1357,6 +1400,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     .eh-brk-r span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .eh-brk-r b { font-variant-numeric:tabular-nums; color:var(--acc); }
     .eh-brk-bar { grid-column:1 / -1; height:5px; border-radius:3px; background:var(--yta3); overflow:hidden; } .eh-brk-bar i { display:block; height:100%; background:var(--acc); border-radius:3px; }
     .tl-lista { display:grid; gap:8px; margin-top:4px; }
+    @media not all and (min-width:1000px) { [data-s="topplaster"] .kh { align-items:flex-start; flex-wrap:wrap; row-gap:6px; }
+      [data-s="topplaster"] .kh-t { white-space:normal; overflow:visible; text-overflow:unset; flex:1 1 auto; min-width:min(100%, 12rem); letter-spacing:.06em; }
+      [data-s="topplaster"] .kh > .dim { font-size:10.5px; flex:1 1 auto; text-align:right; } }
     .tl-r { display:grid; grid-template-columns:minmax(0, 1fr) minmax(56px, 72px); grid-template-rows:auto auto; gap:4px 10px; align-items:center; width:100%; padding:10px 12px; border-radius:16px; background:var(--yta2); text-align:left; }
     .tl-r:active { transform:scale(.98); } .tl-n { grid-column:1; font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tl-r b { grid-column:2; grid-row:1 / 3; font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; color:var(--acc); align-self:center; }
@@ -1527,8 +1573,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     .rum-lacka-namn { font-size:14px; font-weight:800; min-width:0; justify-self:start; }
     .rum-lacka .pill { margin:0; justify-self:end; }
     .rum-vp .vp-rad.kompakt { grid-template-columns:repeat(3, minmax(0, 1fr)); } .rum-vp .vp-tal b { font-size:16px; }
-    .knapp.rm-stad { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-    .chip.notbell { position:relative; --vt:var(--acc); padding:3px 14px 3px 4px; border:0; min-height:44px; }
+    .knapp.rm-stad { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center; }
+    .knapp.rm-stad ha-icon { flex:none; margin:0; } .knapp.rm-stad span { flex:0 1 auto; text-align:center; }
+    .chip.notbell { position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--kant); background:var(--yta2); min-height:40px; flex:none; }
+    .chip.notbell .vtopp-ik { width:20px; height:20px; filter:none; }
     .chip.notbell.har { --vt:var(--fel); }
     .chip.notbell .not-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--fel); box-shadow:0 0 0 2px var(--bg); }
     .vm-chips { display:flex; flex-wrap:wrap; gap:5px; } .vm-chips button { display:flex; align-items:center; gap:4px; padding:7px 10px; border-radius:999px; background:var(--yta2); font-size:12px; font-weight:800; color:var(--dim); }
@@ -3076,7 +3124,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const flikar = A.sida === 'hem' ? `<div class="flikar"><button class="flik ${A.rum === 'oversikt' ? 'pa' : ''}" data-a="rum" data-v="oversikt">Översikt</button>
       ${k.rum.map((r, i) => `<button class="flik ${String(A.rum) === String(i) ? 'pa' : ''}" data-a="rum" data-v="${i}">${esc(r.namn)}</button>`).join('')}</div>` : '';
     const nAkt = k.notiserVisa ? A.notisAktiva(k).filter(x => !A.notisSnoozad(x.id)).length : 0;
-    const notKnapp = k.notiserVisa ? `<button class="chip vtopp notbell ${nAkt ? 'har' : ''}" data-a="notiser" aria-label="Notiser"><span class="vtopp-ik">${ik('mdi:bell-outline', 20)}</span>${nAkt ? '<i class="not-dot"></i>' : ''}</button>` : '';
+    const notKnapp = k.notiserVisa ? `<button class="chip notbell ${nAkt ? 'har' : ''}" data-a="notiser" aria-label="Notiser"><span class="vtopp-ik">${ik('mdi:bell-outline', 20)}</span>${nAkt ? '<i class="not-dot"></i>' : ''}</button>` : '';
     const haMeny = `<button type="button" class="chip ha-meny" data-a="hameny" aria-label="Meny"><span class="chip-ik">${ik('mdi:menu', 18)}</span></button>`;
     return `${haMeny}<div class="topp-v"><div class="topp-ey">${A.sida === 'hem' ? forsta(d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })) : hals}</div>
       <h1>${A.sida === 'hem' ? hals : sida[3]}</h1></div>${flikar}
@@ -3109,7 +3157,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       if (f != null) chips.push(`${ik('mdi:water-outline', 15)}${Math.round(f)} %`);
       if (r.daggpunkt && tal(r.daggpunkt) != null) chips.push(`${ik('mdi:water-thermometer-outline', 15)}DP ${grad(tal(r.daggpunkt))}°`);
       if (r.kondensrisk && S(r.kondensrisk) && S(r.kondensrisk).state === 'on') chips.push(`${ik('mdi:weather-rainy', 15)}Kondensrisk`);
-      chips.push(`${ik('mdi:lightbulb-outline', 15)}${on} av ${L.length} tända`);
+      if (L.length) chips.push(`${ik('mdi:lightbulb-outline', 15)}${on} av ${L.length} tända`);
       if (L.length) tgl = `<button class="vxl ${on ? 'pa' : ''}" data-a="rumtgl" data-i="${A.rum}" aria-label="Tänd eller släck rummet"></button>`;
     } else {
       // Översikten: dagens viktigaste som inte syns i korten runt omkring – nästa händelse, bussen, handlingslistan, solen
@@ -6378,7 +6426,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
     if (r) {
       const med = r.media ? s('mediamini', 'kort mmkort fa o6') : '';
-      const rumk = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra') : '';
+      const rumk = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra o3') : '';
       return `<div class="lay hem rumvy"><div class="kol">${s('klimat', 'kort klimat fa o4')}${med}</div>
         <div class="kol">${s('hero', 'kort hero f1 o1')}${s('enheter', 'kort enheter-kort f15 o2')}${rumk}</div></div>`;
     }
@@ -7393,7 +7441,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     document.getElementById('aura-kod')?.remove();
     const m = document.createElement('div'), tm = (A.k && A.k.tema) || 'ljus', mork = !A.arLjus(tm), noir = /noir|glas|aurora/.test(tm);
     const bg = noir ? '#141210' : mork ? '#111427' : '#FBF9F5', tx = noir ? '#F5EFE6' : mork ? '#EEF0FF' : '#1E1A15', kn = noir ? '#1E1B17' : mork ? '#1A1E36' : '#F2EDE5';
-    const acc = (A.k && A.k.accent) || (noir ? '#D4AF7A' : mork ? '#7568FF' : '#B07D3A');
+    const acc = (A.k && (A.resolveAccent(A.k.accent)?.acc || A.k.accent)) || (noir ? '#D4AF7A' : mork ? '#7568FF' : '#B07D3A');
     m.id = 'aura-kod';
     m.style.cssText = `position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${tx};`;
     const knapp = (txt, v, extra = '') => `<button data-v="${v}" style="height:66px;border-radius:22px;border:0;background:${kn};color:${tx};font:500 26px Manrope,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s;${extra}">${txt}</button>`;
