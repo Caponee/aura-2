@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.26.0";
+const VER = "3.26.1";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -1320,13 +1320,19 @@ if (!window.Aura || window.Aura.v !== VER) {
     .ellay > [data-s="elnu"] { grid-column:1; grid-row:1 / 5; } .ellay > [data-s="elgraf"] { grid-column:2 / 4; grid-row:1; } .ellay > [data-s="elapp"] { grid-column:2 / 4; grid-row:2; }
     .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="vpdrift"] { grid-column:2 / 4; grid-row:3; } .ellay > [data-s="elhist"] { grid-column:2 / 4; grid-row:4; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:5; }
     .ellay:not(:has([data-s="vpdrift"])) > [data-s="elhist"] { grid-row:3; } .ellay:not(:has([data-s="vpdrift"])) > [data-s="elstat"] { grid-row:4; }
-    .vp-drift .vd-hdr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; } .vp-drift .vd-tit { font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); flex:1; min-width:120px; }
-    .vp-drift .vd-pills { display:flex; flex-wrap:wrap; gap:6px; } .vp-drift .vd-elp { background:color-mix(in srgb, var(--varn) 18%, transparent); color:var(--varn); }
-    .vp-drift .vd-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; } .vp-drift .vd-m { padding:10px 11px; border-radius:16px; background:var(--yta2); text-align:left; cursor:pointer; border:0; color:inherit; font:inherit; }
-    .vp-drift .vd-m small { display:block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--dim); }
-    .vp-drift .vd-m b { display:block; margin-top:4px; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
-    .vp-drift .vd-fot { margin-top:10px; font-size:12px; font-weight:700; color:var(--dim); display:flex; flex-wrap:wrap; gap:12px; }
-    @media (max-width:520px) { .vp-drift .vd-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    .met-kompakt .vd-hdr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+    .met-kompakt .vd-tit { font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); flex:1; min-width:96px; }
+    .met-kompakt .vd-pills { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+    .met-kompakt .vd-elp { background:color-mix(in srgb, var(--varn) 18%, transparent); color:var(--varn); }
+    .met-kompakt .vd-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; }
+    .met-kompakt .vd-m { padding:10px 11px; border-radius:16px; background:color-mix(in srgb, var(--acc) 5%, var(--yta2)); border:1px solid color-mix(in srgb, var(--kant) 80%, transparent); text-align:left; cursor:pointer; color:inherit; font:inherit; -webkit-tap-highlight-color:transparent; transition:transform .2s var(--fjader); }
+    .met-kompakt .vd-m:active { transform:scale(.97); }
+    .met-kompakt .vd-m small { display:block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--dim); line-height:1.2; }
+    .met-kompakt .vd-m b { display:block; margin-top:4px; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+    .met-kompakt .vd-fot { margin-top:10px; font-size:12px; font-weight:700; color:var(--dim); display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+    .met-kompakt .vd-frost { display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:14px; background:var(--yta2); flex:1; min-width:min(100%, 200px); justify-content:space-between; }
+    .met-kompakt .vd-frost span { font-size:12px; font-weight:800; color:var(--text); }
+    @media (max-width:520px) { .met-kompakt .vd-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     .sys-nav-rad { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; margin-bottom:10px; border-radius:18px; background:var(--yta2); border:1px solid var(--kant); text-align:left; cursor:pointer; color:inherit; font:inherit; }
     .sys-nav-rad span { flex:1; min-width:0; } .sys-nav-rad b { display:block; font-size:14px; font-weight:800; } .sys-nav-rad small { display:block; margin-top:2px; font-size:12px; font-weight:600; color:var(--dim); }
     .sys-nav-rad em { font-style:normal; font-size:18px; color:var(--dim); flex:none; }
@@ -4764,6 +4770,12 @@ if (!window.Aura || window.Aura.v !== VER) {
     }
     return ['Standby', 'varn'];
   };
+  A.metTile = (id, rub, fmt) => {
+    if (!id || !S(id)) return '';
+    const v = tal(id), s = S(id);
+    const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
+    return `<button type="button" class="vd-m" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`;
+  };
   R.vpdrift = (_, k) => {
     const d = k.vpDrift; if (!d) return '';
     const [st, sf] = A.vpDriftStatus(d);
@@ -4775,12 +4787,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const elpPill = elpAkt
       ? `<span class="pill varn vd-elp">Elpatron ${kw != null ? kr(kw, kw < 10 ? 1 : 0) : '–'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`
       : `<span class="pill">Elpatron ${kw != null ? kr(kw, 1) : '0'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`;
-    const met = (id, rub, fmt) => {
-      if (!id || !S(id)) return '';
-      const v = tal(id), s = S(id);
-      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
-      return `<button type="button" class="vd-m" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`;
-    };
+    const met = (id, rub, fmt) => A.metTile(id, rub, fmt);
     const fram = (() => {
       const a = d.framledning && tal(d.framledning), b = d.framledning_beraknad && tal(d.framledning_beraknad);
       if (d.framledning && S(d.framledning)) {
@@ -4805,7 +4812,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const fot = [];
     if (d.starter && S(d.starter)) fot.push(`Kompressorstarter: ${tal(d.starter) != null ? Math.round(tal(d.starter)) : esc(S(d.starter).state)}`);
     if (d.drifttid && S(d.drifttid)) fot.push(`Drifttid (h): ${tal(d.drifttid) != null ? kr(tal(d.drifttid), 1) : esc(S(d.drifttid).state)}`);
-    return `<div class="vp-drift-in"><div class="vd-hdr"><span class="vd-tit">${esc(d.titel)}</span><div class="vd-pills">
+    return `<div class="met-kompakt-in"><div class="vd-hdr"><span class="vd-tit">${esc(d.titel)}</span><div class="vd-pills">
         <span class="pill ${sf}">${esc(st)}</span>${prio ? `<span class="pill acc">${esc(prio)}</span>` : ''}${elpPill}
       </div></div>
       <div class="vd-grid">${tiles.join('')}</div>${fot.length ? `<div class="vd-fot">${fot.map(x => esc(x)).join('<span>·</span>')}</div>` : ''}</div>`;
@@ -4814,21 +4821,23 @@ if (!window.Aura || window.Aura.v !== VER) {
     const vp = k.varmepump;
     if (!vp) return '';
     const [st, sf] = A.varmepumpStatus(vp);
-    const talKnapp = (id, rub, fmt) => { const s = id && S(id); if (!s) return ''; const v = tal(id);
-      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
-      return `<button class="vp-tal" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`; };
-    const rader = [
-      talKnapp(vp.ute, 'Ute'),
-      talKnapp(vp.framledning, 'Framledning'),
-      talKnapp(vp.retur, 'Retur'),
-      talKnapp(vp.varmvatten, 'Varmvatten'),
-      talKnapp(vp.elpatron_effekt, 'Elpatron nu', (v) => v != null ? kr(v, v < 10 ? 1 : 0) + ' kW' : '–'),
-      talKnapp(vp.elpatron_idag, 'Elpatron idag', (v) => v != null ? kr(v, 1) + ' kWh' : '–'),
-      talKnapp(vp.kompressorstarter, 'Kompressorstarter', (v, s) => v != null ? Math.round(v) + (String(s.attributes.unit_of_measurement || '').trim() ? '' : ' st') : '–')
+    const el = vp.elpatron_effekt && tal(vp.elpatron_effekt);
+    const elpPill = el != null && el > 0.2 ? `<span class="pill varn vd-elp">Elpatron ${kr(el, el < 10 ? 1 : 0)} kW</span>` : '';
+    const kop = vp.anslutning && S(vp.anslutning);
+    const kopPill = kop && ['off', 'unavailable', 'unknown'].includes(kop.state) ? `<span class="pill">Offline</span>` : '';
+    const tiles = [
+      A.metTile(vp.ute, 'Utetemp'),
+      A.metTile(vp.framledning, 'Framledning'),
+      A.metTile(vp.retur, 'Retur'),
+      A.metTile(vp.varmvatten, 'Varmvatten'),
+      A.metTile(vp.elpatron_effekt, 'Elpatron nu', (v) => v != null ? kr(v, v < 10 ? 1 : 0) + ' kW' : '–'),
+      A.metTile(vp.elpatron_idag, 'Elpatron idag', (v) => v != null ? kr(v, 1) + ' kWh' : '–'),
+      A.metTile(vp.kompressorstarter, 'Kompressorstarter', (v, s) => v != null ? Math.round(v) + (String(s.attributes.unit_of_measurement || '').trim() ? '' : ' st') : '–')
     ].filter(Boolean);
-    if (!rader.length) return kh('mdi:heat-pump-outline', esc(vp.namn)) + tom('Inga sensorer hittas – kontrollera _varmepump i mitt_hem', 'mdi:heat-pump-off');
-    const en = rader.length % 2 === 1;
-    return kh('mdi:heat-pump-outline', esc(vp.namn), `<span class="pill ${sf}">${esc(st)}</span>`) + `<div class="vp-rad ${en ? 'en' : ''}">${rader.join('')}</div>`;
+    if (!tiles.length) return tom('Inga sensorer hittas – kontrollera _varmepump i mitt_hem', 'mdi:heat-pump-off');
+    return `<div class="met-kompakt-in"><div class="vd-hdr"><span class="vd-tit">${esc(vp.namn)}</span><div class="vd-pills">
+        <span class="pill ${sf}">${esc(st)}</span>${elpPill}${kopPill}</div></div>
+      <div class="vd-grid">${tiles.join('')}</div></div>`;
   };
   A.notisKat = ['Alla', 'Säkerhet', 'Värme', 'Enheter', 'Energi'];
   A.notisSnoozad = (id) => { try { const t = +localStorage.getItem('aura.notis.' + id); return t > Date.now(); } catch (e) { return false; } };
@@ -5872,9 +5881,32 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="knapprad">${knappar}${instKnapp}${kartaKnapp}</div></div>`;
   };
   R.rumklimat = (_, k) => {
-    const l = k.rum.filter(r => r.daggpunkt || r.kondensrisk || r.frostvakt);
+    const l = k.rum.filter(r => r.daggpunkt || r.kondensrisk || r.frostvakt || r.temp || r.fukt);
     if (!l.length) return '';
-    return kh('mdi:home-thermometer-outline', 'Klimat ute') + l.map(r => `<div style="margin-bottom:10px"><div class="dim" style="margin:0 0 6px 2px;font-weight:800;font-size:12px">${esc(r.namn)}</div>${A.rumExtra(r)}</div>`).join('');
+    const multi = l.length > 1;
+    const rub = (r, t) => multi ? `${r.namn} · ${t}` : t;
+    const tiles = [];
+    const pills = [];
+    const frost = [];
+    l.forEach(r => {
+      if (r.temp) tiles.push(A.metTile(r.temp, rub(r, 'Temp')));
+      if (r.fukt) tiles.push(A.metTile(r.fukt, rub(r, 'Luftfukt'), (v) => v != null ? Math.round(v) + ' %' : '–'));
+      if (r.daggpunkt) tiles.push(A.metTile(r.daggpunkt, rub(r, 'Daggpunkt')));
+      if (r.kondensrisk && S(r.kondensrisk)) {
+        const on = S(r.kondensrisk).state === 'on';
+        if (on) pills.push(`<span class="pill varn">Kondensrisk</span>`);
+        tiles.push(A.metTile(r.kondensrisk, rub(r, 'Kondens'), (_, s) => (s.state === 'on' ? 'Risk' : 'OK')));
+      }
+      if (r.frostvakt && S(r.frostvakt)) {
+        const pa = S(r.frostvakt).state === 'on';
+        frost.push(`<span class="vd-frost"><span>${esc(r.frostvaktNamn)}</span><button type="button" class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="automation.toggle" data-e="${esc(r.frostvakt)}" aria-label="Frostvakt"></button></span>`);
+      }
+    });
+    if (!tiles.length && !frost.length) return '';
+    const w = S(k.vader);
+    const utePill = w && w.attributes.temperature != null ? `<span class="pill acc">${Math.round(w.attributes.temperature)}° ute</span>` : '';
+    return `<div class="met-kompakt-in"><div class="vd-hdr"><span class="vd-tit">Klimat ute</span><div class="vd-pills">${utePill}${pills.join('')}</div></div>
+      <div class="vd-grid">${tiles.join('')}</div>${frost.length ? `<div class="vd-fot">${frost.join('')}</div>` : ''}</div>`;
   };
   R.vaxter = (_, k) => {
     let torra = 0;
@@ -6376,10 +6408,10 @@ if (!window.Aura || window.Aura.v !== VER) {
               oninput="window.Aura.sokSnart(this)" onkeydown="if (event.key === 'Enter') { window.Aura.sokNu(this.value); this.blur(); }"></label>
               ${s('mflikar', 'mflikar')}${s('mlista', 'mlista rull-y')}</div></div>`)}
           ${sida('energi', () => { const elV = k.elbil || k.toppLaster.length;
-            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${k.vpDrift ? s('vpdrift', 'kort vp-drift rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
+            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${k.vpDrift ? s('vpdrift', 'kort met-kompakt rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
           ${sida('sakerhet', () => `<div class="lay saklay ny ${k.kameror.length ? 'medkam' : ''} ${k.handelser ? 'medhand' : ''}">${s('larm', 'kort larmkort rull-y')}${k.kameror.length ? s('kameror', 'kort kamkort') : ''}${k.handelser ? s('handelser', 'kort handkort') : ''}${!k.larm ? s('skydd') : ''}</div>`)}
           ${sida('vader', () => `<div class="lay vlay">${s('vnu', 'kort vnu-kort')}<div class="kort rull-y vsidokort">${k.radar ? s('vradar', 'radar-slot') : ''}${s('vsido', k.radar ? 'sido-del' : 'sido-slot')}</div>${s('vkoll', 'kort rull-y')}${s('vute', 'kort rull-y')}${s('vprog')}</div>`)}
-          ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt) ? s('rumklimat', 'kort vmkort') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
+          ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort met-kompakt') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt || r.temp || r.fukt) ? s('rumklimat', 'kort vmkort met-kompakt') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
           ${sida('portar', () => `<div class="lay portlay">${s('portlagen', 'kort portlagen')}${PORTTYPER.filter(t => k.portar.some(p => p.typ === t)).map(t => s('portgrupp', 'kort portkort', t)).join('')}</div>`)}
           ${sida('hushall', () => {
             // Hushållet: bara hemmets saker. Spabad och Handla spänner två rader; blir det ett udda kort över blir det sista dubbelt så brett
