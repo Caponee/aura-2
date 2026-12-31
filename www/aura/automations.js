@@ -79,7 +79,7 @@ const AAParse = {
   },
 };
 
-const VER = '1.1.1';
+const VER = '1.1.2';
 if (!document.getElementById('aa-font')) {
   const l = document.createElement('link');
   l.id = 'aa-font';
@@ -321,16 +321,17 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
 :host, .aa { --bg:${bg}; --card:${card}; --tx:${tx}; --dim:${dim}; --acc:${acc.acc}; --acc2:${acc.acc2}; --grad:${acc.grad};
   --ok:#3FB27F; --varn:#E0A23B; --fel:#E05A5A; --rad:22px; font-family:Manrope,system-ui,sans-serif; color:var(--tx); }
 * { box-sizing:border-box; }
-.aa { min-height:100vh; background:var(--bg); overflow-x:hidden; max-width:100vw; }
-.aa.ha-chrome-off .main { padding-top:calc(env(safe-area-inset-top,0px) + 4px); }
-.hdr { display:flex; align-items:center; gap:12px; padding:8px 16px 4px; }
+.aa-app { min-height:100dvh; background:var(--bg); overflow-x:hidden; max-width:100vw; position:relative; z-index:1; }
+.aa-app.ha-chrome-off > .main { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
+.hdr { display:flex; align-items:center; gap:12px; padding:0 2px; min-height:48px; flex:none; }
 .meny { width:44px;height:44px;border-radius:14px;border:none;background:var(--card);color:var(--tx);font-size:22px;cursor:pointer;
   box-shadow:0 2px 12px rgba(0,0,0,.08); display:flex;align-items:center;justify-content:center; flex:none; }
 .hdr-t { flex:1; font-weight:700; font-size:17px; }
 .hdr-akt { display:flex; gap:8px; }
 .tb { width:44px;height:44px;border-radius:14px;border:none;background:var(--card);cursor:pointer;color:var(--tx); }
-.main { padding:0 14px 32px; max-width:480px; margin:0 auto; }
-.hero { border-radius:24px; background:var(--grad); color:#fff; padding:20px 18px; margin-bottom:16px; box-shadow:0 8px 28px rgba(0,0,0,.12); }
+.main { padding:0 14px 32px; max-width:480px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:10px; }
+.flikar { margin-bottom:0 !important; }
+.hero { border-radius:24px; background:var(--grad); color:#fff; padding:20px 18px; margin:0; box-shadow:0 8px 28px rgba(0,0,0,.12); }
 .hero h1 { margin:0 0 4px; font-size:26px; font-weight:800; }
 .hero .st { font-size:15px; opacity:.92; margin-bottom:14px; }
 .pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
@@ -733,14 +734,14 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
   AA.skal = () => {
     const flikHtml = AA.flikarButtonsHtml();
     return `<div class="aa-app aa ${AA.tema === 'mork' ? 'mork' : 'ljus'} ha-chrome-off">
-      <header class="hdr">
-        <button type="button" class="meny" data-a="meny" aria-label="Meny">≡</button>
-        <span class="hdr-t">Automationer<span class="hdr-ver">v${VER}</span></span>
-        <div class="hdr-akt">
-          <button type="button" class="tb" data-a="tema-pop" aria-label="Tema">${ik('mdi:palette-outline', 22)}</button>
-        </div>
-      </header>
       <main class="main" data-aa-main>
+        <header class="hdr">
+          <button type="button" class="meny" data-a="meny" aria-label="Meny">≡</button>
+          <span class="hdr-t">Automationer<span class="hdr-ver">v${VER}</span></span>
+          <div class="hdr-akt">
+            <button type="button" class="tb" data-a="tema-pop" aria-label="Tema">${ik('mdi:palette-outline', 22)}</button>
+          </div>
+        </header>
         <div data-aa="hero"></div>
         <nav class="flikar">${flikHtml}</nav>
         <div data-aa="innehall"></div>
