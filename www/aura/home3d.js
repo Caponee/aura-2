@@ -3,9 +3,9 @@
    Mount: custom:button-card → window.Aura3D.render(el, hass, vars)
    All geometry from variables._hus3d (generic demo if omitted).
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = '1.0.0';
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const ORBIT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const VER = '1.0.1';
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+const ORBIT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
 
 if (!document.getElementById('h3-font')) {
   const l = document.createElement('link');
@@ -212,6 +212,7 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
   --yta2: ${mork ? '#1F2430' : '#F0EBE3'};
   --kant: ${mork ? 'rgba(238,240,245,.1)' : 'rgba(30,26,21,.08)'};
   --glass: ${mork ? 'rgba(23,27,36,.82)' : 'rgba(255,253,249,.78)'};
+  --kort: ${mork ? 'rgba(28,31,36,0.96)' : 'rgba(255,255,255,0.96)'};
 }
 * { box-sizing: border-box; }
 .h3-app { font-family: Manrope, system-ui, sans-serif; color: var(--tx); background: var(--bg); min-height: 100dvh; }
@@ -230,18 +231,18 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
 .h3-load.spinner::after { content: ''; width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--kant); border-top-color: var(--acc); animation: h3s .8s linear infinite; }
 @keyframes h3s { to { transform: rotate(360deg); } }
 .h3-fel { color: #E5484D; font-weight: 700; }
-.h3-labels { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+.h3-labels { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
 .h3-pill { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; padding: 6px 10px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--kant); font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 .h3-pill .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #C8C2B8; margin-left: 6px; vertical-align: middle; }
 .h3-pill .dot.on { background: #FFB86C; box-shadow: 0 0 8px #FFB86C; }
-.h3-drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: min(70dvh, 520px); background: var(--card); border-radius: 24px 24px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.2); transform: translateY(110%); transition: transform .35s cubic-bezier(.2,.8,.2,1); padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); overflow: auto; }
+.h3-drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; max-height: min(70dvh, 520px); background: var(--kort, rgba(255,255,255,0.96)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 24px 24px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.22); transform: translateY(110%); transition: transform .35s cubic-bezier(.2,.8,.2,1); padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); overflow: auto; }
 .h3-drawer.syns { transform: translateY(0); }
 .h3-drawer h2 { margin: 0 0 12px; font-size: 20px; }
 .h3-drawer .rad { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--kant); }
 .h3-drawer input[type=range] { flex: 1; accent-color: var(--acc); }
 .h3-drawer .btn { padding: 10px 14px; border-radius: 12px; border: 0; background: var(--acc); color: #fff; font-weight: 800; cursor: pointer; font-family: inherit; }
 .h3-drawer .btn-sec { background: var(--yta2); color: var(--tx); }
-.h3-back { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.h3-back { position: fixed; inset: 0; background: rgba(0,0,0,.38); z-index: 70; opacity: 0; pointer-events: none; transition: opacity .3s; }
 .h3-back.syns { opacity: 1; pointer-events: auto; }
 .h3-tpop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: none; }
 .h3-tpop.syns { display: block; }
@@ -283,8 +284,11 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
     if (H3._three) return Promise.resolve(H3._three);
     if (H3._threeT) return H3._threeT;
     H3._threeT = Promise.all([import(THREE_URL), import(ORBIT_URL)])
-      .then(([THREE, oc]) => {
-        H3._three = { THREE, OrbitControls: oc.OrbitControls };
+      .then(([threeMod, ocMod]) => {
+        const THREE = threeMod.Scene ? threeMod : threeMod.default;
+        const OrbitControls = ocMod.OrbitControls;
+        if (!THREE?.Scene || !OrbitControls) throw new Error('Three.js laddning misslyckades');
+        H3._three = { THREE, OrbitControls };
         return H3._three;
       })
       .catch((e) => {
@@ -485,7 +489,7 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
       mesh.receiveShadow = true;
       g.add(mesh);
     };
-    const box = THREE.BoxGeometry;
+    const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     const typ = m.typ;
     if (typ === 'soffa') {
       add(box(1, 1, 1), mats.fabric, 0, 0.35, 0, m.w || 2, 0.35, m.d || 0.85);
@@ -648,6 +652,47 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
 
   H3.roomLightsOn = (hass, rum) => (rum.lampor || []).some((l) => hass.states[l.e] && hass.states[l.e].state === 'on');
 
+  H3.houseBounds = (cfg) => {
+    let maxX = 0;
+    let maxZ = 0;
+    (cfg.våningar || []).forEach((p) => {
+      (p.rum || []).forEach((r) => {
+        maxX = Math.max(maxX, r.x + r.w);
+        maxZ = Math.max(maxZ, r.z + r.d);
+      });
+    });
+    const span = Math.max(maxX, maxZ, 6);
+    return { cx: maxX / 2, cz: maxZ / 2, span };
+  };
+
+  H3.portraitFraming = (aspect) => {
+    if (aspect >= 0.85) return 1;
+    return 1 / Math.min(1, aspect * 1.15);
+  };
+
+  H3.applyCameraFraming = (camera, controls, cfg, vw, vh) => {
+    const { cx, cz, span } = H3.houseBounds(cfg);
+    const aspect = vw / Math.max(vh, 1);
+    const scale = H3.portraitFraming(aspect) * (1 + span / 22);
+    controls.target.set(cx, 1.2, cz);
+    const base = Math.max(span * 1.35, 9);
+    camera.position.set(cx + base * 0.75 * scale, base * 0.58 * scale, cz + base * 0.95 * scale);
+    controls.minDistance = 3.5 * scale;
+    controls.maxDistance = 32 * scale;
+    controls.update();
+  };
+
+  H3.meshVisible = (obj) => {
+    let o = obj;
+    while (o) {
+      if (o.visible === false) return false;
+      o = o.parent;
+    }
+    return true;
+  };
+
+  H3.raycastRoots = (scene) => scene.children.filter((c) => c.visible);
+
   H3.setPlanVisibility = (scene, mode, THREE) => {
     const floors = scene.userData.floors || [];
     floors.forEach((fg, i) => {
@@ -689,15 +734,12 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
 
         const scene = H3.buildWorld(THREE, cfg, mork);
         const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 80);
-        camera.position.set(10, 8, 12);
 
         const controls = new OrbitControls(camera, canvas);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
         controls.maxPolarAngle = Math.PI / 2 - 0.08;
-        controls.minDistance = 4;
-        controls.maxDistance = 28;
-        controls.target.set(4, 1, 3);
+        H3.applyCameraFraming(camera, controls, cfg, w, h);
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
@@ -747,8 +789,9 @@ if (!window.Aura3D || window.Aura3D.v !== VER) {
           pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
           pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointer, camera);
-          const hits = raycaster.intersectObjects(scene.children, true);
+          const hits = raycaster.intersectObjects(H3.raycastRoots(scene), true);
           for (const hit of hits) {
+            if (!H3.meshVisible(hit.object)) continue;
             let o = hit.object;
             while (o) {
               if (o.userData?.type === 'lamp') {
