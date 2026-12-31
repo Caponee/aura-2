@@ -83,7 +83,7 @@ const AAParse = {
   },
 };
 
-const VER = '1.2.1';
+const VER = '1.2.2';
 if (!document.getElementById('aa-font')) {
   const l = document.createElement('link');
   l.id = 'aa-font';
@@ -122,44 +122,10 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
       return null;
     }
   };
-  const CSS_COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl|oklch|oklab|lab|lch)\([^)]+\))$/i;
-  AA.packSharedAccent = (raw, ACCENTS) => {
-    const s = String(raw || '').trim();
-    if (!s) return null;
-    const named = ACCENTS[s];
-    if (named) return { accent: named.acc, accent2: named.acc2, accentName: s };
-    if (CSS_COLOR_RE.test(s)) return { accent: s, accent2: s };
-    return null;
-  };
-  AA.readAccentKey = (sh, ACCENTS, stored) => {
-    if (stored && ACCENTS[stored]) return stored;
-    if (sh?.accentName && ACCENTS[sh.accentName]) return sh.accentName;
-    if (sh?.accent) {
-      const hex = String(sh.accent).toLowerCase();
-      const hit = Object.entries(ACCENTS).find(([, v]) => v.acc.toLowerCase() === hex);
-      if (hit) return hit[0];
-      if (CSS_COLOR_RE.test(sh.accent)) return sh.accent;
-    }
-    return 'salvia';
-  };
-  AA.sharedThemeWrite = (mode, accent) => {
+  AA.sharedThemeWrite = (mode) => {
     try {
       const cur = AA.sharedThemeRead() || {};
-      const out = { mode: mode != null ? mode : cur.mode, t: Date.now() };
-      if (accent != null) {
-        const p = AA.packSharedAccent(accent, ACCENTS);
-        if (p) Object.assign(out, p);
-        else {
-          out.accent = cur.accent;
-          if (cur.accentName) out.accentName = cur.accentName;
-          if (cur.accent2) out.accent2 = cur.accent2;
-        }
-      } else {
-        out.accent = cur.accent;
-        if (cur.accentName) out.accentName = cur.accentName;
-        if (cur.accent2) out.accent2 = cur.accent2;
-      }
-      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify(out));
+      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, t: Date.now() }));
     } catch (e) {}
   };
   AA.autoTemaFranShared = (mode) => {
@@ -176,7 +142,6 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
 
   const shInit = AA.sharedThemeRead();
   AA.tema = minne('tema') || AA.autoTemaFranShared(shInit?.mode) || 'ljus';
-  AA.accent = 'salvia';
   AA.flik = minne('flik') || 'auto';
   AA.kat = minne('kat') || 'alla';
   AA.sok = minne('sok') || '';
@@ -203,7 +168,11 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
     skiffer: { n: 'Skiffer', acc: '#5A7DA8', acc2: '#7A9DC8', grad: 'linear-gradient(135deg,#5A7DA8,#3D5E85)' },
     lavendel: { n: 'Lavendel', acc: '#9B86C9', acc2: '#B8A6E0', grad: 'linear-gradient(135deg,#9B86C9,#7A64A8)' },
   };
-  AA.accent = AA.readAccentKey(shInit, ACCENTS, minne('accent'));
+  const AA_CSS_COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl|oklch|oklab|lab|lch)\([^)]+\))$/i;
+  AA.accent = (() => {
+    const a = minne('accent') || 'salvia';
+    return ACCENTS[a] ? a : AA_CSS_COLOR_RE.test(a) ? a : 'salvia';
+  })();
 
   AA.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('.aa-app');
   AA.toast = (txt) => {
@@ -2047,7 +2016,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         if (btn.dataset.a === 'accent') AA.accent = btn.dataset.v;
         minne('tema', AA.tema);
         minne('accent', AA.accent);
-        AA.sharedThemeWrite(AA.tema, AA.accent);
+        AA.sharedThemeWrite(AA.tema);
         stang();
         [...AA.kort].forEach((el) => AA.patch(el));
       };

@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.26.3";
+const VER = "3.26.4";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -27,25 +27,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (A.CSS_COLOR_RE.test(s)) return { acc: s, acc2: s };
     return null;
   };
-  A.packSharedAccent = (raw) => {
-    const r = A.resolveAccent(raw);
-    if (!r) return null;
-    return r.name ? { accent: r.acc, accent2: r.acc2, accentName: r.name } : { accent: r.acc, accent2: r.acc2 };
-  };
-  A.sharedThemeWrite = (mode, accent) => {
+  A.sharedThemeWrite = (mode) => {
     try {
       const cur = A.sharedThemeRead() || {};
-      const out = { mode: mode != null ? mode : cur.mode, t: Date.now() };
-      if (accent != null) {
-        const p = A.packSharedAccent(accent);
-        if (p) Object.assign(out, p);
-        else { out.accent = cur.accent; if (cur.accentName) out.accentName = cur.accentName; if (cur.accent2) out.accent2 = cur.accent2; }
-      } else {
-        out.accent = cur.accent;
-        if (cur.accentName) out.accentName = cur.accentName;
-        if (cur.accent2) out.accent2 = cur.accent2;
-      }
-      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify(out));
+      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, t: Date.now() }));
     } catch (e) {}
   };
   const shTemaInit = (() => { const sh = A.sharedThemeRead(); return sh && sh.mode && !minne('tema') ? String(sh.mode) : ''; })();
@@ -217,11 +202,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     const tema = ['ljus', 'mork', 'noir', 'glas', 'linne', 'aurora'].includes(A.temaVal) ? A.temaVal : t0.startsWith('a') ? 'aurora' : t0.startsWith('li') ? 'linne' : t0.startsWith('g') ? 'glas' : t0.startsWith('n') ? 'noir' : t0.startsWith('m') ? 'mork' : 'ljus';
     return {
       tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', ...(() => {
-        try {
-          const sh = A.sharedThemeRead();
-          const r = A.resolveAccent(v._accent || (sh && (sh.accentName || sh.accent)) || '');
-          return r ? { accent: r.acc, accent2: r.acc2 } : { accent: '', accent2: '' };
-        } catch (e) { return { accent: '', accent2: '' }; }
+        const r = A.resolveAccent(v._accent || '');
+        return r ? { accent: r.acc, accent2: r.acc2 } : { accent: '', accent2: '' };
       })(), bild: A.bildUrl(v._bakgrundsbild),
       rum, scener, effekter, effektVal: v._ljuseffekt || '', effektScript: v._ljuseffekt_script || '',
       slack: v._slack_allt || '', slackMin: +v._slack_minuter || 5,
@@ -6877,7 +6859,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'sida') { if (A.hlStor) { A.hlStor = false; A.hlStorSynk(); } return A.byt(b.dataset.v); }
     if (a === 'tema') {
       A.temaVal = b.dataset.v; minne('tema', A.temaVal); A.k.tema = A.temaVal; A.skalK = '';
-      A.sharedThemeWrite(A.temaVal, (A.sharedThemeRead() || {}).accent);
+      A.sharedThemeWrite(A.temaVal);
       A.kort.forEach(el => {
         const r = A.rot(el);
         if (r) { r.classList.remove('ljus', 'mork', 'noir', 'glas', 'linne', 'aurora'); r.classList.add(...A.temaKlass(A.temaVal).split(' ')); }
