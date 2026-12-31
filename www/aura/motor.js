@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.26.1";
+const VER = "3.26.2";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -5881,7 +5881,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="knapprad">${knappar}${instKnapp}${kartaKnapp}</div></div>`;
   };
   R.rumklimat = (_, k) => {
-    const l = k.rum.filter(r => r.daggpunkt || r.kondensrisk || r.frostvakt || r.temp || r.fukt);
+    const l = k.rum.filter(r => r.daggpunkt || r.kondensrisk || r.frostvakt);
     if (!l.length) return '';
     const multi = l.length > 1;
     const rub = (r, t) => multi ? `${r.namn} · ${t}` : t;
@@ -6411,7 +6411,7 @@ if (!window.Aura || window.Aura.v !== VER) {
             return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${k.vpDrift ? s('vpdrift', 'kort met-kompakt rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
           ${sida('sakerhet', () => `<div class="lay saklay ny ${k.kameror.length ? 'medkam' : ''} ${k.handelser ? 'medhand' : ''}">${s('larm', 'kort larmkort rull-y')}${k.kameror.length ? s('kameror', 'kort kamkort') : ''}${k.handelser ? s('handelser', 'kort handkort') : ''}${!k.larm ? s('skydd') : ''}</div>`)}
           ${sida('vader', () => `<div class="lay vlay">${s('vnu', 'kort vnu-kort')}<div class="kort rull-y vsidokort">${k.radar ? s('vradar', 'radar-slot') : ''}${s('vsido', k.radar ? 'sido-del' : 'sido-slot')}</div>${s('vkoll', 'kort rull-y')}${s('vute', 'kort rull-y')}${s('vprog')}</div>`)}
-          ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort met-kompakt') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt || r.temp || r.fukt) ? s('rumklimat', 'kort vmkort met-kompakt') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
+          ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort met-kompakt') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt) ? s('rumklimat', 'kort vmkort met-kompakt') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
           ${sida('portar', () => `<div class="lay portlay">${s('portlagen', 'kort portlagen')}${PORTTYPER.filter(t => k.portar.some(p => p.typ === t)).map(t => s('portgrupp', 'kort portkort', t)).join('')}</div>`)}
           ${sida('hushall', () => {
             // Hushållet: bara hemmets saker. Spabad och Handla spänner två rader; blir det ett udda kort över blir det sista dubbelt så brett
