@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.25.2";
+const VER = "3.26.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -12,7 +12,11 @@ if (!window.Aura || window.Aura.v !== VER) {
     kaffeVal: null, las: null, drag: null, skalK: null, skalC: '', S: {}
   };
   const minne = (n, v) => { try { if (v === undefined) return localStorage.getItem('aura.' + n); localStorage.setItem('aura.' + n, v); } catch (e) {} return null; };
-  A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || '';
+  const SHARED_THEME_KEY = 'aura_shared_theme_v1';
+  A.sharedThemeRead = () => { try { const x = JSON.parse(localStorage.getItem(SHARED_THEME_KEY) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; } };
+  A.sharedThemeWrite = (mode, accent) => { try { const cur = A.sharedThemeRead() || {}; localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, accent: accent != null ? accent : cur.accent, t: Date.now() })); } catch (e) {} };
+  const shTemaInit = (() => { const sh = A.sharedThemeRead(); return sh && sh.mode && !minne('tema') ? String(sh.mode) : ''; })();
+  A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || shTemaInit || '';
   A.bussP = (() => { try { const x = JSON.parse(minne('buss') || 'null'); return x && x.t > Date.now() - 10 * 6e4 ? x : null; } catch (e) { return null; } })();
   A.elHistDagar = +minne('elhistd') || 7;
   A.kalKortDagar = (() => { const v = +minne('kalkort'); return v === 7 || v === 14 ? v : 2; })();
@@ -179,7 +183,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     // Temat kan bytas per enhet under Hushåll – valet sparas i den här enheten
     const tema = ['ljus', 'mork', 'noir', 'glas', 'linne', 'aurora'].includes(A.temaVal) ? A.temaVal : t0.startsWith('a') ? 'aurora' : t0.startsWith('li') ? 'linne' : t0.startsWith('g') ? 'glas' : t0.startsWith('n') ? 'noir' : t0.startsWith('m') ? 'mork' : 'ljus';
     return {
-      tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', accent: v._accent || '', bild: A.bildUrl(v._bakgrundsbild),
+      tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', accent: v._accent || (() => { try { const sh = A.sharedThemeRead(); return sh && sh.accent ? String(sh.accent) : ''; } catch (e) { return ''; } })(), bild: A.bildUrl(v._bakgrundsbild),
       rum, scener, effekter, effektVal: v._ljuseffekt || '', effektScript: v._ljuseffekt_script || '',
       slack: v._slack_allt || '', slackMin: +v._slack_minuter || 5,
       gn: v._godnatt === false ? null : { script: v._godnatt_script || 'script.aura_godnatt', timer: v._godnatt_timer || 'timer.aura_godnatt', min: parseFloat(v._godnatt_minuter) || parseFloat(v._kvall_minuter) || 5 },
@@ -201,6 +205,13 @@ if (!window.Aura || window.Aura.v !== VER) {
       varmepump: (() => { const o = v._varmepump; if (!o || typeof o !== 'object') return null;
         return { namn: o.namn || 'Värmepump', ute: o.ute || '', framledning: o.framledning || '', retur: o.retur || '', varmvatten: o.varmvatten || '',
           elpatron_effekt: o.elpatron_effekt || '', elpatron_idag: o.elpatron_idag || '', kompressorstarter: o.kompressorstarter || '', anslutning: o.anslutning || '', larm: o.larm || '' }; })(),
+      vpDrift: (() => { const o = v._vp_drift; if (!o || typeof o !== 'object') return null;
+        return { titel: o.titel || 'Värmepump', kompressor: o.kompressor || '', prioritet: o.prioritet || '', larm: o.larm || '',
+          elpatron_kw: o.elpatron_kw || '', elpatron_status: o.elpatron_status || '', elpatron_idag: o.elpatron_idag || '',
+          utetemp: o.utetemp || '', framledning: o.framledning || '', framledning_beraknad: o.framledning_beraknad || '',
+          retur: o.retur || '', varmvatten: o.varmvatten || '', franluft: o.franluft || '', avluft: o.avluft || '',
+          flakt: o.flakt || '', starter: o.starter || o.kompressorstarter || '', drifttid: o.drifttid || '' }; })(),
+      automationerUrl: v._automationer_url ? String(v._automationer_url) : '',
       notiserVisa: v._notiser != null && v._notiser !== false,
       notiser: lista(v._notiser).map(n => typeof n === 'string' ? { entity: n } : n || {}).filter(n => n.entity).map(n => ({
         e: n.entity, namn: n.namn || '', beskrivning: n.beskrivning != null ? String(n.beskrivning) : '', kategori: String(n.kategori || 'Enheter').trim(),
@@ -1307,9 +1318,21 @@ if (!window.Aura || window.Aura.v !== VER) {
     /* ── Energi ── */
     .ellay { display:grid; grid-template-columns:320px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto auto auto; gap:var(--gap); }
     .ellay > [data-s="elnu"] { grid-column:1; grid-row:1 / 5; } .ellay > [data-s="elgraf"] { grid-column:2 / 4; grid-row:1; } .ellay > [data-s="elapp"] { grid-column:2 / 4; grid-row:2; }
-    .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="elhist"] { grid-column:2 / 4; grid-row:3; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:4; }
+    .ellay.medsol > [data-s="elapp"] { grid-column:2; } .ellay > [data-s="solkort"] { grid-column:3; grid-row:2; } .ellay > [data-s="vpdrift"] { grid-column:2 / 4; grid-row:3; } .ellay > [data-s="elhist"] { grid-column:2 / 4; grid-row:4; } .ellay > [data-s="elstat"] { grid-column:2 / 4; grid-row:5; }
+    .ellay:not(:has([data-s="vpdrift"])) > [data-s="elhist"] { grid-row:3; } .ellay:not(:has([data-s="vpdrift"])) > [data-s="elstat"] { grid-row:4; }
+    .vp-drift .vd-hdr { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; } .vp-drift .vd-tit { font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); flex:1; min-width:120px; }
+    .vp-drift .vd-pills { display:flex; flex-wrap:wrap; gap:6px; } .vp-drift .vd-elp { background:color-mix(in srgb, var(--varn) 18%, transparent); color:var(--varn); }
+    .vp-drift .vd-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; } .vp-drift .vd-m { padding:10px 11px; border-radius:16px; background:var(--yta2); text-align:left; cursor:pointer; border:0; color:inherit; font:inherit; }
+    .vp-drift .vd-m small { display:block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--dim); }
+    .vp-drift .vd-m b { display:block; margin-top:4px; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .vp-drift .vd-fot { margin-top:10px; font-size:12px; font-weight:700; color:var(--dim); display:flex; flex-wrap:wrap; gap:12px; }
+    @media (max-width:520px) { .vp-drift .vd-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    .sys-nav-rad { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; margin-bottom:10px; border-radius:18px; background:var(--yta2); border:1px solid var(--kant); text-align:left; cursor:pointer; color:inherit; font:inherit; }
+    .sys-nav-rad span { flex:1; min-width:0; } .sys-nav-rad b { display:block; font-size:14px; font-weight:800; } .sys-nav-rad small { display:block; margin-top:2px; font-size:12px; font-weight:600; color:var(--dim); }
+    .sys-nav-rad em { font-style:normal; font-size:18px; color:var(--dim); flex:none; }
     /* Med elbil: kompakt bilkort under "Just nu" */
-    .ellay > .el-vanster { grid-column:1; grid-row:1 / 5; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
+    .ellay > .el-vanster { grid-column:1; grid-row:1 / 5; display:flex; flex-direction:column; gap:var(--gap); min-height:0; } .ellay:has([data-s="vpdrift"]) > .el-vanster { grid-row:1 / 6; } .ellay > [data-s="elnu"] { grid-row:1 / 5; } .ellay:has([data-s="vpdrift"]) > [data-s="elnu"] { grid-row:1 / 6; }
+    .el-vanster > [data-s="elnu"] { flex:1; min-height:0; } .el-vanster > [data-s="topplaster"], .el-vanster > .elbilkort { flex:none; }
     .elhist { display:flex; flex-direction:column; gap:10px; }
     .elhist .eh-hdr { display:flex; flex-direction:column; gap:10px; margin-bottom:4px; }
     .elhist .eh-hdr-r1 { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
@@ -4723,6 +4746,70 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (el != null && el > 0.2) return ['Elpatron aktiv', 'varn'];
     return ['OK', 'ok'];
   };
+  A.vpPrioritetTxt = (id) => {
+    const s = id && S(id); if (!s) return '';
+    const st = String(s.state || '').toLowerCase();
+    if (st === 'heating') return 'Värme';
+    if (st === 'hot_water' || st === 'hot water') return 'Varmvatten';
+    if (st === 'off') return 'Av';
+    return s.state;
+  };
+  A.vpDriftStatus = (d) => {
+    const larm = d.larm && S(d.larm);
+    if (larm && larm.state === 'on') return ['Larm', 'fel'];
+    const komp = d.kompressor && S(d.kompressor);
+    if (komp) {
+      const st = String(komp.state).toLowerCase();
+      if (['on', 'running', 'heat', 'heating', 'compressor'].some(x => st.includes(x))) return ['I drift', 'ok'];
+    }
+    return ['Standby', 'varn'];
+  };
+  R.vpdrift = (_, k) => {
+    const d = k.vpDrift; if (!d) return '';
+    const [st, sf] = A.vpDriftStatus(d);
+    const prio = A.vpPrioritetTxt(d.prioritet);
+    const kw = d.elpatron_kw && tal(d.elpatron_kw);
+    const kwIdag = d.elpatron_idag && tal(d.elpatron_idag);
+    const elpSt = d.elpatron_status && S(d.elpatron_status) ? S(d.elpatron_status).state : '';
+    const elpAkt = (kw != null && kw > 0) || (elpSt && String(elpSt).toLowerCase() !== 'off');
+    const elpPill = elpAkt
+      ? `<span class="pill varn vd-elp">Elpatron ${kw != null ? kr(kw, kw < 10 ? 1 : 0) : '–'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`
+      : `<span class="pill">Elpatron ${kw != null ? kr(kw, 1) : '0'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`;
+    const met = (id, rub, fmt) => {
+      if (!id || !S(id)) return '';
+      const v = tal(id), s = S(id);
+      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
+      return `<button type="button" class="vd-m" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`;
+    };
+    const fram = (() => {
+      const a = d.framledning && tal(d.framledning), b = d.framledning_beraknad && tal(d.framledning_beraknad);
+      if (d.framledning && S(d.framledning)) {
+        const txt = a != null && b != null ? `${grad(a)} / ${grad(b)} °C` : a != null ? `${grad(a)} °C` : esc(S(d.framledning).state);
+        return `<button type="button" class="vd-m" data-a="info" data-e="${esc(d.framledning)}"><small>Framledning</small><b>${txt}</b></button>`;
+      }
+      return '';
+    })();
+    const luft = (() => {
+      const fr = d.franluft && tal(d.franluft), av = d.avluft && tal(d.avluft);
+      if (!d.franluft && !d.avluft) return '';
+      const id = d.franluft || d.avluft;
+      if (!S(id)) return '';
+      const txt = fr != null && av != null ? `${grad(fr)} → ${grad(av)} °C` : fr != null ? `${grad(fr)} °C` : av != null ? `${grad(av)} °C` : '–';
+      return `<button type="button" class="vd-m" data-a="info" data-e="${esc(id)}"><small>Frånluft → Avluft</small><b>${txt}</b></button>`;
+    })();
+    const tiles = [
+      met(d.utetemp, 'Utetemp'), fram, met(d.retur, 'Retur'), met(d.varmvatten, 'Varmvatten'), luft,
+      met(d.flakt, 'Fläkt (%)', (v) => v != null ? Math.round(v) + ' %' : '–')
+    ].filter(Boolean);
+    if (!tiles.length) return kh('mdi:heat-pump-outline', esc(d.titel)) + tom('Inga mätvärden konfigurerade i _vp_drift', 'mdi:heat-pump-off');
+    const fot = [];
+    if (d.starter && S(d.starter)) fot.push(`Kompressorstarter: ${tal(d.starter) != null ? Math.round(tal(d.starter)) : esc(S(d.starter).state)}`);
+    if (d.drifttid && S(d.drifttid)) fot.push(`Drifttid (h): ${tal(d.drifttid) != null ? kr(tal(d.drifttid), 1) : esc(S(d.drifttid).state)}`);
+    return `<div class="vp-drift-in"><div class="vd-hdr"><span class="vd-tit">${esc(d.titel)}</span><div class="vd-pills">
+        <span class="pill ${sf}">${esc(st)}</span>${prio ? `<span class="pill acc">${esc(prio)}</span>` : ''}${elpPill}
+      </div></div>
+      <div class="vd-grid">${tiles.join('')}</div>${fot.length ? `<div class="vd-fot">${fot.map(x => esc(x)).join('<span>·</span>')}</div>` : ''}</div>`;
+  };
   R.varmepump = (_, k) => {
     const vp = k.varmepump;
     if (!vp) return '';
@@ -4792,7 +4879,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const mork = !A.arLjus(k.tema), noir = /noir|glas|aurora/.test(k.tema);
     const T = noir ? { bg: '#141210', y2: '#1E1B17', tx: '#F5EFE6', dim: 'rgba(245,239,230,.6)', acc: k.accent || '#D4AF7A', kant: 'rgba(245,239,230,.1)' } : mork ? { bg: '#111427', y2: '#1A1E36', tx: '#EEF0FF', dim: 'rgba(238,240,255,.6)', acc: k.accent || '#7568FF', kant: 'rgba(238,240,255,.1)' } : { bg: '#FBF9F5', y2: '#F2EDE5', tx: '#1E1A15', dim: 'rgba(30,26,21,.58)', acc: k.accent || '#B07D3A', kant: 'rgba(30,26,21,.08)' };
     const m = document.createElement('div'); m.id = 'aura-notis';
-    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
+    m.style.cssText = `position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(10,8,5,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:Manrope,system-ui,sans-serif;color:${T.tx};`;
     const rita = () => {
       const allaAkt = A.notisVisa(k);
       const filt = A.notisFil;
@@ -4808,7 +4895,7 @@ if (!window.Aura || window.Aura.v !== VER) {
         <button class="nt-x" data-na="dismiss" data-e="${esc(x.id)}" data-p="${x.persist ? '1' : ''}" aria-label="Stäng">✕</button></div>`;
       m.innerHTML = `<style>
         #aura-notis button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; margin:0; }
-        #aura-notis .nt { width:min(460px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;padding:20px;border-radius:30px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
+        #aura-notis .nt { width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;border-radius:24px;max-height:82dvh;overflow-y:auto;padding:20px;background:${T.bg};box-shadow:0 40px 100px rgba(0,0,0,.35); }
         .nt-topp { display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-top:4px; } .nt-topp h2 { margin:0;font-size:22px;font-weight:800;flex:1; }
         .nt-filt { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px; } .nt-filt button { padding:7px 12px;border-radius:999px;background:${T.y2};font-size:12px;font-weight:800;color:${T.tx};border:1px solid ${T.kant}; }
         .nt-filt button.pa { background:color-mix(in srgb, ${T.acc} 20%, ${T.y2}); color:${T.acc}; border-color:color-mix(in srgb, ${T.acc} 28%, transparent); }
@@ -4824,8 +4911,8 @@ if (!window.Aura || window.Aura.v !== VER) {
         .nt-tom { padding:32px 16px;text-align:center;color:${T.dim}; } .nt-tom b { display:block;margin-top:10px;font-size:17px;font-weight:800;color:${T.tx}; }
         .nt-tom p { margin:6px 0 0;font-size:14px;font-weight:700; } .nt-tom.en p { margin-top:10px; }
         .nt-topp > .nt-x { width:40px;height:40px;border-radius:50%;background:${T.y2}; }
-        @media (max-width:600px) { #aura-notis { place-items:end center; padding:0; background:rgba(10,8,5,.5); }
-          #aura-notis .nt { width:100vw;max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top, 0px)));border-radius:32px 32px 0 0;padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px)); } }
+        @media (max-width:600px) { #aura-notis { padding:14px; padding-top:calc(14px + env(safe-area-inset-top, 0px)); padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px)); }
+          #aura-notis .nt { max-height:min(82dvh, calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); } }
       </style><div class="nt"><div class="nt-topp"><button class="nt-x" data-na="stang" aria-label="Stäng">✕</button><h2>Notiser</h2></div>
         <div class="nt-filt">${chips}</div>
         ${vis.length ? vis.map(rad).join('') : tom}</div>`;
@@ -6289,7 +6376,7 @@ if (!window.Aura || window.Aura.v !== VER) {
               oninput="window.Aura.sokSnart(this)" onkeydown="if (event.key === 'Enter') { window.Aura.sokNu(this.value); this.blur(); }"></label>
               ${s('mflikar', 'mflikar')}${s('mlista', 'mlista rull-y')}</div></div>`)}
           ${sida('energi', () => { const elV = k.elbil || k.toppLaster.length;
-            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
+            return `<div class="lay ellay ${A.harSolBatt(k) ? 'medsol' : ''} ${k.elbil ? 'medbil' : ''}">${elV ? `<div class="el-vanster">${s('elnu', 'kort rull-y')}${k.toppLaster.length ? s('topplaster', 'kort rull-y') : ''}${k.elbil ? s('elbil', 'kort elbilkort') : ''}</div>` : s('elnu', 'kort rull-y')}${s('elgraf', 'kort elgraf')}${s('elapp', 'kort elapp')}${A.harSolBatt(k) ? s('solkort', 'kort solkort rull-y') : ''}${k.vpDrift ? s('vpdrift', 'kort vp-drift rull-y') : ''}${s('elhist', 'kort elhist')}${s('elstat', 'kort')}</div>`; })}
           ${sida('sakerhet', () => `<div class="lay saklay ny ${k.kameror.length ? 'medkam' : ''} ${k.handelser ? 'medhand' : ''}">${s('larm', 'kort larmkort rull-y')}${k.kameror.length ? s('kameror', 'kort kamkort') : ''}${k.handelser ? s('handelser', 'kort handkort') : ''}${!k.larm ? s('skydd') : ''}</div>`)}
           ${sida('vader', () => `<div class="lay vlay">${s('vnu', 'kort vnu-kort')}<div class="kort rull-y vsidokort">${k.radar ? s('vradar', 'radar-slot') : ''}${s('vsido', k.radar ? 'sido-del' : 'sido-slot')}</div>${s('vkoll', 'kort rull-y')}${s('vute', 'kort rull-y')}${s('vprog')}</div>`)}
           ${sida('varme', () => `<div class="lay vmlay">${s('vmlagen', 'kort portlagen')}${k.varmepump ? s('varmepump', 'kort vmkort') : ''}${k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt) ? s('rumklimat', 'kort vmkort') : ''}${k.varme.map(x => s('varmekort', 'kort vmkort', x.e)).join('')}</div>`)}
@@ -6307,7 +6394,7 @@ if (!window.Aura || window.Aura.v !== VER) {
             const mall = `grid-template-columns:${k.spa ? 'minmax(0, 1.3fr) ' : ''}minmax(0, 1.4fr) repeat(${kol}, minmax(0, 1fr))`;
             return `<div class="lay hhlay ${k.spa ? 'medspa' : ''} ${k.handla ? 'medhl' : ''}" style="${mall}">${[...hoga, ...ovr].join('')}</div>`; })}
           ${sida('system', () => `<div class="lay syslay medsrv"><div class="sys-vanster">${k.server ? s('server', 'kort sys-srv') : ''}${s('halsa', 'kort rull-y sys-halsa')}</div>
-            <div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}</div>
+            <div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}</div>
             <div class="kort flex-kol sys-batt">${kh('mdi:battery-heart-variant', 'Batterier')}<div class="rull-y sys-batt-l">${s('batterier', 'bat-lista')}</div>
               <div class="lankar">${LANKAR.map(([n, ikon, l, f]) => `<button class="lank" data-a="lank" data-v="${l}" style="--lc:${f}"><span class="lank-ik">${ik(ikon, 18)}</span>${n}</button>`).join('')}</div></div></div>`)}
         </div>
@@ -6429,7 +6516,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.hojd = (rot) => { const t = Math.max(0, rot.getBoundingClientRect().top + (window.scrollY || 0)); rot.style.setProperty('--h', (window.innerHeight - t) + 'px'); };
   A._start = Date.now();
   const TROG = { klimat: 30e3, vaderkort: 60e3, forslag: 10e3, elmini: 60e3, hero: 15e3, vnu: 30e3, vkoll: 60e3, vute: 60e3, vprog: 60e3, vsido: 30e3, vradar: 60e3,
-    elgraf: 60e3, elnu: 30e3, elstat: 60e3, elhist: 60e3, elapp: 60e3, solkort: 30e3, halsa: 30e3, server: 15e3, batterier: 60e3, handelser: 15e3 };
+    elgraf: 60e3, elnu: 30e3, elstat: 60e3, elhist: 60e3, elapp: 60e3, solkort: 30e3, vpdrift: 30e3, halsa: 30e3, server: 15e3, batterier: 60e3, handelser: 15e3 };
   A.patcha = (el) => {
     const rot = A.rot(el);
     if (!rot || !A.k) return;
@@ -6710,6 +6797,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'sida') { if (A.hlStor) { A.hlStor = false; A.hlStorSynk(); } return A.byt(b.dataset.v); }
     if (a === 'tema') {
       A.temaVal = b.dataset.v; minne('tema', A.temaVal); A.k.tema = A.temaVal; A.skalK = '';
+      A.sharedThemeWrite(A.temaVal, (A.sharedThemeRead() || {}).accent);
       A.kort.forEach(el => {
         const r = A.rot(el);
         if (r) { r.classList.remove('ljus', 'mork', 'noir', 'glas', 'linne', 'aurora'); r.classList.add(...A.temaKlass(A.temaVal).split(' ')); }

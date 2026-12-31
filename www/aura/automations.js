@@ -77,9 +77,13 @@ const AAParse = {
     if (typeof orig === 'number') return s;
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   },
+  durationSliderStep(sec) {
+    const s = Math.max(0, Math.round(sec));
+    return s <= 120 ? 5 : 30;
+  },
 };
 
-const VER = '1.1.2';
+const VER = '1.2.0';
 if (!document.getElementById('aa-font')) {
   const l = document.createElement('link');
   l.id = 'aa-font';
@@ -109,14 +113,43 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
     } catch (e) {}
     return null;
   };
+  const SHARED_THEME_KEY = 'aura_shared_theme_v1';
+  AA.sharedThemeRead = () => {
+    try {
+      const x = JSON.parse(localStorage.getItem(SHARED_THEME_KEY) || 'null');
+      return x && typeof x === 'object' ? x : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  AA.sharedThemeWrite = (mode, accent) => {
+    try {
+      const cur = AA.sharedThemeRead() || {};
+      localStorage.setItem(
+        SHARED_THEME_KEY,
+        JSON.stringify({
+          mode: mode != null ? mode : cur.mode,
+          accent: accent != null ? accent : cur.accent,
+          t: Date.now(),
+        }),
+      );
+    } catch (e) {}
+  };
+  AA.autoTemaFranShared = (mode) => {
+    if (!mode) return '';
+    const m = String(mode);
+    if (m === 'ljus' || m === 'linne') return 'ljus';
+    return 'mork';
+  };
   const esc = (AA.esc = (t) =>
     String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
   const ik = (i, px = 20) =>
     `<ha-icon icon="${esc(i)}" style="--mdc-icon-size:${px}px;width:${px}px;height:${px}px;display:inline-flex;flex:none"></ha-icon>`;
   const klamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  AA.tema = minne('tema') || 'ljus';
-  AA.accent = minne('accent') || 'salvia';
+  const shInit = AA.sharedThemeRead();
+  AA.tema = minne('tema') || AA.autoTemaFranShared(shInit?.mode) || 'ljus';
+  AA.accent = minne('accent') || (shInit?.accent ? String(shInit.accent) : '') || 'salvia';
   AA.flik = minne('flik') || 'auto';
   AA.kat = minne('kat') || 'alla';
   AA.sok = minne('sok') || '';
@@ -132,6 +165,9 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
   }
   AA.reorder = minne('reorder') === '1';
   AA.expand = '';
+  AA.dygnsOppen = minne('dygns') === '1';
+  AA._sched = { items: [], next: null, sig: '', t: 0 };
+  AA.wiz = null;
 
   const ACCENTS = {
     salvia: { n: 'Salvia', acc: '#6B9E78', acc2: '#8BB898', grad: 'linear-gradient(135deg,#6B9E78,#4A7D5A)' },
@@ -173,6 +209,8 @@ if (!window.AuraAuto || window.AuraAuto.v !== VER) {
       AA.order.join(','),
       AA.expand || '',
       AA.runArm || '',
+      AA.dygnsOppen ? 1 : 0,
+      AA._sched.sig || '',
       list.map((a) => `${a.id}:${a.on ? 1 : 0}`).join('|'),
     ].join('§');
   };
@@ -420,6 +458,21 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
 .badge.ok { background:color-mix(in srgb,var(--ok) 20%,transparent); color:var(--ok); }
 .badge.fel { background:color-mix(in srgb,var(--fel) 20%,transparent); color:var(--fel); }
 .tom { text-align:center; padding:32px; color:var(--dim); }
+.dygns { margin-bottom:14px; border-radius:18px; background:color-mix(in srgb,var(--acc) 6%,var(--card)); border:1px solid color-mix(in srgb,var(--dim) 12%,transparent); overflow:hidden; }
+.dygns-topp { display:flex; align-items:center; gap:10px; padding:10px 14px; width:100%; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; text-align:left; }
+.dygns-topp b { flex:1; font-size:13px; font-weight:800; } .dygns-topp small { font-size:12px; color:var(--dim); font-weight:600; }
+.dygns-inne { display:none; padding:0 12px 12px; } .dygns.syns .dygns-inne { display:block; }
+.dygns-rad { display:flex; flex-wrap:wrap; gap:6px; } .dygns-chip { padding:7px 11px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid color-mix(in srgb,var(--dim) 18%,transparent); background:var(--card); cursor:pointer; color:inherit; font-family:inherit; }
+.hero-verk { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+#aa-wizard.modal-bg .modal { width:min(520px,96vw); max-height:88dvh; overflow:auto; }
+.wiz-steg { display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+.wiz-falt label { display:block; font-size:12px; font-weight:700; color:var(--dim); margin-bottom:4px; }
+.wiz-falt input, .wiz-falt select { width:100%; padding:11px 12px; border-radius:12px; border:1px solid color-mix(in srgb,var(--dim) 25%,transparent); background:var(--card); color:var(--tx); font:inherit; box-sizing:border-box; }
+.wiz-ent { max-height:160px; overflow:auto; border:1px solid color-mix(in srgb,var(--dim) 15%,transparent); border-radius:12px; padding:8px; }
+.wiz-ent label { display:flex; gap:8px; align-items:center; padding:6px 4px; font-size:13px; font-weight:600; cursor:pointer; }
+.wiz-mall { display:grid; gap:8px; } .wiz-mall button { text-align:left; padding:12px 14px; border-radius:14px; border:2px solid transparent; background:var(--card); cursor:pointer; font:inherit; color:inherit; }
+.wiz-mall button.på { border-color:var(--acc); } .wiz-sum { font-size:13px; font-weight:600; color:var(--dim); padding:10px 12px; border-radius:12px; background:color-mix(in srgb,var(--acc) 8%,var(--card)); margin-top:8px; }
+.tpanel .hem-rad { margin-top:14px; padding-top:14px; border-top:1px solid color-mix(in srgb,var(--dim) 15%,transparent); width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:12px; border:0; background:transparent; cursor:pointer; font:inherit; color:inherit; font-weight:700; }
 `;
   };
 
@@ -563,6 +616,370 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     else if (AA.kat && AA.kat !== 'alla') l = l.filter((a) => a.cat === AA.kat);
     if (q) l = l.filter((a) => a.namn.toLowerCase().includes(q) || a.id.includes(q));
     return l;
+  };
+
+  AA.idagVardagar = () => {
+    const d = new Date().getDay();
+    return d >= 1 && d <= 5;
+  };
+  AA.idagHelg = () => {
+    const d = new Date().getDay();
+    return d === 0 || d === 6;
+  };
+  AA.cfgPassarIdag = (cfg) => {
+    if (!cfg) return true;
+    const cs = cfg.condition ? (Array.isArray(cfg.condition) ? cfg.condition : [cfg.condition]) : [];
+    const ws = cfg.conditions ? (Array.isArray(cfg.conditions) ? cfg.conditions : [cfg.conditions]) : [];
+    const all = [...cs, ...ws];
+    for (const c of all) {
+      if (!c || c.condition !== 'time') continue;
+      const wd = c.weekday;
+      if (!wd) continue;
+      const arr = Array.isArray(wd) ? wd : [wd];
+      const dag = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()];
+      if (arr.length && !arr.includes(dag)) return false;
+    }
+    return true;
+  };
+  AA.chipsFranCfg = (cfg, meta) => {
+    const ut = [];
+    if (!cfg || !meta?.on) return ut;
+    if (!AA.cfgPassarIdag(cfg)) return ut;
+    const trs = cfg.triggers ? (Array.isArray(cfg.triggers) ? cfg.triggers : [cfg.triggers]) : [];
+    trs.forEach((tri) => {
+      const plat = tri.platform || tri.trigger || '';
+      if (plat === 'time' && tri.at) {
+        const min = AAParse.parseTimeAt(tri.at);
+        const lbl = String(tri.at).slice(0, 5);
+        ut.push({ sort: min, label: lbl, namn: meta.namn, eid: meta.id });
+      }
+      if (plat === 'sun' && tri.event) {
+        const off = AAParse.parseSunOffset(tri.offset || 0);
+        const ev = tri.event === 'sunset' ? 'solnedgång' : 'soluppgång';
+        const lbl = off ? `${ev} ${off > 0 ? '+' : ''}${off}m` : ev;
+        const base = tri.event === 'sunset' ? 17 * 60 + 30 : 6 * 60;
+        ut.push({ sort: base + off, label: lbl, namn: meta.namn, eid: meta.id, sun: true });
+      }
+    });
+    return ut;
+  };
+  AA.uppdateraDygns = async () => {
+    const list = AA.automationer().filter((a) => a.on);
+    const sig = list.map((a) => a.id).join(',');
+    if (AA._sched.sig === sig && Date.now() - AA._sched.t < 120000) return;
+    AA._sched.sig = sig;
+    const chips = [];
+    await Promise.all(
+      list.map(async (meta) => {
+        let cfg = AA.cfgCache[meta.attrId];
+        if (!cfg) {
+          try {
+            cfg = await AA.hass.callApi('GET', `config/automation/config/${meta.attrId}`);
+            AA.cfgCache[meta.attrId] = cfg;
+          } catch (e) {
+            return;
+          }
+        }
+        chips.push(...AA.chipsFranCfg(cfg, meta));
+      }),
+    );
+    chips.sort((a, b) => a.sort - b.sort);
+    const nuMin = new Date().getHours() * 60 + new Date().getMinutes();
+    let next = null;
+    chips.forEach((c) => {
+      if (c.sun) {
+        if (!next) next = c;
+        return;
+      }
+      if (c.sort >= nuMin - 2 && !next) next = c;
+    });
+    if (!next && chips.length) next = chips.find((c) => c.sun) || chips[0];
+    AA._sched = { items: chips, next, sig, t: Date.now() };
+    AA._forceLista = true;
+    [...AA.kort].forEach((el) => {
+      const r = AA.rot(el);
+      if (r) AA.flushLista(r);
+      AA.patch(el);
+    });
+  };
+  AA.dygnsHtml = () => {
+    const { items, next } = AA._sched;
+    if (!items.length && Date.now() - AA._sched.t > 3000) AA.uppdateraDygns();
+    let nasta = '';
+    if (next) {
+      if (next.sun) nasta = `Nästa: ${next.namn} (${next.label})`;
+      else {
+        const nuMin = new Date().getHours() * 60 + new Date().getMinutes();
+        let diff = next.sort - nuMin;
+        if (diff < 0) diff += 24 * 60;
+        const h = Math.floor(diff / 60);
+        const m = diff % 60;
+        nasta = h ? `Nästa: ${next.namn} om ${h} h ${m} min` : `Nästa: ${next.namn} om ${m} min`;
+      }
+    }
+    const chips = items
+      .map(
+        (c) =>
+          `<button type="button" class="dygns-chip" data-a="dygns-open" data-e="${esc(c.eid)}"><b>${esc(c.label)}</b> · ${esc(c.namn)}</button>`,
+      )
+      .join('');
+    return `<div class="dygns ${AA.dygnsOppen ? 'syns' : ''}">
+      <button type="button" class="dygns-topp" data-a="dygns-toggle"><b>Dygnsöversikt</b><small>${esc(nasta || (items.length ? `${items.length} händelser idag` : 'Hämtar schema …'))}</small><span>${AA.dygnsOppen ? '▲' : '▼'}</span></button>
+      <div class="dygns-inne"><div class="dygns-rad">${chips || '<span class="dim">Inga tid-/sol-triggers idag</span>'}</div></div></div>`;
+  };
+  AA.slugify = (namn) =>
+    String(namn || 'automation')
+      .toLowerCase()
+      .replace(/[åä]/g, 'a')
+      .replace(/ö/g, 'o')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 48) || 'automation';
+  AA.entLista = (prefixRx, q, limit = 80) => {
+    const h = AA.hass.states;
+    const qq = (q || '').trim().toLowerCase();
+    return Object.keys(h)
+      .filter((id) => prefixRx.test(id))
+      .filter((id) => !qq || id.includes(qq) || (h[id].attributes.friendly_name || '').toLowerCase().includes(qq))
+      .sort((a, b) => (h[a].attributes.friendly_name || a).localeCompare(h[b].attributes.friendly_name || b, 'sv'))
+      .slice(0, limit);
+  };
+  AA.notifyServices = () =>
+    Object.keys(AA.hass.services?.notify || {}).filter((s) => s.startsWith('mobile_app_') || s.includes('mobile'));
+  AA.defaultWiz = () => ({
+    mall: 'ljus',
+    namn: '',
+    kat: '',
+    ent: [],
+    sensor: '',
+    pwr: '',
+    event: '',
+    scene: '',
+    rikt: 'over',
+    trsk: 22,
+    watt: 500,
+    forMin: 5,
+    act: 'notis',
+    actEnt: '',
+    actSvc: '',
+    ljusAct: 'toggle',
+    startTyp: 'tid',
+    startTid: '07:00',
+    startSol: 'sunrise',
+    startOff: 0,
+    slutTyp: 'tid',
+    slutTid: '22:00',
+    dagar: 'alla',
+  });
+  AA.wizSammanfattning = (w) => {
+    if (!w) return '';
+    if (w.mall === 'ljus')
+      return `${w.namn || 'Automation'}: tänd ${w.ent.length || '–'} enheter ${w.startTyp === 'sol' ? 'vid sol' : w.startTid}${w.slutTyp === 'ingen' ? '' : ', släck ' + (w.slutTyp === 'sol' ? 'sol' : w.slutTid)} (${w.dagar}).`;
+    if (w.mall === 'klimat')
+      return `${w.namn}: om ${w.sensor || 'sensor'} ${w.rikt === 'under' ? 'under' : 'över'} ${w.trsk} i ${w.forMin} min → ${w.act === 'notis' ? 'notis' : w.actEnt}.`;
+    if (w.mall === 'effekt')
+      return `${w.namn}: effekt ${w.rikt === 'under' ? 'under' : 'över'} ${w.watt} W i ${w.forMin} min → ${w.act === 'notis' ? 'notis' : w.actEnt}.`;
+    if (w.mall === 'knapp')
+      return `${w.namn}: vid ${w.event || w.scene || 'trigger'} → ${w.ljusAct} ${w.ent.length || 0} enheter.`;
+    return w.namn;
+  };
+  AA.byggWizCfg = (w) => {
+    const id = AA.slugify(w.namn) + '_' + Date.now().toString(36).slice(-4);
+    const dagCond =
+      w.dagar === 'vardagar'
+        ? [{ condition: 'time', weekday: ['mon', 'tue', 'wed', 'thu', 'fri'] }]
+        : w.dagar === 'helger'
+          ? [{ condition: 'time', weekday: ['sat', 'sun'] }]
+          : [];
+    const forDur = { minutes: Math.max(1, +w.forMin || 1) };
+    if (w.mall === 'ljus') {
+      const tr = [];
+      const targets = w.ent.filter(Boolean);
+      if (w.startTyp === 'sol')
+        tr.push({ platform: 'sun', event: w.startSol || 'sunrise', offset: AAParse.formatSunOffset(+w.startOff || 0) });
+      else tr.push({ platform: 'time', at: AAParse.formatTimeAt(AAParse.parseTimeAt(w.startTid + ':00')) });
+      const onAct = targets.map((e) => ({ service: e.startsWith('switch.') ? 'switch.turn_on' : 'light.turn_on', target: { entity_id: e } }));
+      const offAct =
+        w.slutTyp === 'ingen'
+          ? []
+          : targets.map((e) => ({ service: e.startsWith('switch.') ? 'switch.turn_off' : 'light.turn_off', target: { entity_id: e } }));
+      const cfg = {
+        id,
+        alias: w.namn || 'Belysningsschema',
+        description: 'Skapad i Aura Automationer',
+        mode: 'single',
+        triggers: tr,
+        conditions: dagCond,
+        actions: onAct,
+      };
+      if (offAct.length) {
+        const tr2 =
+          w.slutTyp === 'sol'
+            ? [{ platform: 'sun', event: 'sunset', offset: AAParse.formatSunOffset(+w.startOff || 0) }]
+            : [{ platform: 'time', at: AAParse.formatTimeAt(AAParse.parseTimeAt(w.slutTid + ':00')) }];
+        return [
+          cfg,
+          {
+            id: id + '_sl',
+            alias: (w.namn || 'Schema') + ' · släck',
+            mode: 'single',
+            triggers: tr2,
+            conditions: dagCond,
+            actions: offAct,
+          },
+        ];
+      }
+      return [cfg];
+    }
+    if (w.mall === 'klimat') {
+      const field = w.rikt === 'under' ? 'below' : 'above';
+      const tri = {
+        platform: 'numeric_state',
+        entity_id: w.sensor,
+        [field]: +w.trsk,
+        for: forDur,
+      };
+      const acts =
+        w.act === 'notis'
+          ? [
+              {
+                service: w.actSvc ? `notify.${w.actSvc}` : 'notify.notify',
+                data: { message: `{{ trigger.to_state.state }} — tröskel ${w.trsk}` },
+              },
+            ]
+          : [
+              {
+                service: w.actEnt?.startsWith('switch.') ? (w.ljusAct === 'off' ? 'switch.turn_off' : 'switch.turn_on') : 'homeassistant.toggle',
+                target: { entity_id: w.actEnt },
+              },
+            ];
+      return [
+        {
+          id,
+          alias: w.namn || 'Temp / fukt-vakt',
+          mode: 'single',
+          triggers: [tri],
+          actions: acts,
+        },
+      ];
+    }
+    if (w.mall === 'effekt') {
+      const field = w.rikt === 'under' ? 'below' : 'above';
+      return [
+        {
+          id,
+          alias: w.namn || 'Effektvakt',
+          mode: 'single',
+          triggers: [{ platform: 'numeric_state', entity_id: w.pwr, [field]: +w.watt, for: forDur }],
+          actions:
+            w.act === 'notis'
+              ? [{ service: w.actSvc ? `notify.${w.actSvc}` : 'notify.notify', data: { message: 'Effektvakt utlöst i {{ trigger.to_state.state }} W' } }]
+              : [{ service: 'switch.turn_off', target: { entity_id: w.actEnt } }],
+        },
+      ];
+    }
+    const tr = w.event
+      ? [{ platform: 'state', entity_id: w.event }]
+      : [{ platform: 'event', event_type: 'call_service', event_data: { domain: 'scene', service: 'turn_on', service_data: { entity_id: w.scene } } }];
+    const svc = w.ljusAct === 'on' ? 'turn_on' : w.ljusAct === 'off' ? 'turn_off' : 'toggle';
+    const acts = w.ent.map((e) => ({
+      service: (e.startsWith('switch.') ? 'switch' : 'light') + '.' + svc,
+      target: { entity_id: e },
+    }));
+    return [{ id, alias: w.namn || 'Knapp / scenario', mode: 'single', triggers: tr, actions: acts }];
+  };
+  AA.wizRita = (rot) => {
+    const bg = rot?.querySelector('#aa-wizard');
+    const box = bg?.querySelector('[data-aa="wiz-inne"]');
+    if (!bg || !box) return;
+    const w = AA.wiz || AA.defaultWiz();
+    AA.wiz = w;
+    const ntf = AA.notifyServices();
+    if (!w.actSvc && ntf[0]) w.actSvc = ntf[0];
+    const mallRad = (id, tit, sub) =>
+      `<button type="button" class="${w.mall === id ? 'på' : ''}" data-a="wiz-mall" data-v="${id}"><b>${tit}</b><br><small>${sub}</small></button>`;
+    const chk = (ids, key) =>
+      ids
+        .map(
+          (id) =>
+            `<label><input type="checkbox" data-a="wiz-chk" data-e="${esc(id)}" ${(w.ent || []).includes(id) ? 'checked' : ''}> ${esc(AA.hass.states[id]?.attributes?.friendly_name || id)}</label>`,
+        )
+        .join('');
+    let body = '';
+    if (w.mall === 'ljus') {
+      body = `<div class="wiz-falt"><label>Namn</label><input data-aa="wiz" data-k="namn" value="${esc(w.namn)}" placeholder="Kvällsljus kök"></div>
+        <div class="wiz-falt"><label>Sök enheter</label><input data-aa="wiz-sok" value="${esc(w._sok || '')}" placeholder="light / switch"></div>
+        <div class="wiz-ent">${chk(AA.entLista(/^(light|switch)\./, w._sok), 'ent')}</div>
+        <div class="wiz-falt"><label>Start</label><select data-aa="wiz" data-k="startTyp"><option value="tid" ${w.startTyp === 'tid' ? 'selected' : ''}>Tid</option><option value="sol" ${w.startTyp === 'sol' ? 'selected' : ''}>Sol</option></select></div>
+        ${w.startTyp === 'tid' ? `<p class="wiz-falt"><input type="time" data-aa="wiz" data-k="startTid" value="${esc(w.startTid)}"></p>` : `<p class="wiz-falt"><select data-aa="wiz" data-k="startSol"><option value="sunrise">Soluppgång</option><option value="sunset">Solnedgång</option></select><input type="number" data-aa="wiz" data-k="startOff" value="${w.startOff}" placeholder="Offset min"></p>`}
+        <div class="wiz-falt"><label>Slut</label><select data-aa="wiz" data-k="slutTyp"><option value="tid" ${w.slutTyp === 'tid' ? 'selected' : ''}>Tid</option><option value="sol" ${w.slutTyp === 'sol' ? 'selected' : ''}>Sol</option><option value="ingen" ${w.slutTyp === 'ingen' ? 'selected' : ''}>Ingen</option></select></div>
+        ${w.slutTyp === 'tid' ? `<input type="time" data-aa="wiz" data-k="slutTid" value="${esc(w.slutTid)}">` : ''}
+        <div class="wiz-falt"><label>Dagar</label><select data-aa="wiz" data-k="dagar"><option value="alla">Alla dagar</option><option value="vardagar">Vardagar</option><option value="helger">Helger</option></select></div>`;
+    } else if (w.mall === 'klimat') {
+      body = `<div class="wiz-falt"><label>Namn</label><input data-aa="wiz" data-k="namn" value="${esc(w.namn)}"></div>
+        <div class="wiz-falt"><label>Sensor</label><select data-aa="wiz" data-k="sensor">${AA.entLista(/^sensor\./, w._sok, 120).map((id) => `<option value="${esc(id)}" ${w.sensor === id ? 'selected' : ''}>${esc(AA.hass.states[id]?.attributes?.friendly_name || id)}</option>`).join('')}</select></div>
+        <div class="wiz-falt"><label>Villkor</label><select data-aa="wiz" data-k="rikt"><option value="over" ${w.rikt === 'over' ? 'selected' : ''}>Över</option><option value="under" ${w.rikt === 'under' ? 'selected' : ''}>Under</option></select>
+        <input type="number" step="0.1" data-aa="wiz" data-k="trsk" value="${w.trsk}"> i <input type="number" data-aa="wiz" data-k="forMin" value="${w.forMin}" min="1" style="width:72px"> min</div>
+        <div class="wiz-falt"><label>Åtgärd</label><select data-aa="wiz" data-k="act"><option value="notis">Skicka notis</option><option value="brytare">Styr brytare/plugg</option></select></div>
+        ${w.act === 'notis' ? `<select data-aa="wiz" data-k="actSvc">${ntf.map((s) => `<option value="${esc(s)}" ${w.actSvc === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : `<select data-aa="wiz" data-k="actEnt">${AA.entLista(/^(switch|light)\./, '', 80).map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join('')}</select>`}`;
+    } else if (w.mall === 'effekt') {
+      body = `<div class="wiz-falt"><label>Namn</label><input data-aa="wiz" data-k="namn" value="${esc(w.namn)}"></div>
+        <div class="wiz-falt"><label>Effektsensor (W)</label><select data-aa="wiz" data-k="pwr">${AA.entLista(/^sensor\./, 'power', 80).map((id) => `<option value="${esc(id)}" ${w.pwr === id ? 'selected' : ''}>${esc(id)}</option>`).join('')}</select></div>
+        <div class="wiz-falt"><select data-aa="wiz" data-k="rikt"><option value="over">Över</option><option value="under">Under</option></select> <input type="number" data-aa="wiz" data-k="watt" value="${w.watt}"> W · <input type="number" data-aa="wiz" data-k="forMin" value="${w.forMin}" min="1" style="width:64px"> min</div>
+        <h4>Åtgärd</h4><select data-aa="wiz" data-k="act"><option value="notis">Notis</option><option value="brytare">Slå av brytare</option></select>
+        ${w.act === 'brytare' ? `<select data-aa="wiz" data-k="actEnt">${AA.entLista(/^switch\./, '', 60).map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join('')}</select>` : ''}`;
+    } else {
+      body = `<div class="wiz-falt"><label>Namn</label><input data-aa="wiz" data-k="namn" value="${esc(w.namn)}"></div>
+        <div class="wiz-falt"><label>Event</label><select data-aa="wiz" data-k="event"><option value="">—</option>${AA.entLista(/^event\./, '', 40).map((id) => `<option value="${esc(id)}" ${w.event === id ? 'selected' : ''}>${esc(id)}</option>`).join('')}</select></div>
+        <div class="wiz-falt"><label>Scene (alternativ)</label><select data-aa="wiz" data-k="scene"><option value="">—</option>${AA.entLista(/^scene\./, '', 40).map((id) => `<option value="${esc(id)}" ${w.scene === id ? 'selected' : ''}>${esc(id)}</option>`).join('')}</select></div>
+        <div class="wiz-ent">${chk(AA.entLista(/^(light|switch)\./, w._sok2), 'ent')}</div>
+        <select data-aa="wiz" data-k="ljusAct"><option value="toggle">Växla</option><option value="on">Slå på</option><option value="off">Slå av</option></select>`;
+    }
+    box.innerHTML = `<h2>Skapa ny automation</h2>
+      <div class="wiz-mall">${mallRad('ljus', 'Belysningsschema', 'Tänd/släck på schema')} ${mallRad('klimat', 'Temp / fukt-vakt', 'Tröskel + notis/brytare')} ${mallRad('effekt', 'Plugg / effektvakt', 'Wattvakt')} ${mallRad('knapp', 'Knapp / scenario', 'Event → lampor')}</div>
+      <div class="wiz-steg">${body}</div>
+      <div class="wiz-falt"><label>Kategori</label><select data-aa="wiz" data-k="kat"><option value="">—</option>${(AA.cats || []).map((c) => `<option value="${esc(c.category_id)}" ${w.kat === c.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="wiz-sum">${esc(AA.wizSammanfattning(w))}</div>
+      <div class="btn-rad" style="margin-top:14px"><button type="button" class="btn btn-sec" data-a="wiz-stang">Avbryt</button>
+      <button type="button" class="btn btn-prim" data-a="wiz-skapa">Skapa automation</button></div>`;
+    bg.classList.add('syns');
+    bg.setAttribute('aria-hidden', 'false');
+  };
+  AA.wizStang = (rot) => {
+    const bg = rot?.querySelector('#aa-wizard');
+    if (bg) {
+      bg.classList.remove('syns');
+      bg.setAttribute('aria-hidden', 'true');
+    }
+    AA.wiz = null;
+  };
+  AA.skapaFranWiz = async (cardEl) => {
+    const w = AA.wiz;
+    if (!w || !w.namn?.trim()) return AA.meddela('Ange ett namn');
+    const configs = AA.byggWizCfg(w);
+    const kat = w.kat;
+    try {
+      for (const cfg of configs) {
+        await AA.hass.callApi('POST', `config/automation/config/${cfg.id}`, cfg);
+        if (kat) {
+          await AA.hass.callWS({
+            type: 'config/entity_registry/update',
+            entity_id: `automation.${cfg.id}`,
+            categories: { automation: kat },
+          });
+        }
+      }
+      await AA.hass.callService('automation', 'reload');
+      AA.cfgCache = {};
+      AA._regT = 0;
+      AA._sched.t = 0;
+      AA.wizStang(AA.rot(cardEl));
+      AA.toast('Automation skapad ✓');
+      AA._forceLista = true;
+      AA.patch(cardEl);
+    } catch (e) {
+      AA.meddela((e && e.message) || 'Kunde inte skapa');
+    }
   };
 
   AA.parseTriggersUI = (cfg) => {
@@ -759,6 +1176,9 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         </div>
         <div id="aa-tpop" class="tpop"></div>
         <div id="aa-tpanel" class="tpanel"></div>
+        <div id="aa-wizard" class="modal-bg" aria-hidden="true">
+          <div class="modal" role="dialog" data-aa="wiz-inne"></div>
+        </div>
       </div>
     </div>`;
   };
@@ -821,6 +1241,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         <span class="pill">${sen ? `Senast körd: ${esc(sen.namn)} · ${AA.relTid(sen.last)}` : 'Senast körd: –'}</span>
         <span class="pill ${hklass}">Systemhälsa: ${esc(halsa)}</span>
       </div>
+      <div class="hero-verk"><button type="button" class="btn btn-prim" data-a="wiz-open">+ Ny</button></div>
       <div class="sokrad">
         <label class="sokf">${ik('mdi:magnify', 20)}<input type="search" data-aa="sok" enterkeyhint="search" placeholder="Sök automation…" value="${esc(AA.sok)}"></label>
         <button type="button" class="btn-g ${AA.reorder ? 'på' : ''}" data-a="reorder">${AA.reorder ? 'Klar' : 'Redigera ordning'}</button>
@@ -868,7 +1289,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       )
       .join('');
     const list = AA.filtrera(AA.automationer());
-    return `<div class="chips">${chips}</div>${list.map((a) => AA.autoKort(a)).join('') || '<div class="tom">Inga automationer matchar</div>'}`;
+    return `${AA.dygnsHtml()}<div class="chips">${chips}</div>${list.map((a) => AA.autoKort(a)).join('') || '<div class="tom">Inga automationer matchar</div>'}`;
   };
 
   AA.tidslinjeHtml = () => {
@@ -1143,8 +1564,9 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
             <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="numeric" data-field="${u.field}" data-ti="${u.idx}" min="${vmin}" max="${vmax}" step="1" value="${u.val}"></div>`;
         }
         if (u.typ === 'for') {
+          const steg = AAParse.durationSliderStep(u.sec);
           return `<div class="just-rad"><div class="just-lab">Varaktighet (for)</div><div class="just-read">${u.sec}s</div>
-            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="for" data-ti="${u.idx}" min="0" max="3600" step="30" value="${u.sec}"></div>`;
+            <input type="range" data-adj="${key}" data-a="adj" data-k="${key}" data-typ="for" data-ti="${u.idx}" min="0" max="3600" step="${steg}" value="${u.sec}"></div>`;
         }
         return '';
       })
@@ -1158,7 +1580,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       <div class="btn-rad">
         <button type="button" class="btn btn-prim" data-a="spara" data-e="${esc(eid)}">Spara ändringar</button>
         <button type="button" class="btn ${arm ? 'btn-far' : 'btn-sec'}" data-a="run" data-e="${esc(eid)}">${arm ? 'Bekräfta körning?' : 'Kör nu'}</button>
-        <a class="btn btn-sec" href="/config/automation/edit/${esc(attrId)}" data-a="ha-link">Öppna i HA</a>
+        <button type="button" class="btn btn-sec" data-a="ha-link" data-v="/config/automation/edit/${esc(attrId)}">Öppna i HA</button>
       </div>`;
     adj._cfg = cfg;
     adj._ui = ui;
@@ -1279,6 +1701,67 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
     }
     if (a === 'tema-pop') {
       AA.temaPanel(rot);
+      return;
+    }
+    if (a === 'hem-link') {
+      const url = AA.vars._hem_url || '/hem-aura2';
+      history.pushState(null, '', url);
+      window.dispatchEvent(new Event('location-changed'));
+      return;
+    }
+    if (a === 'ha-link') {
+      const url = t.dataset.v || t.getAttribute('href');
+      if (url) {
+        history.pushState(null, '', url);
+        window.dispatchEvent(new Event('location-changed'));
+      }
+      return;
+    }
+    if (a === 'wiz-open') {
+      AA.laddaReg().then(() => {
+        AA.wiz = AA.defaultWiz();
+        AA.wizRita(rot);
+      });
+      return;
+    }
+    if (a === 'wiz-stang') {
+      AA.wizStang(rot);
+      return;
+    }
+    if (ev.target.id === 'aa-wizard') {
+      AA.wizStang(rot);
+      return;
+    }
+    if (a === 'wiz-mall') {
+      if (AA.wiz) AA.wiz.mall = t.dataset.v;
+      AA.wizRita(rot);
+      return;
+    }
+    if (a === 'wiz-skapa') {
+      AA.skapaFranWiz(cardEl);
+      return;
+    }
+    if (a === 'wiz-chk') {
+      const id = t.dataset.e;
+      if (!AA.wiz) AA.wiz = AA.defaultWiz();
+      const set = new Set(AA.wiz.ent || []);
+      if (t.checked) set.add(id);
+      else set.delete(id);
+      AA.wiz.ent = [...set];
+      const sum = rot.querySelector('.wiz-sum');
+      if (sum) sum.textContent = AA.wizSammanfattning(AA.wiz);
+      return;
+    }
+    if (a === 'dygns-toggle') {
+      AA.dygnsOppen = !AA.dygnsOppen;
+      minne('dygns', AA.dygnsOppen ? '1' : '0');
+      AA._forceLista = true;
+      AA.flushLista(rot);
+      AA.patch(cardEl);
+      return;
+    }
+    if (a === 'dygns-open') {
+      AA.navTillAutomation(cardEl, t.dataset.e);
       return;
     }
     if (a === 'modal-stang') {
@@ -1437,6 +1920,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       if (part.typ === 'for') {
         part.sec = val;
         part.modified = true;
+        t.step = String(AAParse.durationSliderStep(val));
       }
       const read = t.closest('.just-rad')?.querySelector('.just-read');
       if (read) {
@@ -1450,10 +1934,33 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
       const pv = rot.querySelector(`[data-aa="pval"][data-e="${t.dataset.e}"]`);
       if (pv) pv.textContent = t.value;
     }
+    if (t.dataset?.aa === 'wiz' && AA.wiz) {
+      AA.wiz[t.dataset.k] = t.value;
+      const sum = rot?.querySelector('.wiz-sum');
+      if (sum) sum.textContent = AA.wizSammanfattning(AA.wiz);
+    }
+    if (t.dataset?.aa === 'wiz-sok' && AA.wiz) {
+      AA.wiz._sok = t.value;
+      clearTimeout(AA._wizSokT);
+      AA._wizSokT = setTimeout(() => AA.wizRita(rot), 200);
+    }
   };
 
   AA.change = (ev, cardEl) => {
     const t = ev.target;
+    const rot = AA.rot(cardEl);
+    if (t.dataset?.aa === 'wiz' && AA.wiz) {
+      AA.wiz[t.dataset.k] = t.value;
+      const sum = rot?.querySelector('.wiz-sum');
+      if (sum) sum.textContent = AA.wizSammanfattning(AA.wiz);
+      if (['startTyp', 'slutTyp', 'act', 'mall'].includes(t.dataset.k)) AA.wizRita(rot);
+      return;
+    }
+    if (t.dataset?.aa === 'wiz-sok' && AA.wiz) {
+      AA.wiz._sok = t.value;
+      AA.wizRita(rot);
+      return;
+    }
     if (t.dataset?.a === 'plejd') {
       AA.hass.callService('number', 'set_value', { entity_id: t.dataset.e, value: +t.value });
       AA.toast('Sparat ✓');
@@ -1503,7 +2010,8 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
           ([k, v]) =>
             `<button type="button" data-a="accent" data-v="${k}" style="background:${v.acc};color:#fff" class="${AA.accent === k ? 'på' : ''}">${v.n}</button>`,
         )
-        .join('')}</div>`;
+        .join('')}</div>
+      <button type="button" class="hem-rad" data-a="hem-link">Tillbaka till Hem <span>→</span></button>`;
     pan.querySelectorAll('[data-a]').forEach((btn) => {
       btn.onclick = (ev) => {
         ev.stopPropagation();
@@ -1511,6 +2019,7 @@ input[type=range] { width:100%; accent-color:var(--acc); min-height:36px; }
         if (btn.dataset.a === 'accent') AA.accent = btn.dataset.v;
         minne('tema', AA.tema);
         minne('accent', AA.accent);
+        AA.sharedThemeWrite(AA.tema, AA.accent);
         stang();
         [...AA.kort].forEach((el) => AA.patch(el));
       };
