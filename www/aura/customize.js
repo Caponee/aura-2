@@ -116,7 +116,7 @@ const ACNorm = {
 };
 
 /* Anpassa Studio v3 — Aura 2 design system (shadow DOM) */
-const VER = '3.0.0';
+const VER = '3.0.1';
 const SHARED_THEME_KEY = 'aura_shared_theme_v1';
 const CU_TAB_KEY = 'cu_studio_tab_v1';
 const CU_PREV_KEY = 'cu_preview_open_v1';
@@ -337,8 +337,8 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       pick.classList.toggle('pa', !!custom);
       if (custom && ACNorm.HEX.test(AC.cfg.accent)) pick.style.background = AC.cfg.accent;
     }
-    app.querySelectorAll('input[data-a="toggleTab"]').forEach((inp) => {
-      inp.checked = !AC.cfg.hiddenTabs.includes(inp.dataset.v);
+    app.querySelectorAll('button[data-a="toggleTab"]').forEach((btn) => {
+      btn.classList.toggle('pa', !AC.cfg.hiddenTabs.includes(btn.dataset.v));
     });
     app.querySelectorAll('.cu-studio-tabs .flik').forEach((btn) => {
       btn.classList.toggle('pa', btn.dataset.v === AC.tab);
@@ -446,40 +446,51 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     const onCount = AC.prev.lights.filter(Boolean).length;
     const heroHidden = c.heroStyle === 'dold';
     const heroCls = c.heroStyle === 'kompakt' ? ' hero-kompakt' : '';
+    const lampChip = onCount === 1 ? '1 lampa tänd' : `${onCount} lampor tända`;
     const heroFixed = heroHidden
       ? ''
       : `<div class="kort hero${heroCls}">
-      <div class="hero-utan">${ik('mdi:home-variant', 120)}</div>
+      <div class="hero-utan"></div>
+      <div class="hero-wm">${ik('mdi:home-variant', 56)}</div>
       <div class="hero-in"><span class="hero-namn">${esc(heroName)}</span><span class="hero-chips">
         <span class="hc">${ik('mdi:thermometer', 13)}21,4° inne</span>
-        <span class="hc">${ik('mdi:lightbulb-outline', 13)}${onCount} lampor tända</span>
-      </span></div></div>`;
+        <span class="hc">${ik('mdi:lightbulb-outline', 13)}${esc(lampChip)}</span>
+      </span></div></div>`.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>');
 
-    const pts = [[4, 34], [28, 26], [52, 30], [88, 12]];
-    const sw = { tunn: 1.4, normal: 2.2, tjock: 3.2 }[c.chartStroke] || 2.2;
+    const pts = [
+      [8, 54], [34, 48], [58, 50], [82, 42], [106, 44], [130, 36], [154, 38], [178, 28], [202, 30], [238, 20], [272, 24],
+    ];
+    const chartH = 78;
+    const sw = { tunn: 1.6, normal: 2.4, tjock: 3.4 }[c.chartStroke] || 2.4;
     const d = AC.chartLineD(pts, c.chartCurve);
     const gid = 'cu-pg-' + Math.random().toString(36).slice(2, 8);
+    const fillClose = ` L272 ${chartH - 6} L8 ${chartH - 6} Z`;
     const fill =
       c.chartFill === 'av' ? ''
-        : c.chartFill === 'platt' ? `<path d="${d} L88 38 L4 38 Z" fill="var(--acc)" opacity=".2"/>`
-          : `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="${d} L88 38 L4 38 Z" fill="url(#${gid})"/>`;
+        : c.chartFill === 'platt' ? `<path d="${d}${fillClose}" fill="var(--acc)" opacity=".2"/>`
+          : `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="${d}${fillClose}" fill="url(#${gid})"/>`;
     const grid =
       c.chartGrid === 'av' ? ''
-        : `<path class="kl-band" d="M0 18H92M0 28H92" stroke="var(--dim)" stroke-opacity="${c.chartGrid === 'tydligt' ? '.4' : '.2'}" stroke-dasharray="2 3"/>`;
-    const vals = [34, 26, 30, 12];
+        : `<path class="kl-band" d="M8 32H272M8 52H272" stroke="var(--dim)" stroke-opacity="${c.chartGrid === 'tydligt' ? '.4' : '.22'}" stroke-dasharray="2 4"/>`;
+    const vals = pts.map((p) => p[1]);
     const imin = vals.indexOf(Math.min(...vals));
     const imax = vals.indexOf(Math.max(...vals));
     let dots = '';
-    if (c.chartDots === 'alla') dots = pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="var(--acc)"/>`).join('');
-    else if (c.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="2.2" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="2.2" fill="#E8694A"/>`;
+    if (c.chartDots === 'alla') dots = pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--acc)"/>`).join('');
+    else if (c.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="3" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="3" fill="#E8694A"/>`;
 
     const gStroke = c.gaugeColor === 'status' ? 'var(--ok)' : c.gaugeColor === 'neutral' ? 'color-mix(in srgb, var(--dim) 70%, transparent)' : 'var(--acc)';
+    const gaugeTicks =
+      c.gaugeScale === 'pa'
+        ? '<motion.div class="cu-gauge-ticks"><span>0</span><span>50</span><span>100</span></motion.div>'.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>')
+        : '';
     const gauge =
       c.gaugeStyle === 'stapel'
-        ? `<span class="kl-gauge-stapel"><span class="kl-gauge-bar" style="width:52px"><i style="width:62%"></i></span><b>62 %</b></span>`
+        ? `<span class="kl-gauge-stapel cu-gauge-stapel"><span class="kl-gauge-bar"><i style="width:62%;background:${AC.gaugeBarBg()}"></i></span><b>62 %</b></span>`
         : c.gaugeStyle === 'ring'
-          ? `<svg class="kl-ring full" viewBox="0 0 40 40" width="44" height="44"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--yta3)" stroke-width="4"/><circle class="kl-ring-v" cx="20" cy="20" r="14" fill="none" stroke="${gStroke}" stroke-width="4" stroke-dasharray="44 88" transform="rotate(-90 20 20)"/></svg>`
-          : `<svg viewBox="0 0 48 28" width="72" height="42"><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--yta3)" stroke-width="4" stroke-linecap="round"/><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="${gStroke}" stroke-width="4" stroke-dasharray="28 56" stroke-linecap="round"/>${c.gaugeScale === 'pa' ? '<text x="24" y="22" text-anchor="middle" font-size="6.5" fill="var(--text)" font-weight="800">0·50·100</text>' : ''}</svg>`;
+          ? `<motion.div class="cu-gauge-box"><svg class="cu-gauge-svg ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--yta3)" stroke-width="5"/><circle cx="32" cy="32" r="22" fill="none" stroke="${gStroke}" stroke-width="5" stroke-dasharray="69 138" transform="rotate(-90 32 32)" stroke-linecap="round"/><text x="32" y="36" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">64%</text></svg>${gaugeTicks}</motion.div>`
+          : `<motion.div class="cu-gauge-box"><svg class="cu-gauge-svg arc" viewBox="0 0 80 52"><path d="M8 44 A32 32 0 0 1 72 44" fill="none" stroke="var(--yta3)" stroke-width="5" stroke-linecap="round"/><path d="M8 44 A32 32 0 0 1 72 44" fill="none" stroke="${gStroke}" stroke-width="5" stroke-dasharray="50.3 100.5" stroke-linecap="round"/><text x="40" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="var(--text)">64%</text></svg>${gaugeTicks}</motion.div>`;
+    const gaugeHtml = gauge.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>');
 
     const navItems = AC.navPreviewItems();
     const nav = `<nav class="nav cu-prev-nav">${navItems
@@ -510,8 +521,8 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
               <div class="vmkort rm-term">
                 <div class="vp-rad"><b class="vp-tal">21,5°</b><span class="vp-sp"></span><span class="vp-steg">− / +</span></div>
               </div>
-              <svg class="kl-graf ui-chart-svg" viewBox="0 0 92 38">${fill}${grid}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${sw}" stroke-linecap="round"/>${dots}</svg>
-              <div class="matare kl-mm">${gauge}${c.gaugeStyle !== 'stapel' ? `<span class="kl-gauge-stapel"><span class="kl-gauge-bar"><i style="width:45%;background:${AC.gaugeBarBg()}"></i></span></span>` : ''}</div>
+              <svg class="kl-graf ui-chart-svg" viewBox="0 0 280 78" preserveAspectRatio="none">${fill}${grid}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}</svg>
+              <div class="matare kl-mm">${gaugeHtml}</div>
             </div>
             ${nav}
           </div>
@@ -522,7 +533,8 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.css = () => `
 :host { display:block; }
-.cu-app.aura { --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --gap:14px; --inset:var(--yta2);
+#cu-app, #cu-app *, #cu-app *::before, #cu-app *::after { box-sizing: border-box; }
+.cu-app.aura { --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --gap:14px; --inset:var(--yta2); --text2:var(--dim); --lin2:var(--kant);
   font-family:Manrope,system-ui,sans-serif; color:var(--text); min-height:100dvh; position:relative; letter-spacing:-.01em; }
 .cu-app.aura { --pill-act-bg:linear-gradient(135deg, var(--acc2), var(--acc) 62%); --pill-act-fg:var(--acc-ink); }
 .cu-app.aura.ljus { --bg:#ECE6DD; --yta:#FBF9F5; --yta2:#F2EDE5; --yta3:#E7E0D5; --text:#1E1A15; --dim:rgba(30,26,21,.56); --svag:rgba(30,26,21,.34);
@@ -538,7 +550,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-app.aura.linne { --bg:#E9ECE4; --yta:#FBFCF8; --yta2:#F0F3EB; --yta3:#E2E7DA; --text:#1B211C; --dim:rgba(27,33,28,.58);
   --kant:rgba(40,62,40,.08); --acc:#6F8F6A; --acc2:#A9C49B; --acc-ink:#fff; --tog:#D5DCCD; }
 .cu-app.aura.aurora { --acc:#8FE3CF; --acc2:#D3FFF3; --acc-ink:#062B24; --kant:rgba(200,255,240,.14); }
-.cu-app .bg { position:fixed; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
+.cu-app > .bg { position:fixed; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
 .cu-app.mork .bg::before { content:''; position:absolute; width:70vmax; height:70vmax; left:-20vmax; top:-30vmax; border-radius:50%; filter:blur(90px);
   background:radial-gradient(circle, color-mix(in srgb, var(--acc) 45%, transparent), transparent 60%); opacity:.45; }
 .cu-app.ljus .bg::before { content:''; position:absolute; inset:-20%; background:radial-gradient(60% 50% at 15% 0%, #F7F2EA, transparent 60%), radial-gradient(50% 50% at 100% 100%, #E2D6C4, transparent 60%); }
@@ -554,9 +566,9 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-ey { font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
 .cu-hdr-tit b { font-size:20px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; }
 .cu-hem { flex:none; height:40px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:800; background:var(--yta); box-shadow:var(--skugga); border:1px solid var(--kant); }
-.cu-studio-tabs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; padding:4px; margin:12px 14px 0; border-radius:999px; background:var(--yta); box-shadow:var(--skugga); border:1px solid var(--kant); }
-.cu-studio-tabs .flik { padding:9px 2px; border-radius:999px; font-size:11px; font-weight:800; color:var(--dim); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.cu-studio-tabs .flik.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 20px -8px color-mix(in srgb, var(--acc) 80%, transparent); }
+.cu-studio-tabs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; padding:4px; margin:12px 14px 0; border-radius:999px; background:var(--yta2); box-shadow:var(--skugga); border:1px solid var(--kant); }
+.cu-studio-tabs .flik, .cu-studio-tabs .cu-tab { padding:9px 2px; border-radius:999px; font-size:11px; font-weight:800; color:var(--text2); background:transparent; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; border:0; }
+.cu-studio-tabs .flik.pa, .cu-studio-tabs .cu-tab.on { background:var(--acc); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 16px -8px color-mix(in srgb, var(--acc) 75%, transparent); }
 .cu-layout { display:flex; flex-direction:column; gap:14px; width:100%; max-width:1180px; margin:0 auto; padding:14px 14px calc(22px + env(safe-area-inset-bottom)); }
 .cu-col-settings { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
 .cu-col-preview { width:100%; }
@@ -590,20 +602,25 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-color-hid { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 .cu-vxl { display:flex; align-items:center; justify-content:space-between; padding:10px 2px; border-top:1px solid var(--kant); font-weight:700; font-size:14px; }
 .cu-vxl:first-of-type { border-top:0; }
-.cu-vxl input { width:48px; height:28px; accent-color:var(--acc); }
+.cu-flik-vxl { width:44px; height:24px; background:var(--yta3); box-shadow:inset 0 1px 2px rgba(0,0,0,.18); }
+.cu-flik-vxl::after { width:18px; height:18px; top:3px; left:3px; }
+.cu-flik-vxl.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); }
+.cu-flik-vxl.pa::after { transform:translateX(20px); }
 .cu-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .cu-rad .knapp.prim { flex:1; }
 #cu-toast { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(120%); background:#1A1A1E; color:#fff; padding:12px 20px; border-radius:14px; font-weight:700; z-index:9999; opacity:0; transition:.3s; }
 #cu-toast.syns { transform:translateX(-50%) translateY(0); opacity:1; }
-.cu-modal-bg { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; padding:16px; }
+.cu-modal-bg { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.62); display:none; align-items:flex-end; justify-content:center; padding:16px; }
 .cu-modal-bg.syns { display:flex; }
-.cu-modal { background:var(--yta); border-radius:22px 22px 18px 18px; padding:16px; width:min(420px,100%); max-height:70dvh; overflow:auto; border:1px solid var(--kant); box-shadow:var(--skugga); }
+.cu-modal { background:var(--yta); border-radius:22px 22px 18px 18px; padding:16px; width:min(420px,100%); max-height:70dvh; overflow:auto; border:1px solid var(--lin2); box-shadow:0 20px 60px rgba(0,0,0,.55); }
 .cu-modal textarea { width:100%; min-height:120px; border-radius:12px; border:1px solid var(--kant); padding:10px; font-family:ui-monospace,monospace; font-size:12px; background:var(--yta2); color:var(--text); }
 .cu-tabpanel { display:none; } .cu-tabpanel.på { display:flex; flex-direction:column; gap:14px; }
 .cu-phone-lbl { margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
 .cu-phone-bezel { border-radius:28px; padding:10px; background:var(--yta2); border:1px solid var(--kant); box-shadow:var(--skugga); }
-.cu-prev-aura { --gap:8px; --r:18px; border-radius:22px; overflow:hidden; position:relative; min-height:420px; }
-.cu-prev-scroll { position:relative; z-index:1; padding:8px 8px 62px; min-height:400px; }
+.cu-prev-aura { --gap:8px; --r:18px; border-radius:22px; overflow:hidden; position:relative; isolation:isolate; min-height:420px; }
+.cu-prev-aura > .bg { position:absolute; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
+.cu-prev-aura > :not(.bg) { position:relative; z-index:1; }
+.cu-prev-scroll { padding:8px 8px 62px; min-height:400px; }
 .cu-prev-aura .kort { padding:12px; border-radius:var(--r); }
 .cu-prev-aura .hero { min-height:108px !important; margin-bottom:8px; padding:0; color:#fff; border:0; overflow:hidden; }
 .cu-prev-aura .hero.hero-kompakt { min-height:72px !important; }
@@ -618,8 +635,14 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-prev-aura .enh-bar { position:absolute; left:10px; right:10px; bottom:8px; height:4px; border-radius:2px; background:var(--yta3); }
 .cu-prev-aura .enh-bar i { display:block; height:100%; width:var(--fyll,0%); background:var(--acc); border-radius:2px; }
 .cu-prev-aura .vxl { width:32px; height:18px; } .cu-prev-aura .vxl::after { width:14px; height:14px; } .cu-prev-aura .vxl.pa::after { transform:translateX(14px); }
-.cu-prev-aura .kl-graf { width:100%; height:48px; display:block; margin-top:6px; }
-.cu-prev-aura .matare { margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cu-prev-aura .kl-graf { width:100%; height:78px; display:block; margin-top:8px; }
+.cu-prev-aura .matare { margin-top:10px; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+.cu-prev-aura .cu-gauge-box { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.cu-prev-aura .cu-gauge-svg { display:block; }
+.cu-prev-aura .cu-gauge-ticks { display:flex; justify-content:space-between; width:72px; font-size:8px; font-weight:800; color:var(--dim); letter-spacing:-.02em; }
+.cu-prev-aura .cu-gauge-stapel { gap:8px; }
+.cu-prev-aura .cu-gauge-stapel .kl-gauge-bar { width:100%; min-width:120px; height:8px; border-radius:4px; background:var(--yta3); position:relative; display:block; }
+.cu-prev-aura .cu-gauge-stapel .kl-gauge-bar > i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
 .cu-prev-aura .vp-rad { display:flex; align-items:center; gap:8px; font-weight:800; }
 .cu-prev-aura .vp-sp { flex:1; height:5px; border-radius:999px; background:linear-gradient(90deg, #5BA8F0, var(--acc), #E8694A); max-width:120px; }
 .cu-prev-aura .nav.cu-prev-nav { position:absolute; left:6px; right:6px; bottom:6px; height:52px; flex-direction:row; justify-content:space-around; padding:0 4px; border-radius:20px;
@@ -630,8 +653,10 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-prev-aura[data-ui-nav="etiketter"] .navk span { display:inline !important; }
 .cu-prev-aura[data-ui-nav="kompakt"] .navk { width:32px; height:36px; }
 .cu-prev-aura .nik { width:18px; height:18px; }
-.cu-prev-aura .hero-utan { position:absolute; inset:0; background:radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--acc) 70%, #2A2621), #1B1815 75%); }
-.cu-prev-aura .hero-in { position:absolute; inset:0; z-index:1; padding:12px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; }
+.cu-prev-aura .hero-utan { position:absolute; inset:0; z-index:0; background:radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--acc) 70%, #2A2621), #1B1815 75%); }
+.cu-prev-aura .hero-wm { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:56px; height:56px; opacity:.08; pointer-events:none; z-index:0; display:grid; place-items:center; color:#fff; }
+.cu-prev-aura .hero-wm ha-icon { --mdc-icon-size:56px !important; width:56px !important; height:56px !important; }
+.cu-prev-aura .hero-in { position:absolute; inset:0; z-index:2; padding:12px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; }
 .cu-prev-aura .hero-chips { display:flex; flex-wrap:wrap; gap:6px; }
 .cu-prev-aura .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.55)); pointer-events:none; }
 .kort { position:relative; background:var(--yta); border-radius:var(--r); padding:16px; box-shadow:var(--skugga); border:1px solid var(--kant); }
@@ -734,7 +759,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       .map((id) => {
         const namn = { belysning: 'Belysning', klimat: 'Klimat', media: 'Media', energi: 'Energi', vader: 'Väder', rutiner: 'Rutiner' }[id];
         const on = !AC.cfg.hiddenTabs.includes(id);
-        return `<label class="cu-vxl">${esc(namn)}<input type="checkbox" data-a="toggleTab" data-v="${id}" ${on ? 'checked' : ''}></label>`;
+        return `<div class="cu-vxl">${esc(namn)}<button type="button" class="vxl cu-flik-vxl ${on ? 'pa' : ''}" data-a="toggleTab" data-v="${id}" aria-label="${esc(namn)}"></button></div>`;
       })
       .join('');
     return `<section class="kort cu-kort">${kh('mdi:tab', 'Synliga flikar')}
@@ -994,6 +1019,15 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
         AC.cfg[k] = k === 'mobileCols' ? +v : v;
         AC.persist();
       }
+      return;
+    }
+    if (a === 'toggleTab') {
+      const id = t.dataset.v;
+      const set = new Set(AC.cfg.hiddenTabs || []);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      AC.cfg.hiddenTabs = [...set];
+      AC.persist();
       return;
     }
     if (a === 'accent') { AC.cfg.accent = t.dataset.v || null; AC.persist(); return; }
