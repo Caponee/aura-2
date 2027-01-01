@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.28.3";
+const VER = "3.28.4";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -3675,7 +3675,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       ${d.basta ? `<div class="elm-fot">Billigast ${esc(d.basta.txt)} · ${kr(d.basta.p)} kr</div>` : ''}</div>`;
   };
 
-  // Senast körning för scen/script (inte samma som "aktiv" – bara för ärliga undertexter)
+  // Senast körning för scen/script (används av smarta förslag, inte scen-knappens undertext)
   A.scenSenastMs = (id) => {
     const s = S(id);
     if (!s) return 0;
@@ -3700,15 +3700,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     }
     return true;
   };
-  A.scenSub = (id) => {
-    if (A.scenFeedbackAktiv(id)) return 'Aktiverad';
-    const ms = A.scenSenastMs(id);
-    if (ms) {
-      const d = new Date(ms);
-      if (d.toDateString() === new Date().toDateString()) return `Senast ${hm(d)}`;
-    }
-    return 'Tryck för att aktivera';
-  };
+  A.scenSub = (id) => (A.scenFeedbackAktiv(id) ? 'Aktiverad' : 'Tryck för att aktivera');
   A.scenTryck = (id) => {
     A.scenFeedback = { e: id, until: Date.now() + 2800 };
     clearTimeout(A._scenFeedbackT);
