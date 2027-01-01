@@ -1,4 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
+   AURA 2 · Anpassa (Customize Studio) v3
+   Mount: custom:button-card → window.AuraCustomize.render(el, hass, vars)
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════════════
    AURA 2 · Anpassa (Customize Studio) v2
    Mount: custom:button-card → window.AuraCustomize.render(el, hass, vars)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -111,17 +115,18 @@ const ACNorm = {
   },
 };
 
-const VER = '2.0.1';
+/* Anpassa Studio v3 — Aura 2 design system (shadow DOM) */
+const VER = '3.0.0';
 const SHARED_THEME_KEY = 'aura_shared_theme_v1';
 const CU_TAB_KEY = 'cu_studio_tab_v1';
 const CU_PREV_KEY = 'cu_preview_open_v1';
-const MOTOR_THEMES = [
-  ['ljus', 'Ljus'],
-  ['mork', 'Mörk'],
-  ['noir', 'Noir'],
-  ['glas', 'Glas'],
-  ['linne', 'Linne'],
-  ['aurora', 'Aurora'],
+const THEME_CARDS = [
+  ['ljus', 'Ljus', 'Kräm & brons', '#F2EDE5', '#B07D3A'],
+  ['mork', 'Mörk', 'Marin & indigo', '#151933', '#7568FF'],
+  ['noir', 'Noir', 'Svart & champagne', '#16130F', '#D4AF7A'],
+  ['glas', 'Glas', 'Foto & frostat glas', '#3A3029', '#F3D7A4'],
+  ['linne', 'Linne', 'Ljust & salvia', '#F1F3EC', '#6F8F6A'],
+  ['aurora', 'Aurora', 'Norrsken & glas', '#1A2448', '#8FE3CF'],
 ];
 const SWATCHES = [
   ['', 'Temats standard'],
@@ -134,6 +139,27 @@ const SWATCHES = [
   ['#C9A66B', 'Champagne'],
   ['#8A5A82', 'Plommon'],
 ];
+const UI_TAB_MAP = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
+const NAV_ROWS = [
+  ['hem', 'Hem'],
+  ['ljus', 'Ljus', 'belysning'],
+  ['varme', 'Värme', 'klimat'],
+  ['media', 'Media', 'media'],
+  ['energi', 'Energi', 'energi'],
+  ['vader', 'Väder', 'vader'],
+  ['hushall', 'Hushåll', 'rutiner'],
+  ['system', 'System'],
+];
+const NAVIK = {
+  hem: { f: 'M4.5 10.6 12 4.5l7.5 6.1V19a1.6 1.6 0 0 1-1.6 1.6H14.6v-5.2H9.4v5.2H6.1A1.6 1.6 0 0 1 4.5 19z', l: 'M3.2 11.6 12 4.4l8.8 7.2M4.5 10.6V19a1.6 1.6 0 0 0 1.6 1.6h3.3v-5.2h5.2v5.2h3.3a1.6 1.6 0 0 0 1.6-1.6v-8.4' },
+  ljus: { f: 'M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.6.5 1 1.2 1 2v.3h5.4v-.3c0-.8.4-1.5 1-2A6.2 6.2 0 0 0 12 3.2z', l: 'M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.6.5 1 1.2 1 2v.3h5.4v-.3c0-.8.4-1.5 1-2A6.2 6.2 0 0 0 12 3.2zM9.6 19.5h4.8M10.6 22h2.8' },
+  varme: { f: 'M10 14.6V5.4a2 2 0 1 1 4 0v9.2a4.1 4.1 0 1 1-4 0z', l: 'M10 14.6V5.4a2 2 0 1 1 4 0v9.2a4.1 4.1 0 1 1-4 0zM12 10.2v7.6M16.8 6.5h2M16.8 9.5h1.6' },
+  media: { f: 'M7 16a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 7 16zM17 14a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z', l: 'M9.6 18.6V6.3l10-2.2v12.5M9.6 9.6l10-2.2M7 16a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 7 16zM17 14a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z' },
+  energi: { f: 'M13.2 2.8 5 13.6h6.2l-1.4 7.6 8.2-10.8h-6.2z', l: 'M13.2 2.8 5 13.6h6.2l-1.4 7.6 8.2-10.8h-6.2z' },
+  vader: { f: 'M7.4 19.6h9.8a3.9 3.9 0 0 0 .5-7.8 5 5 0 0 0-9.7 1.1 3.4 3.4 0 0 0-.6 6.7z', l: 'M7.4 19.6h9.8a3.9 3.9 0 0 0 .5-7.8 5 5 0 0 0-9.7 1.1 3.4 3.4 0 0 0-.6 6.7zM8.6 3.4v1.2M3.9 5.4l.9.9M2.6 9.8h1.2M5.9 10.4A3.3 3.3 0 0 1 11 6.6' },
+  hushall: { f: 'M5 9.4h11v4.8a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z', l: 'M5 9.4h11v4.8a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11.2h1.4a2.5 2.5 0 0 1 0 5H15.3M8.2 3.4c0 1.1.9 1.1.9 2.1s-.9 1.1-.9 2.1M12 3.4c0 1.1.9 1.1.9 2.1s-.9 1.1-.9 2.1M4 21.4h13' },
+  system: { f: 'M15 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM9 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z', l: 'M3.8 7h8.8M17.4 7h2.8M3.8 17h2.8M11.4 17h8.8M15 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM9 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z' },
+};
 
 if (!document.getElementById('cu-font')) {
   const l = document.createElement('link');
@@ -153,12 +179,22 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     cfg: ACNorm.read(),
     tab: 'utseende',
     previewOpen: true,
+    prev: { lights: [true, false], bri: [78, 0] },
   });
 
   const esc = (t) =>
     String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ik = (i, px = 20) =>
     `<ha-icon icon="${esc(i)}" style="--mdc-icon-size:${px}px;width:${px}px;height:${px}px;display:inline-flex;flex:none"></ha-icon>`;
+  const kh = (ikon, titel, hoger = '') =>
+    `<div class="kh"><div class="kh-t"><span class="kh-ik">${ik(ikon, 17)}</span>${esc(titel)}</div>${hoger}</div>`;
+  const nik = (id) => {
+    const x = NAVIK[id];
+    if (!x) return '';
+    return `<svg class="nik" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="nik-f" d="${x.f}" stroke="none" fill="currentColor"/><path d="${x.l}"/></svg>`;
+  };
+
+  AC.temaKlass = (t) => (t === 'noir' ? 'mork noir' : t === 'glas' ? 'mork noir glas' : t === 'aurora' ? 'mork noir glas aurora' : t === 'linne' ? 'ljus linne' : t);
 
   AC.sharedThemeRead = () => {
     try {
@@ -179,16 +215,8 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     const v = String((AC.vars && AC.vars._tema) || '').toLowerCase();
     if (!v) return null;
     const pairs = [
-      ['aurora', 'aurora'],
-      ['linne', 'linne'],
-      ['glas', 'glas'],
-      ['glass', 'glas'],
-      ['noir', 'noir'],
-      ['mörk', 'mork'],
-      ['mork', 'mork'],
-      ['dark', 'mork'],
-      ['ljus', 'ljus'],
-      ['light', 'ljus'],
+      ['aurora', 'aurora'], ['linne', 'linne'], ['glas', 'glas'], ['glass', 'glas'], ['noir', 'noir'],
+      ['mörk', 'mork'], ['mork', 'mork'], ['dark', 'mork'], ['ljus', 'ljus'], ['light', 'ljus'],
     ];
     for (const [needle, id] of pairs) if (v.includes(needle)) return id;
     return null;
@@ -197,12 +225,12 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
   AC.storedMotorMode = () => {
     const sh = AC.sharedThemeRead();
     const m = sh && sh.mode ? String(sh.mode) : '';
-    return MOTOR_THEMES.some((t) => t[0] === m) ? m : '';
+    return THEME_CARDS.some((t) => t[0] === m) ? m : '';
   };
 
   AC.themePillActive = () => AC.storedMotorMode() || AC.motorModeFromVars() || '';
 
-  AC.effectiveMotorMode = () => AC.themePillActive() || 'ljus';
+  AC.effectiveMotorMode = () => AC.themePillActive() || AC.motorModeFromVars() || 'ljus';
 
   AC.hexInk = (hex) => {
     const h = String(hex).replace('#', '');
@@ -222,16 +250,11 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       acc = c.accent;
       acc2 = c.accent;
     } else {
-      const th = AC.effectiveMotorMode();
       const map = {
-        ljus: ['#B07D3A', '#D9B072'],
-        mork: ['#7568FF', '#A69EFF'],
-        noir: ['#D4AF7A', '#F0D9AE'],
-        glas: ['#F3D7A4', '#FFF1D6'],
-        linne: ['#6F8F6A', '#A9C49B'],
-        aurora: ['#8FE3CF', '#D3FFF3'],
+        ljus: ['#B07D3A', '#D9B072'], mork: ['#7568FF', '#A69EFF'], noir: ['#D4AF7A', '#F0D9AE'],
+        glas: ['#F3D7A4', '#FFF1D6'], linne: ['#6F8F6A', '#A9C49B'], aurora: ['#8FE3CF', '#D3FFF3'],
       };
-      const p = map[th] || map.ljus;
+      const p = map[AC.effectiveMotorMode()] || map.ljus;
       acc = p[0];
       acc2 = p[1];
     }
@@ -240,55 +263,87 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.gaugeBarBg = () => {
     const gc = AC.cfg.gaugeColor;
-    if (gc === 'status') return 'linear-gradient(90deg, #3EAF6A, #D9B25F, #E8694A)';
-    if (gc === 'neutral') return 'color-mix(in srgb, var(--cu-text) 35%, var(--kant))';
-    return 'linear-gradient(90deg, var(--pv-acc2), var(--pv-acc))';
+    if (gc === 'status') return 'linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--varn) 55%, var(--ok)), var(--fel))';
+    if (gc === 'neutral') return 'color-mix(in srgb, var(--dim) 42%, var(--yta3))';
+    return 'linear-gradient(90deg, var(--acc2), var(--acc))';
   };
 
-  AC.studioThemeClass = () => {
-    const m = AC.effectiveMotorMode();
-    return /mork|noir|glas|aurora/.test(m) ? 'mork' : '';
-  };
-
-  AC.applyStudioTheme = (app) => {
+  AC.applyAuraRoot = (app) => {
     if (!app) return;
-    const m = AC.effectiveMotorMode();
+    app.className = `cu-app aura ha-chrome-off ${AC.temaKlass(AC.effectiveMotorMode())}`;
+    const rad = { skarp: '10px', normal: '20px', mjuk: '26px', rund: '32px' }[AC.cfg.radius] || '20px';
+    app.style.setProperty('--r', rad);
     const pair = AC.accentPair();
-    const studioDark = AC.studioThemeClass() === 'mork';
-    app.classList.toggle('mork', studioDark);
-    app.classList.toggle('cu-t-ljus', m === 'ljus' || m === 'linne');
-    app.style.setProperty('--cu-acc', pair.acc);
-    app.style.setProperty('--cu-acc2', pair.acc2);
-    app.style.setProperty('--cu-text', studioDark ? '#F2F2F6' : '#1E1A15');
-    app.style.setProperty('--cu-dim', studioDark ? 'rgba(242,242,246,.58)' : 'rgba(30,26,21,.55)');
+    if (AC.cfg.accent && ACNorm.HEX.test(AC.cfg.accent)) {
+      app.style.setProperty('--acc', pair.acc);
+      app.style.setProperty('--acc2', pair.acc2);
+      app.style.setProperty('--acc-ink', pair.ink);
+    } else {
+      app.style.removeProperty('--acc');
+      app.style.removeProperty('--acc2');
+      app.style.removeProperty('--acc-ink');
+    }
+  };
+
+  AC.prevAttrs = () => {
+    const c = AC.cfg;
+    const d = ACNorm.defaults();
+    const attrs = [];
+    const add = (k, v, def) => { if (v != null && String(v) !== String(def)) attrs.push(`${k}="${esc(v)}"`); };
+    add('data-ui-card', c.cardStyle, d.cardStyle);
+    add('data-ui-border', c.border, d.border);
+    add('data-ui-density', c.density, d.density);
+    add('data-ui-hero', c.heroStyle, d.heroStyle);
+    add('data-ui-light', c.lightStyle, d.lightStyle);
+    add('data-ui-therm', c.thermostatStyle, d.thermostatStyle);
+    add('data-ui-switch', c.switchStyle, d.switchStyle);
+    add('data-ui-scene', c.sceneStyle, d.sceneStyle);
+    add('data-ui-energy', c.energyStyle, d.energyStyle);
+    add('data-ui-chart-curve', c.chartCurve, d.chartCurve);
+    add('data-ui-chart-stroke', c.chartStroke, d.chartStroke);
+    add('data-ui-chart-fill', c.chartFill, d.chartFill);
+    add('data-ui-chart-grid', c.chartGrid, d.chartGrid);
+    add('data-ui-chart-dots', c.chartDots, d.chartDots);
+    add('data-ui-gauge-style', c.gaugeStyle, d.gaugeStyle);
+    add('data-ui-gauge-color', c.gaugeColor, d.gaugeColor);
+    add('data-ui-gauge-scale', c.gaugeScale, d.gaugeScale);
+    add('data-ui-nav', c.navStyle, d.navStyle);
+    if (c.mobileCols === 1) attrs.push('data-ui-cols="1"');
+    return attrs.join(' ');
   };
 
   AC.syncControls = (el) => {
     const app = AC.rot(el);
     if (!app) return;
+    const mode = AC.themePillActive();
+    app.querySelectorAll('.tv[data-a="set"][data-k="motorMode"]').forEach((btn) => {
+      btn.classList.toggle('pa', btn.dataset.v === mode);
+    });
     app.querySelectorAll('[data-a="set"]').forEach((btn) => {
       const k = btn.dataset.k;
       const v = btn.dataset.v;
-      if (k === 'motorMode') btn.classList.toggle('på', String(v) === AC.themePillActive());
-      else if (k === 'mobileCols') btn.classList.toggle('på', +AC.cfg[k] === +v);
-      else if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) btn.classList.toggle('på', String(AC.cfg[k]) === String(v));
+      if (k === 'motorMode') return;
+      if (k === 'mobileCols') btn.classList.toggle('pa', +AC.cfg[k] === +v);
+      else if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) btn.classList.toggle('pa', String(AC.cfg[k]) === String(v));
     });
     app.querySelectorAll('[data-a="accent"]').forEach((btn) => {
       const hex = btn.dataset.v;
       const på = (!hex && !AC.cfg.accent) || (hex && AC.cfg.accent && hex.toLowerCase() === AC.cfg.accent.toLowerCase());
-      btn.classList.toggle('på', på);
+      btn.classList.toggle('pa', på);
     });
     const pick = app.querySelector('[data-a="accent-pick"]');
     if (pick) {
       const custom = AC.cfg.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(AC.cfg.accent).toLowerCase());
-      pick.classList.toggle('på', !!custom);
+      pick.classList.toggle('pa', !!custom);
       if (custom && ACNorm.HEX.test(AC.cfg.accent)) pick.style.background = AC.cfg.accent;
     }
     app.querySelectorAll('input[data-a="toggleTab"]').forEach((inp) => {
-      const id = inp.dataset.v;
-      inp.checked = !AC.cfg.hiddenTabs.includes(id);
+      inp.checked = !AC.cfg.hiddenTabs.includes(inp.dataset.v);
     });
-    AC.applyStudioTheme(app);
+    app.querySelectorAll('.cu-studio-tabs .flik').forEach((btn) => {
+      btn.classList.toggle('pa', btn.dataset.v === AC.tab);
+    });
+    AC.applyAuraRoot(app);
     AC.patchPreview(el);
   };
 
@@ -318,9 +373,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     [host, host && host.closest && host.closest('hui-root'), document.querySelector('home-assistant-main'), document.querySelector('home-assistant')]
       .filter(Boolean)
       .forEach((t) => {
-        try {
-          t.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
-        } catch (e) {}
+        try { t.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); } catch (e) {}
       });
   };
 
@@ -329,12 +382,10 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     try {
       history.pushState(null, '', url);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
-    } catch (e) {
-      location.href = url;
-    }
+    } catch (e) { location.href = url; }
   };
 
-  AC.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('.cu-app');
+  AC.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('#cu-app');
 
   AC.chartLineD = (pts, curve) => {
     if (!pts.length) return '';
@@ -355,285 +406,352 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     return d;
   };
 
-  AC.previewVars = () => {
+  AC.navPreviewItems = () => {
+    const hide = new Set(AC.cfg.hiddenTabs || []);
+    return NAV_ROWS.filter((row) => {
+      const key = row[2];
+      if (!key) return true;
+      return !hide.has(key);
+    });
+  };
+
+  AC.previewLightTiles = () => {
     const c = AC.cfg;
-    const rad = { skarp: 10, normal: 20, mjuk: 26, rund: 32 }[c.radius] || 20;
-    const { acc, acc2, ink } = AC.accentPair();
-    return `--pv-r:${rad}px;--pv-acc:${acc};--pv-acc2:${acc2};--pv-hero-ink:${ink};--pv-gauge-bar:${AC.gaugeBarBg()};`;
+    const rooms = ['Vardagsrum', 'Kök'];
+    const tiles = rooms.map((namn, i) => {
+      const on = AC.prev.lights[i];
+      const bri = on ? AC.prev.bri[i] : 0;
+      const pct = on && bri ? Math.round((bri / 255) * 100) : 0;
+      const sub = on ? (pct ? `Tänd · ${pct} %` : 'På') : 'Av';
+      const sw =
+        c.switchStyle === 'punkt'
+          ? `<span class="vxl ${on ? 'pa' : ''}" aria-label="${esc(namn)}"></span>`
+          : c.switchStyle === 'varde'
+            ? `<span class="vxl ${on ? 'pa' : ''}" aria-label="${on ? 'På' : 'Av'}"></span>`
+            : `<button type="button" class="vxl ${on ? 'pa' : ''}" data-a="prev-light" data-i="${i}" aria-label="Växla"></button>`;
+      const dim = on && c.lightStyle === 'slider';
+      return `<div class="enh ${on ? 'pa' : ''} ${dim ? 'dim' : ''}" data-a="prev-light" data-i="${i}" style="--c:255,190,110;--fyll:${pct}%">
+        <div class="enh-topp"><span class="enh-ik">${ik(on ? 'mdi:lightbulb-on-outline' : 'mdi:lightbulb-outline', 18)}</span>${sw}</div>
+        <div class="enh-txt"><span class="enh-namn">${esc(namn)}</span><span class="enh-sub">${esc(sub)}</span></div>
+        ${dim ? '<div class="enh-bar"><i></i></div>' : ''}
+      </div>`;
+    }).join('');
+    return tiles;
   };
 
   AC.previewHtml = () => {
     const c = AC.cfg;
-    const st = AC.previewVars();
-    const cardCls = `cu-prev-card ${c.cardStyle} border-${c.border} den-${c.density}`;
-    const pts = [
-      [6, 38],
-      [38, 24],
-      [70, 30],
-      [110, 14],
-    ];
-    const sw = { tunn: 1.5, normal: 2.5, tjock: 3.5 }[c.chartStroke] || 2.5;
+    const mode = AC.effectiveMotorMode();
+    const heroName = 'Mitt hem';
+    const onCount = AC.prev.lights.filter(Boolean).length;
+    const heroHidden = c.heroStyle === 'dold';
+    const heroCls = c.heroStyle === 'kompakt' ? ' hero-kompakt' : '';
+    const heroFixed = heroHidden
+      ? ''
+      : `<div class="kort hero${heroCls}">
+      <div class="hero-utan">${ik('mdi:home-variant', 120)}</div>
+      <div class="hero-in"><span class="hero-namn">${esc(heroName)}</span><span class="hero-chips">
+        <span class="hc">${ik('mdi:thermometer', 13)}21,4° inne</span>
+        <span class="hc">${ik('mdi:lightbulb-outline', 13)}${onCount} lampor tända</span>
+      </span></div></div>`;
+
+    const pts = [[4, 34], [28, 26], [52, 30], [88, 12]];
+    const sw = { tunn: 1.4, normal: 2.2, tjock: 3.2 }[c.chartStroke] || 2.2;
     const d = AC.chartLineD(pts, c.chartCurve);
+    const gid = 'cu-pg-' + Math.random().toString(36).slice(2, 8);
     const fill =
-      c.chartFill === 'av'
-        ? ''
-        : c.chartFill === 'platt'
-          ? `<path d="${d} L110 42 L6 42 Z" fill="var(--pv-acc)" opacity=".18"/>`
-          : `<defs><linearGradient id="cu-pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pv-acc)" stop-opacity=".45"/><stop offset="1" stop-color="var(--pv-acc)" stop-opacity="0"/></linearGradient></defs><path d="${d} L110 42 L6 42 Z" fill="url(#cu-pg)"/>`;
+      c.chartFill === 'av' ? ''
+        : c.chartFill === 'platt' ? `<path d="${d} L88 38 L4 38 Z" fill="var(--acc)" opacity=".2"/>`
+          : `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="${d} L88 38 L4 38 Z" fill="url(#${gid})"/>`;
     const grid =
-      c.chartGrid === 'av'
-        ? ''
-        : `<path d="M0 20H116M0 32H116" stroke="var(--dim)" stroke-opacity="${c.chartGrid === 'tydligt' ? '.35' : '.18'}" stroke-dasharray="2 3"/>`;
-    const vals = [24, 30, 28, 14];
+      c.chartGrid === 'av' ? ''
+        : `<path class="kl-band" d="M0 18H92M0 28H92" stroke="var(--dim)" stroke-opacity="${c.chartGrid === 'tydligt' ? '.4' : '.2'}" stroke-dasharray="2 3"/>`;
+    const vals = [34, 26, 30, 12];
     const imin = vals.indexOf(Math.min(...vals));
     const imax = vals.indexOf(Math.max(...vals));
     let dots = '';
-    if (c.chartDots === 'alla') dots = pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="var(--pv-acc)"/>`).join('');
-    else if (c.chartDots === 'toppar') {
-      dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="2.5" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="2.5" fill="#E8694A"/>`;
-    }
-    const gaugeStroke =
-      c.gaugeColor === 'status' ? '#3EAF6A' : c.gaugeColor === 'neutral' ? 'color-mix(in srgb, var(--cu-text) 45%, var(--kant))' : 'var(--pv-acc)';
-    const gaugeArc =
+    if (c.chartDots === 'alla') dots = pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="var(--acc)"/>`).join('');
+    else if (c.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="2.2" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="2.2" fill="#E8694A"/>`;
+
+    const gStroke = c.gaugeColor === 'status' ? 'var(--ok)' : c.gaugeColor === 'neutral' ? 'color-mix(in srgb, var(--dim) 70%, transparent)' : 'var(--acc)';
+    const gauge =
       c.gaugeStyle === 'stapel'
-        ? `<div class="cu-prev-bar-g gauge-main"><i style="--w:62%"></i><span class="cu-gauge-lbl">62 %</span></div>`
+        ? `<span class="kl-gauge-stapel"><span class="kl-gauge-bar" style="width:52px"><i style="width:62%"></i></span><b>62 %</b></span>`
         : c.gaugeStyle === 'ring'
-          ? `<svg class="cu-prev-gauge ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--kant)" stroke-width="4"/><circle cx="20" cy="20" r="14" fill="none" stroke="${gaugeStroke}" stroke-width="4" stroke-dasharray="56 88" transform="rotate(-90 20 20)"/></svg>`
-          : `<svg class="cu-prev-gauge arc" viewBox="0 0 48 28"><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--kant)" stroke-width="5" stroke-linecap="round"/><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="${gaugeStroke}" stroke-width="5" stroke-dasharray="28 56" stroke-linecap="round"/>${c.gaugeScale === 'pa' ? '<text x="24" y="22" text-anchor="middle" font-size="7" fill="var(--cu-text)" font-weight="800">0·50·100</text>' : ''}</svg>`;
-    const switchHtml =
-      c.switchStyle === 'punkt'
-        ? `<span class="cu-prev-sw punkt"><i class="pa"></i> Sensor</span>`
-        : c.switchStyle === 'varde'
-          ? `<span class="cu-prev-sw varde">Port <b>På</b></span>`
-          : `<span class="cu-prev-sw vipp"><i class="pa"></i></span>`;
-    const scenes =
-      c.sceneStyle === 'chips'
-        ? `<div class="cu-prev-scen chips"><i>Mys</i><i class="pa">Hemma</i><i>Sov</i></div>`
-        : c.sceneStyle === 'rader'
-          ? `<div class="cu-prev-scen rader"><span>Hemma</span><span>Mys</span></div>`
-          : `<div class="cu-prev-scen brickor"><i class="pa">Hemma</i><i>Mys</i></div>`;
-    const heroHidden = c.heroStyle === 'dold';
-    const lights =
-      c.lightStyle === 'slider'
-        ? `<div class="cu-prev-lt slide on">${ik('mdi:lightbulb-on-outline', 14)}<span>Lampa</span><em style="--w:70%"></em></div>`
-        : c.lightStyle === 'rader'
-          ? `<div class="cu-prev-lt row"><span>${ik('mdi:lightbulb-on-outline', 14)} Lampa 1</span><b>78 %</b></div><div class="cu-prev-lt row"><span>${ik('mdi:lightbulb-outline', 14)} Lampa 2</span><b>Av</b></div>`
-          : c.lightStyle === 'runda'
-            ? `<div class="cu-prev-lt runda"><i class="pa">${ik('mdi:lightbulb-on-outline', 16)}</i><i>${ik('mdi:lightbulb-outline', 16)}</i></div>`
-            : `<div class="cu-prev-grid cols-${c.mobileCols}"><div class="cu-prev-tile on">${ik('mdi:lightbulb-on-outline', 16)}<span>Lampa</span></div><div class="cu-prev-tile">${ik('mdi:lightbulb-outline', 16)}<span>Lampa</span></div></div>`;
-    const therm = `<div class="cu-prev-term ${c.thermostatStyle}">${ik('mdi:thermostat', 14)}<span>21,5°</span>${c.thermostatStyle === 'linjar' ? '<em class="lin"></em>' : '<em>− +</em>'}</div>`;
-    return `<div class="cu-prev" style="${st}">
-      ${heroHidden ? '' : `<div class="cu-prev-hero ${c.heroStyle}" style="color:var(--pv-hero-ink)"><b>Hemma</b><small>21,0° · 2 lampor</small></div>`}
-      <div class="${cardCls}">
-        ${lights}
-        ${therm}
-        ${switchHtml}
-        ${scenes.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>')}
-        <div class="cu-prev-chart-wrap"><svg class="cu-prev-chart" viewBox="0 0 116 42">${fill}${grid}<path d="${d}" fill="none" stroke="var(--pv-acc)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg></div>
-        <div class="cu-prev-meters">${gaugeArc}<div class="cu-prev-bar-g thin"><i style="--w:45%"></i></div></div>
-        <div class="cu-prev-nav ${c.navStyle}"><i></i><i></i><i class="pa"></i><i></i></div>
+          ? `<svg class="kl-ring full" viewBox="0 0 40 40" width="44" height="44"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--yta3)" stroke-width="4"/><circle class="kl-ring-v" cx="20" cy="20" r="14" fill="none" stroke="${gStroke}" stroke-width="4" stroke-dasharray="44 88" transform="rotate(-90 20 20)"/></svg>`
+          : `<svg viewBox="0 0 48 28" width="72" height="42"><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--yta3)" stroke-width="4" stroke-linecap="round"/><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="${gStroke}" stroke-width="4" stroke-dasharray="28 56" stroke-linecap="round"/>${c.gaugeScale === 'pa' ? '<text x="24" y="22" text-anchor="middle" font-size="6.5" fill="var(--text)" font-weight="800">0·50·100</text>' : ''}</svg>`;
+
+    const navItems = AC.navPreviewItems();
+    const nav = `<nav class="nav cu-prev-nav">${navItems
+      .map((row, idx) => {
+        const id = row[0];
+        const lbl = row[1];
+        const pa = id === 'hem' ? ' pa' : '';
+        return `<button type="button" class="navk${pa}" aria-hidden="true">${nik(id)}<span>${esc(lbl)}</span></button>`;
+      })
+      .join('')}</nav>`;
+
+    const enheter = AC.previewLightTiles();
+    const gridCols = c.mobileCols === 1 ? ' style="grid-template-columns:1fr"' : '';
+
+    return `<div class="cu-phone-frame">
+      <p class="cu-phone-lbl">FÖRHANDSVISNING · LIVE</p>
+      <div class="cu-phone-bezel">
+        <div class="aura cu-prev-aura ${AC.temaKlass(mode)}" ${AC.prevAttrs()}>
+          <div class="bg"></div>
+          <div class="cu-prev-scroll">
+            ${heroFixed}
+            <div class="kort">
+              ${kh('mdi:lightbulb-group-outline', 'Belysning')}
+              <div class="enheter"${gridCols}>${enheter}</div>
+            </div>
+            <div class="kort klimat">
+              ${kh('mdi:thermostat', 'Klimat', '<span class="pill acc">21,5°</span>')}
+              <div class="vmkort rm-term">
+                <div class="vp-rad"><b class="vp-tal">21,5°</b><span class="vp-sp"></span><span class="vp-steg">− / +</span></div>
+              </div>
+              <svg class="kl-graf ui-chart-svg" viewBox="0 0 92 38">${fill}${grid}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${sw}" stroke-linecap="round"/>${dots}</svg>
+              <div class="matare kl-mm">${gauge}${c.gaugeStyle !== 'stapel' ? `<span class="kl-gauge-stapel"><span class="kl-gauge-bar"><i style="width:45%;background:${AC.gaugeBarBg()}"></i></span></span>` : ''}</div>
+            </div>
+            ${nav}
+          </div>
+        </div>
       </div>
     </div>`;
   };
 
   AC.css = () => `
-:host, .cu-app { --bg:#F4F1EC; --card:#FFFDF9; --tx:#1E1A15; --cu-text:#1E1A15; --cu-dim:rgba(30,26,21,.55); --cu-acc:#B07D3A; --cu-acc2:#D9B072; --dim:var(--cu-dim); --acc:var(--cu-acc); --kant:rgba(30,26,21,.08);
-  font-family:Manrope,system-ui,sans-serif; color:var(--cu-text); }
-.cu-app.mork { --bg:#12141A; --card:#1C1F28; --tx:#F2F2F6; --cu-text:#F2F2F6; --cu-dim:rgba(242,242,246,.58); --kant:rgba(255,255,255,.08); }
-* { box-sizing:border-box; }
-.cu-app { min-height:100dvh; background:var(--bg); }
-.cu-app.ha-chrome-off .cu-main { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
-.cu-hdr { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; padding:10px 14px 8px; padding-top:calc(10px + env(safe-area-inset-top, 0px)); border-bottom:1px solid var(--kant);
-  position:sticky; top:0; z-index:30; background:color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter:blur(12px); }
-.cu-meny, .cu-btn { border:1px solid var(--kant); background:var(--card); color:inherit; border-radius:14px; font:inherit; font-weight:700; cursor:pointer; min-height:42px; padding:0 14px; flex:none; }
-.cu-meny { width:44px; padding:0; font-size:22px; }
-.cu-tit { flex:1; font-size:17px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.cu-tabs { display:flex; gap:4px; padding:8px 12px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--kant); background:var(--bg); position:static; z-index:20; }
-@media (min-width:960px) { .cu-tabs { position:sticky; top:calc(env(safe-area-inset-top, 0px) + 54px); } }
-.cu-tabs::-webkit-scrollbar { display:none; }
-.cu-tabs button { flex:none; border:0; background:transparent; padding:8px 12px; border-radius:999px; font:inherit; font-size:12px; font-weight:800; color:var(--cu-dim); cursor:pointer; }
-.cu-tabs button.på { background:var(--card); color:var(--cu-text); box-shadow:0 1px 6px rgba(0,0,0,.06); }
-.cu-layout { display:flex; flex-direction:column; gap:12px; width:100%; max-width:1160px; margin:0 auto; padding:12px 14px calc(24px + env(safe-area-inset-bottom)); }
-.cu-col-settings { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
+:host { display:block; }
+.cu-app.aura { --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --gap:14px; --inset:var(--yta2);
+  font-family:Manrope,system-ui,sans-serif; color:var(--text); min-height:100dvh; position:relative; letter-spacing:-.01em; }
+.cu-app.aura { --pill-act-bg:linear-gradient(135deg, var(--acc2), var(--acc) 62%); --pill-act-fg:var(--acc-ink); }
+.cu-app.aura.ljus { --bg:#ECE6DD; --yta:#FBF9F5; --yta2:#F2EDE5; --yta3:#E7E0D5; --text:#1E1A15; --dim:rgba(30,26,21,.56); --svag:rgba(30,26,21,.34);
+  --kant:rgba(60,45,25,.07); --acc:#B07D3A; --acc2:#D9B072; --acc-ink:#fff; --tog:#DDD5C9; --ok:#3E9A62; --varn:#C68A1A; --fel:#D0503F; --info:#3B7DD8;
+  --skugga:0 1px 2px rgba(60,40,10,.05), 0 20px 44px -26px rgba(80,55,20,.35); }
+.cu-app.aura.mork { --bg:#080A15; --yta:#111427; --yta2:#181C34; --yta3:#222744; --text:#EEF0FF; --dim:rgba(238,240,255,.58); --svag:rgba(238,240,255,.34);
+  --kant:rgba(255,255,255,.06); --acc:#7568FF; --acc2:#A69EFF; --acc-ink:#fff; --tog:rgba(255,255,255,.14); --ok:#4ADE80; --varn:#FBBF24; --fel:#FB7185; --info:#60A5FA;
+  --skugga:inset 0 1px 0 rgba(255,255,255,.04), 0 24px 50px -28px rgba(0,0,0,.9); }
+.cu-app.aura.noir { --bg:#0D0B09; --yta:#1B1815; --yta2:#25211D; --yta3:#332E28; --text:#F7F1E8; --dim:rgba(247,241,232,.68); --svag:rgba(247,241,232,.46);
+  --kant:rgba(255,236,210,.12); --acc:#D4AF7A; --acc2:#F0D9AE; --acc-ink:#1B150D; --tog:rgba(255,236,210,.14); --ok:#7CC9A0; --varn:#E8B85C; --fel:#E3806F; }
+.cu-app.aura.glas { --bg:#07080A; --yta:rgba(255,255,255,.075); --yta2:rgba(255,255,255,.09); --yta3:rgba(255,255,255,.14); --text:#FFFFFF; --dim:rgba(255,255,255,.7);
+  --kant:rgba(255,255,255,.14); --acc:#F3D7A4; --acc2:#FFF1D6; --acc-ink:#1D150A; --tog:rgba(255,255,255,.2); }
+.cu-app.aura.linne { --bg:#E9ECE4; --yta:#FBFCF8; --yta2:#F0F3EB; --yta3:#E2E7DA; --text:#1B211C; --dim:rgba(27,33,28,.58);
+  --kant:rgba(40,62,40,.08); --acc:#6F8F6A; --acc2:#A9C49B; --acc-ink:#fff; --tog:#D5DCCD; }
+.cu-app.aura.aurora { --acc:#8FE3CF; --acc2:#D3FFF3; --acc-ink:#062B24; --kant:rgba(200,255,240,.14); }
+.cu-app .bg { position:fixed; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
+.cu-app.mork .bg::before { content:''; position:absolute; width:70vmax; height:70vmax; left:-20vmax; top:-30vmax; border-radius:50%; filter:blur(90px);
+  background:radial-gradient(circle, color-mix(in srgb, var(--acc) 45%, transparent), transparent 60%); opacity:.45; }
+.cu-app.ljus .bg::before { content:''; position:absolute; inset:-20%; background:radial-gradient(60% 50% at 15% 0%, #F7F2EA, transparent 60%), radial-gradient(50% 50% at 100% 100%, #E2D6C4, transparent 60%); }
+.cu-app.glas .bg::before { content:''; position:absolute; inset:-40px; background:radial-gradient(70% 60% at 30% 20%, #5A4632, #14100C 70%); filter:blur(50px) brightness(.4); }
+.cu-app.aurora .bg::before { content:''; position:absolute; inset:-20%; background:radial-gradient(38% 42% at 22% 28%, #18A88E, transparent 62%), radial-gradient(42% 48% at 78% 22%, #6A47D6, transparent 62%), #04060D; filter:blur(40px); opacity:.85; }
+.cu-studio { position:relative; z-index:1; }
+.cu-app.ha-chrome-off .cu-studio { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
+.cu-hdr { display:flex; flex-wrap:nowrap; align-items:center; gap:10px; padding:10px 14px 10px; border-bottom:1px solid var(--kant);
+  background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(14px); }
+.chip { display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--kant); background:var(--yta); box-shadow:var(--skugga); font:inherit; }
+.chip.ha-meny { width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; font-size:20px; font-weight:800; flex:none; }
+.cu-hdr-tit { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.cu-ey { font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
+.cu-hdr-tit b { font-size:20px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; }
+.cu-hem { flex:none; height:40px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:800; background:var(--yta); box-shadow:var(--skugga); border:1px solid var(--kant); }
+.cu-studio-tabs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; padding:4px; margin:12px 14px 0; border-radius:999px; background:var(--yta); box-shadow:var(--skugga); border:1px solid var(--kant); }
+.cu-studio-tabs .flik { padding:9px 2px; border-radius:999px; font-size:11px; font-weight:800; color:var(--dim); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.cu-studio-tabs .flik.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 20px -8px color-mix(in srgb, var(--acc) 80%, transparent); }
+.cu-layout { display:flex; flex-direction:column; gap:14px; width:100%; max-width:1180px; margin:0 auto; padding:14px 14px calc(22px + env(safe-area-inset-bottom)); }
+.cu-col-settings { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
 .cu-col-preview { width:100%; }
-.cu-prev-toggle { display:none; width:100%; border:1px solid var(--kant); background:var(--card); color:var(--cu-text); border-radius:16px; padding:12px 14px; font:inherit; font-weight:800; cursor:pointer; text-align:left; }
+.cu-prev-toggle { border:0; background:transparent; color:var(--text); font:inherit; font-weight:800; font-size:14px; padding:6px 2px 10px; cursor:pointer; width:100%; text-align:left; }
 .cu-prev-panel { display:block; }
 .cu-prev-panel.stangd { display:none; }
-@media (max-width:959px) {
-  .cu-prev-toggle { display:block; }
-  .cu-col-preview .cu-prev-panel.stangd + .cu-prev-placeholder { display:none; }
-}
+@media (max-width:959px) { .cu-prev-toggle { display:block; } }
 @media (min-width:960px) {
   .cu-layout { flex-direction:row; align-items:flex-start; }
-  .cu-col-settings { order:1; flex:1; }
-  .cu-col-preview { order:2; width:360px; flex:none; position:sticky; top:calc(env(safe-area-inset-top, 0px) + 98px); max-height:calc(100dvh - 110px); overflow:auto; }
+  .cu-col-settings { order:1; }
+  .cu-col-preview { order:2; width:380px; flex:none; position:sticky; top:calc(env(safe-area-inset-top, 0px) + 108px); max-height:calc(100dvh - 120px); overflow:auto; }
   .cu-prev-toggle { display:none !important; }
   .cu-prev-panel.stangd { display:block !important; }
 }
-.cu-sek { background:var(--card); border-radius:20px; padding:14px; border:1px solid var(--kant); box-shadow:0 2px 14px rgba(0,0,0,.05); }
-.cu-sek h2 { margin:0 0 10px; font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
-.cu-sek h3 { margin:12px 0 6px; font-size:12px; font-weight:800; color:var(--dim); }
-.cu-pills { display:flex; flex-wrap:wrap; gap:6px; }
-.cu-pills button { border:1px solid var(--kant); background:var(--bg); border-radius:999px; padding:8px 12px; font-size:12px; font-weight:800; color:var(--dim); cursor:pointer; font-family:inherit; }
-.cu-pills button.på { background:color-mix(in srgb, var(--cu-acc) 18%, var(--card)); color:var(--cu-acc); border-color:color-mix(in srgb, var(--cu-acc) 35%, transparent); }
-.cu-farg { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.cu-swatch { width:36px; height:36px; border-radius:50%; border:2px solid var(--kant); cursor:pointer; position:relative; padding:0; }
-.cu-swatch.på { outline:2px solid var(--cu-acc); outline-offset:2px; }
-.cu-swatch.std { background:linear-gradient(135deg, #ddd, #bbb); }
-.cu-swatch.pick { background:conic-gradient(from 120deg, #f66, #fd6, #6f6, #6ff, #66f, #f6f, #f66); box-shadow:inset 0 0 0 2px var(--card); }
-.cu-swatch.pick::after { content:'+'; position:absolute; inset:0; display:grid; place-items:center; font-weight:900; font-size:16px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+.cu-kort { margin:0; }
+.cu-seg { display:flex; gap:3px; padding:3px; border-radius:999px; background:var(--inset); margin-top:8px; }
+.cu-seg button { flex:1; min-width:0; border:0; border-radius:999px; padding:8px 6px; font:inherit; font-size:11.5px; font-weight:800; color:var(--dim); background:transparent; cursor:pointer; }
+.cu-seg button.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 6px 14px -8px color-mix(in srgb, var(--acc) 75%, transparent); }
+.cu-sub { margin:14px 0 0; font-size:12px; font-weight:800; color:var(--dim); }
+.temaval { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px; }
+.tv { padding:8px 6px; border-radius:16px; background:var(--yta2); text-align:center; box-shadow:inset 0 0 0 1.5px transparent; min-width:0; cursor:pointer; font:inherit; color:inherit; }
+.tv.pa { box-shadow:inset 0 0 0 1.5px var(--acc); }
+.tv-p { display:block; height:30px; border-radius:10px; margin-bottom:6px; background:linear-gradient(135deg, var(--a) 56%, var(--b) 56%); box-shadow:inset 0 0 0 1px rgba(128,128,128,.25); }
+.tv b { display:block; font-size:12.5px; font-weight:800; } .tv small { display:block; font-size:10.5px; color:var(--dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cu-farg { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.cu-swatch { width:36px; height:36px; border-radius:50%; border:2px solid var(--kant); cursor:pointer; position:relative; padding:0; flex:none; }
+.cu-swatch.på { box-shadow:inset 0 0 0 2px var(--yta), 0 0 0 2px var(--acc); }
+.cu-swatch.std { background:linear-gradient(135deg, #e8e4dc, #c9c2b8); }
+.cu-swatch.pick { background:conic-gradient(from 120deg, #f66, #fd6, #6f6, #6ff, #66f, #f6f, #f66); }
+.cu-swatch.pick::after { content:'◐'; position:absolute; inset:0; display:grid; place-items:center; font-size:15px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
 .cu-color-hid { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-.cu-vxl { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--kant); font-weight:700; font-size:14px; }
+.cu-vxl { display:flex; align-items:center; justify-content:space-between; padding:10px 2px; border-top:1px solid var(--kant); font-weight:700; font-size:14px; }
 .cu-vxl:first-of-type { border-top:0; }
-.cu-vxl input { width:48px; height:28px; accent-color:var(--cu-acc); }
-.cu-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-.cu-rad .cu-btn-prim { background:var(--cu-acc); color:var(--cu-text); border:0; flex:1; }
-.cu-app:not(.mork) .cu-rad .cu-btn-prim { color:#fff; }
-.cu-rad .cu-btn-warn { border-color:#C46A4A; color:#C46A4A; }
+.cu-vxl input { width:48px; height:28px; accent-color:var(--acc); }
+.cu-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.cu-rad .knapp.prim { flex:1; }
 #cu-toast { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(120%); background:#1A1A1E; color:#fff; padding:12px 20px; border-radius:14px; font-weight:700; z-index:9999; opacity:0; transition:.3s; }
 #cu-toast.syns { transform:translateX(-50%) translateY(0); opacity:1; }
 .cu-modal-bg { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; padding:16px; }
 .cu-modal-bg.syns { display:flex; }
-.cu-modal { background:var(--card); border-radius:22px 22px 18px 18px; padding:16px; width:min(420px,100%); max-height:70dvh; overflow:auto; }
-.cu-modal textarea { width:100%; min-height:120px; border-radius:12px; border:1px solid var(--kant); padding:10px; font-family:ui-monospace,monospace; font-size:12px; }
-.cu-prev { border-radius:var(--pv-r, 20px); padding:12px; background:linear-gradient(165deg, color-mix(in srgb, var(--pv-acc) 8%, var(--card)), var(--card)); border:1px solid var(--kant); }
-.cu-prev-card { border-radius:calc(var(--pv-r, 20px) - 4px); padding:10px; background:var(--bg); border:1px solid var(--kant); display:flex; flex-direction:column; gap:8px; }
-.cu-prev-card.platt { box-shadow:none; background:var(--card); }
-.cu-prev-card.skugga { box-shadow:0 12px 32px -18px rgba(0,0,0,.22); }
-.cu-prev-card.glas { backdrop-filter:blur(16px); background:color-mix(in srgb, var(--card) 72%, transparent); }
-.cu-prev-card.border-av { border-color:transparent; }
-.cu-prev-card.border-tydlig { border-color:color-mix(in srgb, var(--tx) 18%, var(--kant)); }
-.cu-prev-card.den-kompakt { gap:6px; padding:8px; }
-.cu-prev-card.den-luftig { gap:12px; padding:14px; }
-.cu-prev-hero { border-radius:calc(var(--pv-r, 20px) - 4px); min-height:72px; padding:12px; color:var(--pv-hero-ink); background:linear-gradient(135deg, var(--pv-acc2), var(--pv-acc)); margin-bottom:4px; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; }
-.cu-prev-hero.kompakt { min-height:48px; }
-.cu-prev-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-.cu-prev-grid.cols-1 { grid-template-columns:1fr; }
-.cu-prev-tile { border-radius:14px; padding:10px; background:var(--card); border:1px solid var(--kant); font-size:11px; font-weight:800; display:flex; flex-direction:column; gap:6px; }
-.cu-prev-tile.on { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--pv-acc) 45%, transparent); }
-.cu-prev-lt.slide { padding:10px; border-radius:14px; background:var(--card); font-size:11px; font-weight:800; }
-.cu-prev-lt.slide em { display:block; height:4px; margin-top:6px; border-radius:2px; background:var(--kant); position:relative; }
-.cu-prev-lt.slide em::after { content:''; position:absolute; left:0; top:0; bottom:0; width:var(--w,50%); background:var(--pv-acc); border-radius:2px; }
-.cu-prev-lt.row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--kant); font-size:11px; font-weight:700; }
-.cu-prev-lt.runda { display:flex; gap:8px; }
-.cu-prev-lt.runda i { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--card); border:1px solid var(--kant); }
-.cu-prev-lt.runda i.pa { background:color-mix(in srgb, var(--pv-acc) 22%, var(--card)); }
-.cu-prev-term { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:var(--card); font-weight:800; font-size:12px; }
-.cu-prev-term.kompakt { padding:5px 10px; font-size:11px; }
-.cu-prev-term.linjar { border-radius:12px; flex-direction:column; align-items:flex-start; }
-.cu-prev-term.linjar em.lin { display:block; height:4px; width:80px; border-radius:2px; background:linear-gradient(90deg, #5BA8F0, var(--pv-acc), #E8694A); }
-.cu-prev-sw.vipp i { display:block; width:36px; height:20px; border-radius:999px; background:var(--kant); position:relative; }
-.cu-prev-sw.vipp i.pa::after { content:''; position:absolute; right:2px; top:2px; width:16px; height:16px; border-radius:50%; background:var(--pv-acc); }
-.cu-prev-sw.punkt i { width:10px; height:10px; border-radius:50%; background:#888; display:inline-block; }
-.cu-prev-sw.punkt i.pa { background:#3EAF6A; box-shadow:0 0 0 3px color-mix(in srgb, #3EAF6A 25%, transparent); }
-.cu-prev-scen.brickor { display:flex; gap:6px; }
-.cu-prev-scen.brickor i, .cu-prev-scen.chips i { font-style:normal; padding:6px 10px; border-radius:12px; background:var(--card); font-size:10px; font-weight:800; }
-.cu-prev-scen.brickor i.pa, .cu-prev-scen.chips i.pa { background:color-mix(in srgb, var(--pv-acc) 20%, var(--card)); }
-.cu-prev-scen.chips { display:flex; gap:6px; flex-wrap:wrap; }
-.cu-prev-scen.chips i { border-radius:999px; }
-.cu-prev-scen.rader span { display:block; font-size:11px; font-weight:700; padding:4px 0; border-bottom:1px solid var(--kant); }
-.cu-prev-chart-wrap { margin:4px 0 2px; }
-.cu-prev-chart { width:100%; height:56px; display:block; }
-.cu-prev-meters { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-top:4px; }
-.cu-prev-meters .cu-prev-gauge, .cu-prev-meters .cu-prev-bar-g.gauge-main { align-self:flex-start; }
-.cu-prev-gauge { width:64px; height:40px; flex:none; }
-.cu-prev-gauge.ring { width:40px; height:40px; }
-.cu-prev-bar-g { flex:none; width:100%; height:8px; border-radius:4px; background:var(--kant); position:relative; }
-.cu-prev-bar-g i { position:absolute; left:0; top:0; bottom:0; width:var(--w,50%); background:var(--pv-gauge-bar); border-radius:4px; }
-.cu-prev-bar-g.gauge-main { height:10px; margin-top:2px; }
-.cu-prev-bar-g .cu-gauge-lbl { display:block; margin-top:6px; font-size:10px; font-weight:800; color:var(--cu-text); }
-.cu-prev-bar-g.thin { max-width:100%; }
-.cu-prev-nav { display:flex; gap:8px; justify-content:center; padding:8px; border-radius:16px; background:var(--card); }
-.cu-prev-nav i { width:28px; height:28px; border-radius:10px; background:var(--kant); }
-.cu-prev-nav i.pa { background:var(--pv-acc); }
-.cu-prev-nav.etiketter { gap:10px; }
-.cu-prev-nav.kompakt i { width:22px; height:22px; }
-.cu-tabpanel { display:none; }
-.cu-tabpanel.på { display:block; }
+.cu-modal { background:var(--yta); border-radius:22px 22px 18px 18px; padding:16px; width:min(420px,100%); max-height:70dvh; overflow:auto; border:1px solid var(--kant); box-shadow:var(--skugga); }
+.cu-modal textarea { width:100%; min-height:120px; border-radius:12px; border:1px solid var(--kant); padding:10px; font-family:ui-monospace,monospace; font-size:12px; background:var(--yta2); color:var(--text); }
+.cu-tabpanel { display:none; } .cu-tabpanel.på { display:flex; flex-direction:column; gap:14px; }
+.cu-phone-lbl { margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+.cu-phone-bezel { border-radius:28px; padding:10px; background:var(--yta2); border:1px solid var(--kant); box-shadow:var(--skugga); }
+.cu-prev-aura { --gap:8px; --r:18px; border-radius:22px; overflow:hidden; position:relative; min-height:420px; }
+.cu-prev-scroll { position:relative; z-index:1; padding:8px 8px 62px; min-height:400px; }
+.cu-prev-aura .kort { padding:12px; border-radius:var(--r); }
+.cu-prev-aura .hero { min-height:108px !important; margin-bottom:8px; padding:0; color:#fff; border:0; overflow:hidden; }
+.cu-prev-aura .hero.hero-kompakt { min-height:72px !important; }
+.cu-prev-aura .hero-namn { font-size:18px !important; }
+.cu-prev-aura .hc { font-size:10px; padding:5px 8px; gap:4px; }
+.cu-prev-aura .enheter { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; grid-auto-rows:minmax(76px, auto); }
+.cu-prev-aura .enh { border-radius:16px; background:var(--yta2); padding:10px; position:relative; cursor:pointer; }
+.cu-prev-aura .enh.pa { background:linear-gradient(160deg, color-mix(in srgb, rgb(var(--c)) 18%, var(--yta)), var(--yta2) 75%); }
+.cu-prev-aura .enh-topp { display:flex; justify-content:space-between; align-items:flex-start; }
+.cu-prev-aura .enh-ik { display:grid; place-items:center; }
+.cu-prev-aura .enh-namn { display:block; font-size:11px; font-weight:800; } .cu-prev-aura .enh-sub { display:block; font-size:10px; color:var(--dim); font-weight:700; }
+.cu-prev-aura .enh-bar { position:absolute; left:10px; right:10px; bottom:8px; height:4px; border-radius:2px; background:var(--yta3); }
+.cu-prev-aura .enh-bar i { display:block; height:100%; width:var(--fyll,0%); background:var(--acc); border-radius:2px; }
+.cu-prev-aura .vxl { width:32px; height:18px; } .cu-prev-aura .vxl::after { width:14px; height:14px; } .cu-prev-aura .vxl.pa::after { transform:translateX(14px); }
+.cu-prev-aura .kl-graf { width:100%; height:48px; display:block; margin-top:6px; }
+.cu-prev-aura .matare { margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cu-prev-aura .vp-rad { display:flex; align-items:center; gap:8px; font-weight:800; }
+.cu-prev-aura .vp-sp { flex:1; height:5px; border-radius:999px; background:linear-gradient(90deg, #5BA8F0, var(--acc), #E8694A); max-width:120px; }
+.cu-prev-aura .nav.cu-prev-nav { position:absolute; left:6px; right:6px; bottom:6px; height:52px; flex-direction:row; justify-content:space-around; padding:0 4px; border-radius:20px;
+  background:color-mix(in srgb, var(--yta) 88%, transparent); border:1px solid var(--kant); backdrop-filter:blur(20px); display:flex; align-items:center; z-index:5; }
+.cu-prev-aura .navk { width:38px; height:42px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; color:var(--svag); border:0; background:transparent; padding:0; }
+.cu-prev-aura .navk.pa { color:var(--acc); background:var(--yta2); box-shadow:var(--skugga); }
+.cu-prev-aura .navk span { font-size:7.5px; font-weight:800; display:none; }
+.cu-prev-aura[data-ui-nav="etiketter"] .navk span { display:inline !important; }
+.cu-prev-aura[data-ui-nav="kompakt"] .navk { width:32px; height:36px; }
+.cu-prev-aura .nik { width:18px; height:18px; }
+.cu-prev-aura .hero-utan { position:absolute; inset:0; background:radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--acc) 70%, #2A2621), #1B1815 75%); }
+.cu-prev-aura .hero-in { position:absolute; inset:0; z-index:1; padding:12px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; }
+.cu-prev-aura .hero-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.cu-prev-aura .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.55)); pointer-events:none; }
+.kort { position:relative; background:var(--yta); border-radius:var(--r); padding:16px; box-shadow:var(--skugga); border:1px solid var(--kant); }
+.kh { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.kh-t { display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); }
+.kh-ik { width:32px; height:32px; flex:none; border-radius:50%; display:grid; place-items:center; background:linear-gradient(150deg, color-mix(in srgb, var(--yta2) 85%, #fff 15%), var(--yta2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px var(--kant); }
+.kh-ik ha-icon { --mdc-icon-size:15px !important; width:15px !important; height:15px !important; }
+.pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; background:var(--yta2); color:var(--dim); }
+.pill.acc { background:color-mix(in srgb, var(--acc) 15%, transparent); color:var(--acc); }
+.knapp { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:999px; font-weight:800; font-size:13px; background:var(--yta2); border:1px solid var(--kant); cursor:pointer; font:inherit; }
+.knapp.prim { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); border:0; box-shadow:0 10px 24px -10px color-mix(in srgb, var(--acc) 85%, transparent); }
+.knapp.warn { color:var(--fel); border-color:color-mix(in srgb, var(--fel) 35%, var(--kant)); background:transparent; }
+.vxl { position:relative; flex:none; width:44px; height:26px; border-radius:999px; background:var(--tog); box-shadow:inset 0 1px 3px rgba(0,0,0,.28); border:0; padding:0; }
+.vxl::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:999px; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.3); transition:transform .45s var(--fjader); }
+.vxl.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); }
+.vxl.pa::after { transform:translateX(18px); }
+.cu-app[data-ui-density="kompakt"] .cu-kort { padding:12px 14px; }
+.cu-prev-aura[data-ui-card="platt"] .kort { box-shadow:none; background:var(--yta2); }
+.cu-prev-aura[data-ui-card="skugga"] .kort { box-shadow:0 14px 40px -20px rgba(0,0,0,.22), var(--skugga); }
+.cu-prev-aura[data-ui-border="av"] .kort { border-color:transparent; }
+.cu-prev-aura[data-ui-light="rader"] .enheter { grid-template-columns:1fr !important; }
+.cu-prev-aura[data-ui-light="rader"] .enh { display:grid; grid-template-columns:auto 1fr auto; align-items:center; min-height:48px; }
+.cu-prev-aura[data-ui-light="runda"] .enh { text-align:center; }
+.cu-prev-aura[data-ui-switch="punkt"] .vxl { width:11px; height:11px; border-radius:50%; min-width:11px; }
+.cu-prev-aura[data-ui-switch="punkt"] .vxl::after { display:none; }
+.cu-prev-aura[data-ui-switch="punkt"] .vxl.pa { background:var(--ok); box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent); }
+.cu-prev-aura[data-ui-hero="dold"] .hero { display:none !important; }
+.cu-prev-aura[data-ui-cols="1"] .enheter { grid-template-columns:1fr !important; }
+:where(.cu-app button) { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer; }
 `;
 
-  AC.sectionPills = (key, labels, cur) =>
-    `<div class="cu-pills" data-cu="${key}">${labels
-      .map(([v, l]) => `<button type="button" data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? 'på' : ''}">${esc(l)}</button>`)
+  AC.seg = (key, labels, cur) =>
+    `<div class="cu-seg" data-cu="${key}">${labels
+      .map(([v, l]) => `<button type="button" data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? 'pa' : ''}">${esc(l)}</button>`)
       .join('')}</div>`;
 
   AC.tabUtseende = () => {
     const c = AC.cfg;
-    const pillMode = AC.themePillActive();
-    return `<section class="cu-sek"><h2>Tema</h2>
-      ${AC.sectionPills('motorMode', MOTOR_THEMES.map((t) => [t[0], t[1]]), pillMode)}
-      <h3>Accentfärg</h3>
+    const mode = AC.themePillActive();
+    const tema = `<div class="temaval">${THEME_CARDS.map(([id, n, sub, a, b]) =>
+      `<button type="button" class="tv ${mode === id ? 'pa' : ''}" data-a="set" data-k="motorMode" data-v="${id}"><span class="tv-p" style="--a:${a};--b:${b}"></span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`
+    ).join('')}</div>`;
+    return `<section class="kort cu-kort">${kh('mdi:palette-outline', 'Tema & färg')}
+      ${tema}
+      <p class="cu-sub">Accentfärg</p>
       <div class="cu-farg">${SWATCHES.map(([hex, namn]) => {
         const på = (!hex && !c.accent) || (hex && c.accent && hex.toLowerCase() === c.accent.toLowerCase());
         return hex
           ? `<button type="button" class="cu-swatch ${på ? 'på' : ''}" data-a="accent" data-v="${hex}" title="${esc(namn)}" style="background:${hex}"></button>`
           : `<button type="button" class="cu-swatch std ${på ? 'på' : ''}" data-a="accent" data-v="" title="${esc(namn)}"></button>`;
       }).join('')}
-      <button type="button" class="cu-swatch pick ${c.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(c.accent).toLowerCase()) ? 'på' : ''}" data-a="accent-pick" title="Egen färg" style="${c.accent && ACNorm.HEX.test(c.accent) ? `background:${c.accent}` : ''}"></button>
+      <button type="button" class="cu-swatch pick ${c.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(c.accent).toLowerCase()) ? 'på' : ''}" data-a="accent-pick" title="Egen färg"></button>
       <input type="color" class="cu-color-hid" data-a="accent-custom" value="${c.accent && ACNorm.HEX.test(c.accent) ? c.accent : '#A67B48'}">
       </div>
-      <h3>Kortstil</h3>${AC.sectionPills('cardStyle', [['standard', 'Standard'], ['platt', 'Platt'], ['skugga', 'Skugga'], ['glas', 'Glas']], c.cardStyle)}
-      <h3>Kantlinje</h3>${AC.sectionPills('border', [['standard', 'Standard'], ['av', 'Av'], ['tydlig', 'Tydlig']], c.border)}
-      <h3>Hörnradie</h3>${AC.sectionPills('radius', [['skarp', 'Skarp'], ['normal', 'Normal'], ['mjuk', 'Mjuk'], ['rund', 'Rund']], c.radius)}
-      <h3>Täthet</h3>${AC.sectionPills('density', [['kompakt', 'Kompakt'], ['normal', 'Normal'], ['luftig', 'Luftig']], c.density)}
+    </section>
+    <section class="kort cu-kort">${kh('mdi:card-outline', 'Kort & ytor')}
+      <p class="cu-sub">Kortstil</p>${AC.seg('cardStyle', [['standard','Standard'],['platt','Platt'],['skugga','Skugga'],['glas','Glas']], c.cardStyle)}
+      <p class="cu-sub">Kantlinje</p>${AC.seg('border', [['standard','Standard'],['av','Av'],['tydlig','Tydlig']], c.border)}
+      <p class="cu-sub">Hörnradie</p>${AC.seg('radius', [['skarp','Skarp'],['normal','Normal'],['mjuk','Mjuk'],['rund','Rund']], c.radius)}
+      <p class="cu-sub">Täthet</p>${AC.seg('density', [['kompakt','Kompakt'],['normal','Normal'],['luftig','Luftig']], c.density)}
     </section>`;
   };
 
   AC.tabDiagram = () => {
     const c = AC.cfg;
-    return `<section class="cu-sek"><h2>Diagram</h2>
-      <h3>Kurvtyp</h3>${AC.sectionPills('chartCurve', [['mjuk', 'Mjuk'], ['rak', 'Rak'], ['steg', 'Steg']], c.chartCurve)}
-      <h3>Linjetjocklek</h3>${AC.sectionPills('chartStroke', [['tunn', 'Tunn'], ['normal', 'Normal'], ['tjock', 'Tjock']], c.chartStroke)}
-      <h3>Ytfyllning</h3>${AC.sectionPills('chartFill', [['gradient', 'Gradient'], ['platt', 'Platt'], ['av', 'Av']], c.chartFill)}
-      <h3>Rutnät</h3>${AC.sectionPills('chartGrid', [['subtilt', 'Subtilt'], ['av', 'Av'], ['tydligt', 'Tydligt']], c.chartGrid)}
-      <h3>Datapunkter</h3>${AC.sectionPills('chartDots', [['av', 'Av'], ['toppar', 'Toppar'], ['alla', 'Alla']], c.chartDots)}
+    return `<section class="kort cu-kort">${kh('mdi:chart-line', 'Diagram')}
+      <p class="cu-sub">Kurvtyp</p>${AC.seg('chartCurve', [['mjuk','Mjuk'],['rak','Rak'],['steg','Steg']], c.chartCurve)}
+      <p class="cu-sub">Linjetjocklek</p>${AC.seg('chartStroke', [['tunn','Tunn'],['normal','Normal'],['tjock','Tjock']], c.chartStroke)}
+      <p class="cu-sub">Ytfyllning</p>${AC.seg('chartFill', [['gradient','Gradient'],['platt','Platt'],['av','Av']], c.chartFill)}
+      <p class="cu-sub">Rutnät</p>${AC.seg('chartGrid', [['subtilt','Subtilt'],['av','Av'],['tydligt','Tydligt']], c.chartGrid)}
+      <p class="cu-sub">Datapunkter</p>${AC.seg('chartDots', [['av','Av'],['toppar','Toppar'],['alla','Alla']], c.chartDots)}
     </section>
-    <section class="cu-sek"><h2>Mätare</h2>
-      <h3>Mätarstil</h3>${AC.sectionPills('gaugeStyle', [['bage', 'Båge'], ['ring', 'Ring'], ['stapel', 'Stapel']], c.gaugeStyle)}
-      <h3>Mätarfärg</h3>${AC.sectionPills('gaugeColor', [['accent', 'Accent'], ['status', 'Status'], ['neutral', 'Neutral']], c.gaugeColor)}
-      <h3>Skalmarkeringar</h3>${AC.sectionPills('gaugeScale', [['pa', 'På'], ['av', 'Av']], c.gaugeScale)}
+    <section class="kort cu-kort">${kh('mdi:gauge', 'Mätare')}
+      <p class="cu-sub">Mätarstil</p>${AC.seg('gaugeStyle', [['bage','Båge'],['ring','Ring'],['stapel','Stapel']], c.gaugeStyle)}
+      <p class="cu-sub">Mätarfärg</p>${AC.seg('gaugeColor', [['accent','Accent'],['status','Status'],['neutral','Neutral']], c.gaugeColor)}
+      <p class="cu-sub">Skalmarkeringar</p>${AC.seg('gaugeScale', [['pa','På'],['av','Av']], c.gaugeScale)}
     </section>`;
   };
 
   AC.tabKort = () => {
     const c = AC.cfg;
-    return `<section class="cu-sek"><h2>Kort &amp; komponenter</h2>
-      <h3>Lampkort</h3>${AC.sectionPills('lightStyle', [['standard', 'Standard'], ['slider', 'Slider'], ['rader', 'Rader'], ['runda', 'Runda']], c.lightStyle)}
-      <h3>Brytarstil</h3>${AC.sectionPills('switchStyle', [['vipp', 'Vipp'], ['punkt', 'Punkt'], ['varde', 'Värde']], c.switchStyle)}
-      <h3>Termostat</h3>${AC.sectionPills('thermostatStyle', [['standard', 'Standard'], ['kompakt', 'Kompakt'], ['linjar', 'Linjär']], c.thermostatStyle)}
-      <h3>Scener</h3>${AC.sectionPills('sceneStyle', [['brickor', 'Brickor'], ['chips', 'Chips'], ['rader', 'Rader']], c.sceneStyle)}
-      <h3>Energi &amp; drift</h3>${AC.sectionPills('energyStyle', [['standard', 'Standard'], ['kompakt', 'Kompakt'], ['detaljerad', 'Detaljerad']], c.energyStyle)}
-      <h3>Hero-kort</h3>${AC.sectionPills('heroStyle', [['full', 'Full'], ['kompakt', 'Kompakt'], ['dold', 'Dold']], c.heroStyle)}
-      <h3>Enheter på mobil</h3>${AC.sectionPills('mobileCols', [[2, '2 kolumner'], [1, '1 kolumn']], c.mobileCols)}
-      <h3>Rumsflikar</h3>${AC.sectionPills('roomTabs', [['visa', 'Visa'], ['dolj', 'Dölj']], c.roomTabs)}
-      <h3>Bottenbar</h3>${AC.sectionPills('navStyle', [['ikoner', 'Ikoner'], ['etiketter', 'Etiketter'], ['kompakt', 'Kompakt']], c.navStyle)}
-      <h3>Smarta förslag</h3>${AC.sectionPills('smartTips', [['visa', 'Visa'], ['dolj', 'Dölj']], c.smartTips)}
+    return `<section class="kort cu-kort">${kh('mdi:tune-variant', 'Komponenter')}
+      <p class="cu-sub">Lampkort</p>${AC.seg('lightStyle', [['standard','Standard'],['slider','Slider'],['rader','Rader'],['runda','Runda']], c.lightStyle)}
+      <p class="cu-sub">Brytarstil</p>${AC.seg('switchStyle', [['vipp','Vipp'],['punkt','Punkt'],['varde','Värde']], c.switchStyle)}
+      <p class="cu-sub">Termostat</p>${AC.seg('thermostatStyle', [['standard','Standard'],['kompakt','Kompakt'],['linjar','Linjär']], c.thermostatStyle)}
+      <p class="cu-sub">Scener</p>${AC.seg('sceneStyle', [['brickor','Brickor'],['chips','Chips'],['rader','Rader']], c.sceneStyle)}
+      <p class="cu-sub">Energi & drift</p>${AC.seg('energyStyle', [['standard','Standard'],['kompakt','Kompakt'],['detaljerad','Detaljerad']], c.energyStyle)}
+    </section>
+    <section class="kort cu-kort">${kh('mdi:view-dashboard-outline', 'Layout & navigering')}
+      <p class="cu-sub">Hero-kort</p>${AC.seg('heroStyle', [['full','Full'],['kompakt','Kompakt'],['dold','Dold']], c.heroStyle)}
+      <p class="cu-sub">Enheter på mobil</p>${AC.seg('mobileCols', [[2,'2 kol'],[1,'1 kol']], c.mobileCols)}
+      <p class="cu-sub">Rumsflikar</p>${AC.seg('roomTabs', [['visa','Visa'],['dolj','Dölj']], c.roomTabs)}
+      <p class="cu-sub">Bottenbar</p>${AC.seg('navStyle', [['ikoner','Ikoner'],['etiketter','Etiketter'],['kompakt','Kompakt']], c.navStyle)}
+      <p class="cu-sub">Smarta förslag</p>${AC.seg('smartTips', [['visa','Visa'],['dolj','Dölj']], c.smartTips)}
     </section>`;
   };
 
-  AC.tabBackup = () => {
-    const c = AC.cfg;
+  AC.tabFlikar = () => {
     const tabRows = ACNorm.allow.tabKeys
       .map((id) => {
         const namn = { belysning: 'Belysning', klimat: 'Klimat', media: 'Media', energi: 'Energi', vader: 'Väder', rutiner: 'Rutiner' }[id];
-        const on = !c.hiddenTabs.includes(id);
+        const on = !AC.cfg.hiddenTabs.includes(id);
         return `<label class="cu-vxl">${esc(namn)}<input type="checkbox" data-a="toggleTab" data-v="${id}" ${on ? 'checked' : ''}></label>`;
       })
       .join('');
-    return `<section class="cu-sek"><h2>Flikar i bottenbaren</h2>${tabRows}<small style="color:var(--dim);font-size:11px">Hem och System är alltid synliga.</small></section>
-    <section class="cu-sek"><h2>Säkerhetskopia</h2>
+    return `<section class="kort cu-kort">${kh('mdi:tab', 'Synliga flikar')}
+      ${tabRows}
+      <p style="margin:10px 0 0;font-size:11px;font-weight:700;color:var(--dim)">Hem och System är alltid synliga i bottenbaren.</p>
+    </section>
+    <section class="kort cu-kort">${kh('mdi:content-save-outline', 'Säkerhetskopia')}
       <div class="cu-rad">
-        <button type="button" class="cu-btn cu-btn-prim" data-a="copy">Kopiera JSON</button>
-        <button type="button" class="cu-btn" data-a="import-open">Importera JSON</button>
+        <button type="button" class="knapp prim" data-a="copy">Kopiera JSON</button>
+        <button type="button" class="knapp" data-a="import-open">Importera JSON</button>
       </div>
-      <div class="cu-rad">
-        <button type="button" class="cu-btn cu-btn-warn" data-a="reset-all">Återställ allt till standard</button>
-      </div>
+      <div class="cu-rad"><button type="button" class="knapp warn" data-a="reset-all">Återställ allt till standard</button></div>
     </section>`;
   };
 
   AC.previewBlock = () => {
-    const lbl = AC.previewOpen ? 'Dölj' : 'Förhandsvisning ▾';
+    const lbl = AC.previewOpen ? 'Dölj' : 'Förhandsvisning';
     return `<button type="button" class="cu-prev-toggle" data-a="prev-toggle">${esc(lbl)}</button>
       <div class="cu-prev-panel ${AC.previewOpen ? '' : 'stangd'}" data-cu="preview">${AC.previewHtml()}</div>`;
   };
@@ -641,43 +759,42 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
   AC.shell = () => {
     const tabs = [
       ['utseende', 'Utseende'],
-      ['diagram', 'Diagram & mätare'],
-      ['kort', 'Kort & layout'],
-      ['backup', 'Flikar & backup'],
+      ['diagram', 'Diagram'],
+      ['kort', 'Kort'],
+      ['flikar', 'Flikar'],
     ];
     return `<style>${AC.css()}</style>
-    <div class="cu-app ha-chrome-off" id="cu-app">
-      <header class="cu-hdr">
-        <button type="button" class="cu-meny" data-a="meny" aria-label="Meny">≡</button>
-        <span class="cu-tit">Anpassa Aura</span>
-        <button type="button" class="cu-btn" data-a="hem">‹ Hem</button>
-      </header>
-      <nav class="cu-tabs">${tabs.map(([id, l]) => `<button type="button" data-a="tab" data-v="${id}" class="${AC.tab === id ? 'på' : ''}">${esc(l)}</button>`).join('')}</nav>
-      <div class="cu-layout">
-        <div class="cu-col-preview">${AC.previewBlock()}</div>
-        <div class="cu-col-settings">
-          <div class="cu-tabpanel ${AC.tab === 'utseende' ? 'på' : ''}" data-cu-panel="utseende">${AC.tabUtseende()}</div>
-          <div class="cu-tabpanel ${AC.tab === 'diagram' ? 'på' : ''}" data-cu-panel="diagram">${AC.tabDiagram()}</div>
-          <div class="cu-tabpanel ${AC.tab === 'kort' ? 'på' : ''}" data-cu-panel="kort">${AC.tabKort()}</div>
-          <div class="cu-tabpanel ${AC.tab === 'backup' ? 'på' : ''}" data-cu-panel="backup">${AC.tabBackup()}</div>
+    <div class="cu-app aura ha-chrome-off" id="cu-app">
+      <div class="bg"></div>
+      <div class="cu-studio">
+        <header class="cu-hdr">
+          <button type="button" class="chip ha-meny" data-a="meny" aria-label="Meny">≡</button>
+          <div class="cu-hdr-tit"><span class="cu-ey">AURA STUDIO</span><b>Anpassa</b></div>
+          <button type="button" class="cu-hem" data-a="hem">‹ Hem</button>
+        </header>
+        <nav class="flikar cu-studio-tabs" aria-label="Studioflikar">${tabs.map(([id, l]) =>
+          `<button type="button" class="flik ${AC.tab === id ? 'pa' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`
+        ).join('')}</nav>
+        <div class="cu-layout">
+          <div class="cu-col-preview">${AC.previewBlock()}</div>
+          <div class="cu-col-settings">
+            <div class="cu-tabpanel ${AC.tab === 'utseende' ? 'på' : ''}" data-cu-panel="utseende">${AC.tabUtseende()}</div>
+            <div class="cu-tabpanel ${AC.tab === 'diagram' ? 'på' : ''}" data-cu-panel="diagram">${AC.tabDiagram()}</div>
+            <div class="cu-tabpanel ${AC.tab === 'kort' ? 'på' : ''}" data-cu-panel="kort">${AC.tabKort()}</div>
+            <div class="cu-tabpanel ${AC.tab === 'flikar' ? 'på' : ''}" data-cu-panel="flikar">${AC.tabFlikar()}</div>
+          </div>
         </div>
       </div>
       <div class="cu-modal-bg" data-cu="import-modal">
-        <motion.div class="cu-modal"><h3 style="margin:0 0 10px">Importera JSON</h3><textarea data-cu="import-txt" placeholder='{"radius":"mjuk",...}'></textarea>
-          <motion.div class="cu-rad" style="margin-top:10px"><button type="button" class="cu-btn cu-btn-prim" data-a="import-do">Importera</button><button type="button" class="cu-btn" data-a="import-cancel">Avbryt</button></motion.div>
-        </motion.div>
+        <div class="cu-modal"><h3 style="margin:0 0 10px;font-weight:800">Importera JSON</h3><textarea data-cu="import-txt" placeholder='{"radius":"mjuk",...}'></textarea>
+          <div class="cu-rad"><button type="button" class="knapp prim" data-a="import-do">Importera</button><button type="button" class="knapp" data-a="import-cancel">Avbryt</button></div>
+        </div>
       </div>
-    </div>`
-      .replace(/<motion\.div/g, '<div')
-      .replace(/<\/motion\.div>/g, '</div>')
-      .replace(/<CustomerReplace>\s*/, '');
+    </div>`;
   };
 
   AC.haChrome = {
-    header: null,
-    _host: null,
-    _view: null,
-    _klar: false,
+    header: null, _host: null, _view: null, _klar: false, _mo: null,
     init() {
       if (AC.haChrome._klar) return;
       AC.haChrome._klar = true;
@@ -755,22 +872,14 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     },
     aterstall() {
       const h = AC.haChrome.header;
-      if (h && h.isConnected) {
-        h.style.removeProperty('display');
-        delete h.dataset.auraHdrGomd;
-      }
+      if (h && h.isConnected) { h.style.removeProperty('display'); delete h.dataset.auraHdrGomd; }
       AC.haChrome.header = null;
       const host = AC.haChrome._host;
-      if (host && host.isConnected) {
-        host.style.removeProperty('--header-height');
-        delete host.dataset.auraLlGap;
-      }
+      if (host && host.isConnected) { host.style.removeProperty('--header-height'); delete host.dataset.auraLlGap; }
       AC.haChrome._host = null;
       const view = AC.haChrome._view;
       if (view && view.isConnected) {
-        view.style.removeProperty('padding-top');
-        view.style.removeProperty('margin-top');
-        view.style.removeProperty('min-height');
+        view.style.removeProperty('padding-top'); view.style.removeProperty('margin-top'); view.style.removeProperty('min-height');
         delete view.dataset.auraLlGap;
       }
       AC.haChrome._view = null;
@@ -782,10 +891,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       if (synlig && ll && !edit) AC.haChrome.dolj(ll);
       else AC.haChrome.aterstall();
       const pa = synlig && !edit;
-      AC.kort.forEach((el) => {
-        const r = AC.rot(el);
-        if (r) r.classList.toggle('ha-chrome-off', pa);
-      });
+      AC.kort.forEach((el) => { const r = AC.rot(el); if (r) r.classList.toggle('ha-chrome-off', pa); });
     },
   };
 
@@ -815,21 +921,22 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     const box = AC.rot(el)?.querySelector('[data-cu="preview"]');
     if (box) box.innerHTML = AC.previewHtml();
     const btn = AC.rot(el)?.querySelector('.cu-prev-toggle');
-    if (btn) btn.textContent = AC.previewOpen ? 'Dölj' : 'Förhandsvisning ▾';
+    if (btn) btn.textContent = AC.previewOpen ? 'Dölj' : 'Förhandsvisning';
     const panel = AC.rot(el)?.querySelector('.cu-prev-panel');
     if (panel) panel.classList.toggle('stangd', !AC.previewOpen);
   };
 
   AC.patch = (el) => {
     try {
-      AC.tab = localStorage.getItem(CU_TAB_KEY) || 'utseende';
+      let t = localStorage.getItem(CU_TAB_KEY) || 'utseende';
+      if (t === 'backup') t = 'flikar';
+      AC.tab = t;
       AC.previewOpen = localStorage.getItem(CU_PREV_KEY) !== '0';
     } catch (e) {}
     AC.mount(el);
     const app = AC.rot(el);
     if (!app) return;
-    AC.applyStudioTheme(app);
-    AC.patchPreview(el);
+    AC.syncControls(el);
   };
 
   AC.patchAll = () => AC.kort.forEach((el) => AC.patch(el));
@@ -840,19 +947,24 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     const a = t.dataset.a;
     if (a === 'meny') return AC.hameny(el);
     if (a === 'hem') return AC.hemNav();
+    if (a === 'prev-light') {
+      const i = +t.dataset.i;
+      if (!Number.isNaN(i)) {
+        AC.prev.lights[i] = !AC.prev.lights[i];
+        if (AC.prev.lights[i] && !AC.prev.bri[i]) AC.prev.bri[i] = 78;
+        AC.patchPreview(el);
+      }
+      return;
+    }
     if (a === 'prev-toggle') {
       AC.previewOpen = !AC.previewOpen;
-      try {
-        localStorage.setItem(CU_PREV_KEY, AC.previewOpen ? '1' : '0');
-      } catch (e) {}
+      try { localStorage.setItem(CU_PREV_KEY, AC.previewOpen ? '1' : '0'); } catch (e) {}
       AC.patchPreview(el);
       return;
     }
     if (a === 'tab') {
       AC.tab = t.dataset.v || 'utseende';
-      try {
-        localStorage.setItem(CU_TAB_KEY, AC.tab);
-      } catch (e) {}
+      try { localStorage.setItem(CU_TAB_KEY, AC.tab); } catch (e) {}
       el._cuVer = '';
       AC.mount(el);
       AC.patch(el);
@@ -861,6 +973,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     if (a === 'reset-all') {
       if (!confirm('Återställa allt till standard?')) return;
       AC.cfg = ACNorm.write(ACNorm.defaults());
+      AC.prev = { lights: [true, false], bri: [78, 0] };
       AC.toast('Återställt till standard');
       el._cuVer = '';
       AC.mount(el);
@@ -883,28 +996,15 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       }
       return;
     }
-    if (a === 'accent') {
-      AC.cfg.accent = t.dataset.v || null;
-      AC.persist();
-      return;
-    }
-    if (a === 'accent-pick') {
-      AC.rot(el).querySelector('[data-a="accent-custom"]')?.click();
-      return;
-    }
+    if (a === 'accent') { AC.cfg.accent = t.dataset.v || null; AC.persist(); return; }
+    if (a === 'accent-pick') { AC.rot(el).querySelector('[data-a="accent-custom"]')?.click(); return; }
     if (a === 'copy') {
       const txt = JSON.stringify(AC.cfg, null, 2);
       navigator.clipboard?.writeText(txt).then(() => AC.toast('JSON kopierad')).catch(() => AC.toast(txt.slice(0, 80) + '…'));
       return;
     }
-    if (a === 'import-open') {
-      AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.add('syns');
-      return;
-    }
-    if (a === 'import-cancel') {
-      AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.remove('syns');
-      return;
-    }
+    if (a === 'import-open') { AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.add('syns'); return; }
+    if (a === 'import-cancel') { AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.remove('syns'); return; }
     if (a === 'import-do') {
       const ta = AC.rot(el).querySelector('[data-cu="import-txt"]');
       try {
@@ -912,9 +1012,10 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
         AC.persist();
         AC.toast('Importerat');
         AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.remove('syns');
-      } catch (e) {
-        AC.toast('Ogiltig JSON');
-      }
+        el._cuVer = '';
+        AC.mount(el);
+        AC.patch(el);
+      } catch (e) { AC.toast('Ogiltig JSON'); }
       return;
     }
   };
@@ -924,8 +1025,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     if (t.dataset?.a === 'toggleTab') {
       const id = t.dataset.v;
       const set = new Set(AC.cfg.hiddenTabs || []);
-      if (t.checked) set.delete(id);
-      else set.add(id);
+      if (t.checked) set.delete(id); else set.add(id);
       AC.cfg.hiddenTabs = [...set];
       AC.persist();
     }
@@ -933,17 +1033,11 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.input = (ev) => {
     const t = ev.target;
-    if (t.dataset?.a === 'accent-custom') {
-      AC.cfg.accent = t.value;
-      AC.persist();
-    }
+    if (t.dataset?.a === 'accent-custom') { AC.cfg.accent = t.value; AC.persist(); }
   };
 
   AC._cleanup = () => {
-    try {
-      AC.haChrome._mo?.disconnect();
-      AC.haChrome.aterstall();
-    } catch (e) {}
+    try { AC.haChrome._mo?.disconnect(); AC.haChrome.aterstall(); } catch (e) {}
   };
 
   AC.render = function (el, hass, vars) {
@@ -953,9 +1047,6 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     AC.kort.add(el);
     AC.haChrome.init();
     clearTimeout(el._cuT);
-    el._cuT = setTimeout(() => {
-      AC.patch(el);
-      AC.haChrome.sync();
-    }, 0);
+    el._cuT = setTimeout(() => { AC.patch(el); AC.haChrome.sync(); }, 0);
   };
 }
