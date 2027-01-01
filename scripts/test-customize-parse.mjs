@@ -1,0 +1,13 @@
+import { readFileSync } from 'fs';
+const src = readFileSync(new URL('../www/aura/customize.js', import.meta.url), 'utf8');
+const start = src.indexOf('const ACNorm = {');
+if (start < 0) throw new Error('ACNorm block not found');
+const end = src.indexOf('\n};', start);
+if (end < 0) throw new Error('ACNorm end not found');
+const ACNorm = eval('(' + src.slice(start + 'const ACNorm = '.length, end + 2) + ')');
+const d = ACNorm.defaults();
+if (d.radius !== 'normal') throw new Error('defaults radius');
+const n = ACNorm.normalize({ radius: 'bogus', accent: '#GGGGGG', hiddenTabs: ['belysning', 'nope'] });
+if (n.radius !== 'normal' || n.accent !== null || n.hiddenTabs.length !== 1) throw new Error('normalize');
+if (ACNorm.normalize({ ...d, mobileCols: 1 }).mobileCols !== 1) throw new Error('mobileCols');
+console.log('customize parse sanity OK');

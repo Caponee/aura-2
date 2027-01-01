@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.26.4";
+const VER = "3.27.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -33,6 +33,120 @@ if (!window.Aura || window.Aura.v !== VER) {
       localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, t: Date.now() }));
     } catch (e) {}
   };
+  A.CUSTOM_UI_KEY = 'aura_custom_ui_v1';
+  A.CUSTOM_HEX_RE = /^#[0-9a-f]{6}$/i;
+  A.UI_TAB_MAP = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
+  A.customUiDefaults = () => ({
+    accent: null, radius: 'normal', cardStyle: 'standard', border: 'standard', density: 'normal', mobileCols: 2,
+    heroStyle: 'full', lightStyle: 'standard', thermostatStyle: 'standard', roomTabs: 'visa', navStyle: 'ikoner', smartTips: 'visa', hiddenTabs: [],
+  });
+  A.normalizeCustomUi = (raw) => {
+    const d = A.customUiDefaults(), o = { ...d };
+    if (!raw || typeof raw !== 'object') return o;
+    const pick = (v, list, def) => (list.includes(v) ? v : def);
+    if (raw.accent == null || raw.accent === '') o.accent = null;
+    else if (A.CUSTOM_HEX_RE.test(String(raw.accent))) o.accent = String(raw.accent);
+    o.radius = pick(raw.radius, ['skarp', 'normal', 'mjuk', 'rund'], d.radius);
+    o.cardStyle = pick(raw.cardStyle, ['standard', 'platt', 'skugga', 'glas'], d.cardStyle);
+    o.border = pick(raw.border, ['standard', 'av', 'tydlig'], d.border);
+    o.density = pick(raw.density, ['kompakt', 'normal', 'luftig'], d.density);
+    o.mobileCols = pick(+raw.mobileCols, [1, 2], d.mobileCols);
+    o.heroStyle = pick(raw.heroStyle, ['full', 'kompakt', 'dold'], d.heroStyle);
+    o.lightStyle = pick(raw.lightStyle, ['standard', 'slider', 'kompakt'], d.lightStyle);
+    o.thermostatStyle = pick(raw.thermostatStyle, ['standard', 'kompakt'], d.thermostatStyle);
+    o.roomTabs = pick(raw.roomTabs, ['visa', 'dolj'], d.roomTabs);
+    o.navStyle = pick(raw.navStyle, ['ikoner', 'etiketter', 'kompakt'], d.navStyle);
+    o.smartTips = pick(raw.smartTips, ['visa', 'dolj'], d.smartTips);
+    const ht = Array.isArray(raw.hiddenTabs) ? raw.hiddenTabs : [];
+    o.hiddenTabs = [...new Set(ht.map((x) => String(x).toLowerCase()).filter((x) => Object.keys(A.UI_TAB_MAP).includes(x)))];
+    return o;
+  };
+  A.readCustomUi = () => {
+    try { return A.normalizeCustomUi(JSON.parse(localStorage.getItem(A.CUSTOM_UI_KEY) || 'null')); }
+    catch (e) { return A.customUiDefaults(); }
+  };
+  A.hexInk = (hex) => {
+    const h = String(hex).replace('#', '');
+    if (h.length < 6) return '#fff';
+    const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return L > 0.52 ? '#1E1A15' : '#fff';
+  };
+  A.accentPairFromHex = (hex) => {
+    const acc = String(hex);
+    return { acc, acc2: acc, ink: A.hexInk(acc) };
+  };
+  A.customUiAccentCss = (k) => {
+    const ui = A.ui || A.readCustomUi();
+    const r = A.resolveAccent(k.accent);
+    if (r) return `--acc:${r.acc};--acc2:${r.acc2 || r.acc};`;
+    if (ui.accent && A.CUSTOM_HEX_RE.test(ui.accent)) {
+      const p = A.accentPairFromHex(ui.accent);
+      return `--acc:${p.acc};--acc2:${p.acc2};--acc-ink:${p.ink};`;
+    }
+    return '';
+  };
+  A.applyCustomUi = (rot, ui) => {
+    if (!rot || !ui) return;
+    const d = A.customUiDefaults();
+    const set = (attr, val, def) => { if (val && val !== def) rot.setAttribute(attr, val); else rot.removeAttribute(attr); };
+    set('data-ui-card', ui.cardStyle, d.cardStyle);
+    set('data-ui-border', ui.border, d.border);
+    set('data-ui-density', ui.density, d.density);
+    set('data-ui-hero', ui.heroStyle, d.heroStyle);
+    set('data-ui-light', ui.lightStyle, d.lightStyle);
+    set('data-ui-therm', ui.thermostatStyle, d.thermostatStyle);
+    set('data-ui-nav', ui.navStyle, d.navStyle);
+    set('data-ui-cols', ui.mobileCols === 1 ? '1' : '', '2');
+    set('data-ui-smarttips', ui.smartTips, d.smartTips);
+    set('data-ui-roomtabs', ui.roomTabs, d.roomTabs);
+    if (ui.radius === 'skarp') rot.style.setProperty('--r', '10px');
+    else if (ui.radius === 'normal') rot.style.setProperty('--r', '20px');
+    else if (ui.radius === 'mjuk') rot.style.setProperty('--r', '26px');
+    else if (ui.radius === 'rund') rot.style.setProperty('--r', '32px');
+    else rot.style.removeProperty('--r');
+  };
+  A.customUiCss = () => `
+    .aura[data-ui-density="kompakt"] { --gap:12px; } .aura[data-ui-density="kompakt"] .kort { padding:12px 14px; }
+    .aura[data-ui-density="luftig"] { --gap:20px; } .aura[data-ui-density="luftig"] .kort { padding:20px 22px; }
+    .aura[data-ui-card="platt"] .kort { box-shadow:none !important; background:var(--yta2); }
+    .aura[data-ui-card="skugga"] .kort { box-shadow:0 14px 40px -20px rgba(0,0,0,.22), var(--skugga); }
+    .aura[data-ui-card="glas"] .kort { backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); background:color-mix(in srgb, var(--yta) 78%, transparent); }
+    .aura[data-ui-border="av"] .kort { border-color:transparent !important; box-shadow:none; }
+    .aura[data-ui-border="tydlig"] .kort { border-color:color-mix(in srgb, var(--text) 14%, var(--kant)); }
+    .aura[data-ui-hero="kompakt"] .kort.hero { min-height:140px !important; }
+    .aura[data-ui-hero="dold"] .kort.hero { display:none !important; }
+    .aura[data-ui-roomtabs="dolj"] .topp .flikar { display:none !important; }
+    .aura[data-ui-smarttips="dolj"] .kort.forslag { display:none !important; }
+    .aura[data-ui-nav="etiketter"] .navk span { display:inline !important; font-size:8.5px; }
+    .aura[data-ui-nav="kompakt"] .nav { padding:6px 8px; gap:2px; } .aura[data-ui-nav="kompakt"] .navk { width:40px; height:42px; }
+    .aura[data-ui-therm="kompakt"] .vmkort .vp-rad, .aura[data-ui-therm="kompakt"] .rm-term .vp-rad { padding:6px 0; } .aura[data-ui-therm="kompakt"] .vmkort .vp-tal b { font-size:15px; }
+    .aura[data-ui-light="kompakt"] .enh { padding:10px 12px; } .aura[data-ui-light="kompakt"] .enh-txt { font-size:12px; }
+    .aura[data-ui-light="slider"] .enh.dim .enh-bar { height:6px; width:56%; left:14px; bottom:8px; opacity:1; }
+    .aura[data-ui-light="slider"] .enh-sl { position:absolute; left:10px; right:10px; bottom:6px; width:calc(100% - 20px); height:22px; opacity:0.001; cursor:ew-resize; z-index:3; }
+    @media (max-width:639px) { .aura[data-ui-cols="1"] .enheter { grid-template-columns:1fr !important; } }
+  `;
+  A.repaintSkal = (el) => {
+    if (!A.k || !el.shadowRoot) return;
+    A.skalK = JSON.stringify(A.k) + '|' + JSON.stringify(A.ui);
+    A.skalC = A.skal(A.k);
+    const sr = el.shadowRoot, frag = document.createElement('div');
+    frag.innerHTML = A.skalC;
+    const st = frag.querySelector('style'), aura = frag.querySelector('.aura'), prev = sr.querySelector('.aura');
+    if (prev && aura) {
+      sr.querySelector('style')?.remove();
+      if (st) sr.insertBefore(st, sr.firstChild);
+      prev.replaceWith(aura);
+    }
+  };
+  if (!A._customUiStorageBound) {
+    A._customUiStorageBound = true;
+    window.addEventListener('storage', (e) => {
+      if (e.key !== A.CUSTOM_UI_KEY) return;
+      A.ui = A.readCustomUi();
+      A.kort.forEach((el) => { A.repaintSkal(el); A.patcha(el); });
+    });
+  }
   const shTemaInit = (() => { const sh = A.sharedThemeRead(); return sh && sh.mode && !minne('tema') ? String(sh.mode) : ''; })();
   A.sida = minne('sida') || 'hem'; A.rum = minne('rum') || 'oversikt'; A.spelare = minne('spelare') || ''; A.dammVal = +minne('damm') || 0; A.temaVal = minne('tema') || shTemaInit || '';
   A.bussP = (() => { try { const x = JSON.parse(minne('buss') || 'null'); return x && x.t > Date.now() - 10 * 6e4 ? x : null; } catch (e) { return null; } })();
@@ -233,6 +347,7 @@ if (!window.Aura || window.Aura.v !== VER) {
           retur: o.retur || '', varmvatten: o.varmvatten || '', franluft: o.franluft || '', avluft: o.avluft || '',
           flakt: o.flakt || '', starter: o.starter || o.kompressorstarter || '', drifttid: o.drifttid || '' }; })(),
       automationerUrl: v._automationer_url ? String(v._automationer_url) : '',
+      anpassaUrl: v._anpassa_url ? String(v._anpassa_url) : '',
       notiserVisa: v._notiser != null && v._notiser !== false,
       notiser: lista(v._notiser).map(n => typeof n === 'string' ? { entity: n } : n || {}).filter(n => n.entity).map(n => ({
         e: n.entity, namn: n.namn || '', beskrivning: n.beskrivning != null ? String(n.beskrivning) : '', kategori: String(n.kategori || 'Enheter').trim(),
@@ -349,10 +464,14 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.hlButik = (x) => x.butik || (x.kedja === 'ica' && A.erbj.d && A.erbj.d.butik) || ((A.erbjKallor(A.k).find(q => q.kedja === x.kedja) || {}).butik) || (KEDJOR[x.kedja] || [''])[0] || '';
   A.kedjaAv = kedjaAv; A.KEDJOR = KEDJOR;
   A.hlKedja = (x, stor) => { const c = KEDJOR[x.kedja]; return c ? `<span class="hl-kedja ${stor ? 'stor' : ''}" style="--kb:${c[1]};--kt:${c[2]}">${c[0]}</span>` : `<span class="hl-kedja tom">${ik('mdi:storefront-outline', 13)}</span>`; };
-  A.sidor = (k) => A.SIDOR.filter(([id]) => (id !== 'portar' || k.portar.length) && (id !== 'varme' || k.varme.length) &&
+  A.sidor = (k) => {
+    const ui = A.ui || A.readCustomUi();
+    const hide = new Set((ui.hiddenTabs || []).map((t) => A.UI_TAB_MAP[t]).filter(Boolean));
+    return A.SIDOR.filter(([id]) => !hide.has(id) && (id !== 'portar' || k.portar.length) && (id !== 'varme' || k.varme.length) &&
     (id !== 'energi' || k.el || A.harSolBatt(k) || k.elbil) && (id !== 'sakerhet' || k.larm || k.kameror.length || k.dorrar.length) && (id !== 'vader' || k.vader))
     // Bara garage → sidan heter Garage
     .map(x => x[0] === 'portar' && k.portar.every(p => p.typ === 'garage') ? ['portar', 'Garage', 'mdi:garage-variant', 'Garage'] : x);
+  };
 
   // ═════════════ Produktbilder (ritade, tänds och rör sig) ═════════════
   const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -667,8 +786,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const sidor = A.sidor(k).map(s => s[0]);
     const visa = sidor.map(s => `.aura[data-sida="${s}"] .sida[data-p="${s}"]`).join(',');
     const aktiv = sidor.map(s => `.aura[data-sida="${s}"] .navk[data-v="${s}"]`).join(',');
-    const accR = A.resolveAccent(k.accent);
-    const acc = accR ? `--acc:${accR.acc};--acc2:${accR.acc2 || accR.acc};` : '';
+    const acc = A.customUiAccentCss(k);
     const sidIn = sidor.map(s => `.aura[data-sida="${s}"] .sida[data-p="${s}"]`).join(',');
     return `
     ${sidIn} { animation:sidain .28s ease-out both; }
@@ -725,6 +843,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .aura.aurora .nav-logo { background:linear-gradient(145deg, #D3FFF3, #8FE3CF 55%, #3FA88F); color:#062B24; }
     @media (prefers-reduced-motion: reduce) { .aura.aurora .bg::before { animation:none; } }
     .aura.aura.aura.aura { ${acc} }
+    ${A.customUiCss()}
     .aura *, .aura *::before, .aura *::after { box-sizing:border-box; }
     :where(.aura button) { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; -webkit-tap-highlight-color:transparent; text-align:inherit; }
     :where(.aura h1, .aura h2, .aura h3, .aura p) { margin:0; font-weight:inherit; }
@@ -3103,7 +3222,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       return `<button class="chip vtopp" data-a="sida" data-v="vader" style="--vt:${ton}"><span class="vtopp-ik">${A.vikon(c, 34, natt)}</span>
         <span class="vtopp-t"><b>${t != null ? Math.round(t) : '–'}<sup>°</sup></b><small>${esc(A.vtext(c))}</small></span>
         ${dag.temperature != null ? `<span class="vtopp-hl"><i>${ik('mdi:arrow-up-thin', 12)}${Math.round(dag.temperature)}°</i><i>${ik('mdi:arrow-down-thin', 12)}${dag.templow != null ? Math.round(dag.templow) + '°' : '–'}</i></span>` : ''}</button>`; })() : '';
-    const flikar = A.sida === 'hem' ? `<div class="flikar"><button class="flik ${A.rum === 'oversikt' ? 'pa' : ''}" data-a="rum" data-v="oversikt">Översikt</button>
+    const uiT = A.ui || A.readCustomUi();
+    const flikar = A.sida === 'hem' && uiT.roomTabs !== 'dolj' ? `<div class="flikar"><button class="flik ${A.rum === 'oversikt' ? 'pa' : ''}" data-a="rum" data-v="oversikt">Översikt</button>
       ${k.rum.map((r, i) => `<button class="flik ${String(A.rum) === String(i) ? 'pa' : ''}" data-a="rum" data-v="${i}">${esc(r.namn)}</button>`).join('')}</div>` : '';
     const nAkt = k.notiserVisa ? A.notisAktiva(k).filter(x => !A.notisSnoozad(x.id)).length : 0;
     const notKnapp = k.notiserVisa ? `<button class="chip notbell ${nAkt ? 'har' : ''}" data-a="notiser" aria-label="Notiser"><span class="vtopp-ik">${ik('mdi:bell-outline', 20)}</span>${nAkt ? '<i class="not-dot"></i>' : ''}</button>` : '';
@@ -3189,9 +3309,13 @@ if (!window.Aura || window.Aura.v !== VER) {
     const mata = harLampEffekt(info), w = mata ? effektW(info.effekt) : null;
     const sub = L.av ? 'Ej ansluten' : L.on ? (L.dim ? `Tänd · ${L.pct} %` : 'På') : 'Av';
     const watt = mata && w != null ? `<button class="enh-watt" data-a="info" data-e="${esc(info.effekt)}">${wattFmt(w)}${L.on ? '' : ' · Av'}</button>` : '';
+    const uiL = A.ui || A.readCustomUi();
+    const slider = uiL.lightStyle === 'slider' && L.dim && !L.av;
+    const bri = L.on && L.dim ? Math.max(1, Math.round((L.pct / 100) * 255)) : 1;
     return enhet({ namn: info.namn || namn(id), sub, watt, ikon: info.ikon || s.attributes.icon || 'mdi:lightbulb-outline',
       produkt: A.produkt(A.lamptyp(info, s), L.on, L.c), pa: L.on, dim: L.dim, av: L.av, c: L.c, fyll: L.on && L.dim ? L.pct : 0,
-      attr: `data-dim="${id}" data-pct="${L.pct}"`, ikA: (L.dim && !L.av) ? `data-a="ljuspanel" data-e="${id}" aria-label="Färg och ljusstyrka"` : "", tgl: `<span class="vxl ${L.on ? 'pa' : ''}"></span>` });
+      attr: `data-dim="${id}" data-pct="${L.pct}"`, ikA: (L.dim && !L.av) ? `data-a="ljuspanel" data-e="${id}" aria-label="Färg och ljusstyrka"` : "",
+      tgl: `<span class="vxl ${L.on ? 'pa' : ''}"></span>${slider ? `<input type="range" class="enh-sl" min="1" max="255" value="${bri}" data-a="ljusslide" data-e="${esc(id)}" aria-label="Ljusstyrka">` : ''}` });
   };
   const enhetRad = (id, k) => {
     if (id.startsWith('light.')) return lampEnhet(id, k);
@@ -6456,7 +6580,7 @@ if (!window.Aura || window.Aura.v !== VER) {
             const mall = `grid-template-columns:${k.spa ? 'minmax(0, 1.3fr) ' : ''}minmax(0, 1.4fr) repeat(${kol}, minmax(0, 1fr))`;
             return `<div class="lay hhlay ${k.spa ? 'medspa' : ''} ${k.handla ? 'medhl' : ''}" style="${mall}">${[...hoga, ...ovr].join('')}</div>`; })}
           ${sida('system', () => `<div class="lay syslay medsrv"><div class="sys-vanster">${k.server ? s('server', 'kort sys-srv') : ''}${s('halsa', 'kort rull-y sys-halsa')}</div>
-            <div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}</div>
+            <div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}${k.anpassaUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.anpassaUrl)}">${ik('mdi:palette', 22)}<span><b>Anpassa utseende</b><small>Kortstil, färger, layout &amp; flikar</small></span><em>→</em></button>` : ''}</div>
             <div class="kort flex-kol sys-batt">${kh('mdi:battery-heart-variant', 'Batterier')}<div class="rull-y sys-batt-l">${s('batterier', 'bat-lista')}</div>
               <div class="lankar">${LANKAR.map(([n, ikon, l, f]) => `<button class="lank" data-a="lank" data-v="${l}" style="--lc:${f}"><span class="lank-ik">${ik(ikon, 18)}</span>${n}</button>`).join('')}</div></div></div>`)}
         </div>
@@ -6569,7 +6693,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.render = (el, v) => {
     A.kort.add(el);
     A.haChrome.init();
-    const k = A.k = A.konf(v), nyckel = JSON.stringify(k);
+    A.ui = A.readCustomUi();
+    const k = A.k = A.konf(v), nyckel = JSON.stringify(k) + '|' + JSON.stringify(A.ui);
     if (A.skalK !== nyckel) { A.skalK = nyckel; A.skalC = A.skal(k); }
     clearTimeout(el._auraT);
     el._auraT = setTimeout(() => { A.patcha(el); A.haChrome.sync(); }, 0);
@@ -6582,6 +6707,17 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.patcha = (el) => {
     const rot = A.rot(el);
     if (!rot || !A.k) return;
+    A.ui = A.readCustomUi();
+    A.applyCustomUi(rot, A.ui);
+    if (!rot._uiSlideBound) {
+      rot._uiSlideBound = true;
+      rot.addEventListener('input', (ev) => {
+        const inp = ev.target.closest('.enh-sl');
+        if (!inp || !rot.contains(inp)) return;
+        const lid = inp.dataset.e, v = +inp.value;
+        if (lid && v) A.tj('light', 'turn_on', { entity_id: lid, brightness: v });
+      }, { passive: true });
+    }
     A.valkomstKoll(A.k);
     const k = A.k, sidor = A.sidor(k).map(x => x[0]);
     if (!sidor.includes(A.sida)) A.sida = 'hem';
