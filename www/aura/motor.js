@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.27.0";
+const VER = "3.28.0";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -38,7 +38,10 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.UI_TAB_MAP = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
   A.customUiDefaults = () => ({
     accent: null, radius: 'normal', cardStyle: 'standard', border: 'standard', density: 'normal', mobileCols: 2,
-    heroStyle: 'full', lightStyle: 'standard', thermostatStyle: 'standard', roomTabs: 'visa', navStyle: 'ikoner', smartTips: 'visa', hiddenTabs: [],
+    heroStyle: 'full', lightStyle: 'standard', thermostatStyle: 'standard', switchStyle: 'vipp', sceneStyle: 'brickor', energyStyle: 'standard',
+    roomTabs: 'visa', navStyle: 'ikoner', smartTips: 'visa', hiddenTabs: [],
+    chartCurve: 'mjuk', chartStroke: 'normal', chartFill: 'gradient', chartGrid: 'subtilt', chartDots: 'av',
+    gaugeStyle: 'bage', gaugeColor: 'accent', gaugeScale: 'pa',
   });
   A.normalizeCustomUi = (raw) => {
     const d = A.customUiDefaults(), o = { ...d };
@@ -52,8 +55,21 @@ if (!window.Aura || window.Aura.v !== VER) {
     o.density = pick(raw.density, ['kompakt', 'normal', 'luftig'], d.density);
     o.mobileCols = pick(+raw.mobileCols, [1, 2], d.mobileCols);
     o.heroStyle = pick(raw.heroStyle, ['full', 'kompakt', 'dold'], d.heroStyle);
-    o.lightStyle = pick(raw.lightStyle, ['standard', 'slider', 'kompakt'], d.lightStyle);
-    o.thermostatStyle = pick(raw.thermostatStyle, ['standard', 'kompakt'], d.thermostatStyle);
+    let ls = raw.lightStyle;
+    if (ls === 'kompakt') ls = 'rader';
+    o.lightStyle = pick(ls, ['standard', 'slider', 'rader', 'runda'], d.lightStyle);
+    o.thermostatStyle = pick(raw.thermostatStyle, ['standard', 'kompakt', 'linjar'], d.thermostatStyle);
+    o.switchStyle = pick(raw.switchStyle, ['vipp', 'punkt', 'varde'], d.switchStyle);
+    o.sceneStyle = pick(raw.sceneStyle, ['brickor', 'chips', 'rader'], d.sceneStyle);
+    o.energyStyle = pick(raw.energyStyle, ['standard', 'kompakt', 'detaljerad'], d.energyStyle);
+    o.chartCurve = pick(raw.chartCurve, ['mjuk', 'rak', 'steg'], d.chartCurve);
+    o.chartStroke = pick(raw.chartStroke, ['tunn', 'normal', 'tjock'], d.chartStroke);
+    o.chartFill = pick(raw.chartFill, ['gradient', 'platt', 'av'], d.chartFill);
+    o.chartGrid = pick(raw.chartGrid, ['subtilt', 'av', 'tydligt'], d.chartGrid);
+    o.chartDots = pick(raw.chartDots, ['av', 'toppar', 'alla'], d.chartDots);
+    o.gaugeStyle = pick(raw.gaugeStyle, ['bage', 'ring', 'stapel'], d.gaugeStyle);
+    o.gaugeColor = pick(raw.gaugeColor, ['accent', 'status', 'neutral'], d.gaugeColor);
+    o.gaugeScale = pick(raw.gaugeScale, ['pa', 'av'], d.gaugeScale);
     o.roomTabs = pick(raw.roomTabs, ['visa', 'dolj'], d.roomTabs);
     o.navStyle = pick(raw.navStyle, ['ikoner', 'etiketter', 'kompakt'], d.navStyle);
     o.smartTips = pick(raw.smartTips, ['visa', 'dolj'], d.smartTips);
@@ -72,6 +88,27 @@ if (!window.Aura || window.Aura.v !== VER) {
     const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     return L > 0.52 ? '#1E1A15' : '#fff';
   };
+  A.chartStrokePx = (ui) => {
+    const u = ui || A.ui || A.readCustomUi();
+    return { tunn: 1.5, normal: 2.5, tjock: 3.5 }[u.chartStroke] || 2.2;
+  };
+  A.chartLineD = (pts, curve) => {
+    if (!pts || !pts.length) return '';
+    if (curve === 'steg') {
+      let s = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) s += ` H${pts[i][0].toFixed(1)} V${pts[i][1].toFixed(1)}`;
+      return s;
+    }
+    if (curve === 'rak') return pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      d += ` Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)} T${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+    }
+    return d;
+  };
+  A.chartJoin = (curve) => (curve === 'steg' || curve === 'rak' ? 'miter' : 'round');
   A.accentPairFromHex = (hex) => {
     const acc = String(hex);
     return { acc, acc2: acc, ink: A.hexInk(acc) };
@@ -96,6 +133,17 @@ if (!window.Aura || window.Aura.v !== VER) {
     set('data-ui-hero', ui.heroStyle, d.heroStyle);
     set('data-ui-light', ui.lightStyle, d.lightStyle);
     set('data-ui-therm', ui.thermostatStyle, d.thermostatStyle);
+    set('data-ui-switch', ui.switchStyle, d.switchStyle);
+    set('data-ui-scene', ui.sceneStyle, d.sceneStyle);
+    set('data-ui-energy', ui.energyStyle, d.energyStyle);
+    set('data-ui-chart-curve', ui.chartCurve, d.chartCurve);
+    set('data-ui-chart-stroke', ui.chartStroke, d.chartStroke);
+    set('data-ui-chart-fill', ui.chartFill, d.chartFill);
+    set('data-ui-chart-grid', ui.chartGrid, d.chartGrid);
+    set('data-ui-chart-dots', ui.chartDots, d.chartDots);
+    set('data-ui-gauge-style', ui.gaugeStyle, d.gaugeStyle);
+    set('data-ui-gauge-color', ui.gaugeColor, d.gaugeColor);
+    set('data-ui-gauge-scale', ui.gaugeScale, d.gaugeScale);
     set('data-ui-nav', ui.navStyle, d.navStyle);
     set('data-ui-cols', ui.mobileCols === 1 ? '1' : '', '2');
     set('data-ui-smarttips', ui.smartTips, d.smartTips);
@@ -121,9 +169,34 @@ if (!window.Aura || window.Aura.v !== VER) {
     .aura[data-ui-nav="etiketter"] .navk span { display:inline !important; font-size:8.5px; }
     .aura[data-ui-nav="kompakt"] .nav { padding:6px 8px; gap:2px; } .aura[data-ui-nav="kompakt"] .navk { width:40px; height:42px; }
     .aura[data-ui-therm="kompakt"] .vmkort .vp-rad, .aura[data-ui-therm="kompakt"] .rm-term .vp-rad { padding:6px 0; } .aura[data-ui-therm="kompakt"] .vmkort .vp-tal b { font-size:15px; }
-    .aura[data-ui-light="kompakt"] .enh { padding:10px 12px; } .aura[data-ui-light="kompakt"] .enh-txt { font-size:12px; }
+    .aura[data-ui-therm="linjar"] .vmkort .vp-sp, .aura[data-ui-therm="linjar"] .rm-term .vp-sp { height:6px; border-radius:999px; background:linear-gradient(90deg, #5BA8F0, var(--acc), #E8694A); margin-top:8px; }
+    .aura[data-ui-light="rader"] .enheter { grid-template-columns:1fr !important; gap:6px !important; }
+    .aura[data-ui-light="rader"] .enh { display:grid; grid-template-columns:auto 1fr auto; align-items:center; min-height:52px; padding:8px 12px; }
+    .aura[data-ui-light="rader"] .enh-topp { grid-column:1; grid-row:1 / span 2; } .aura[data-ui-light="rader"] .enh-txt { grid-column:2; margin:0; } .aura[data-ui-light="rader"] .enh-bar, .aura[data-ui-light="rader"] .produkt { display:none; }
+    .aura[data-ui-light="runda"] .enh { align-items:center; text-align:center; padding:12px 8px; }
+    .aura[data-ui-light="runda"] .enh-ik, .aura[data-ui-light="runda"] button.enh-ik { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; margin:0 auto 6px; background:var(--yta2); }
+    .aura[data-ui-light="runda"] .enh.pa .enh-ik { background:color-mix(in srgb, var(--acc) 18%, var(--yta2)); color:var(--acc); }
     .aura[data-ui-light="slider"] .enh.dim .enh-bar { height:6px; width:56%; left:14px; bottom:8px; opacity:1; }
     .aura[data-ui-light="slider"] .enh-sl { position:absolute; left:10px; right:10px; bottom:6px; width:calc(100% - 20px); height:22px; opacity:0.001; cursor:ew-resize; z-index:3; }
+    .aura[data-ui-switch="punkt"] .vxl { width:11px; height:11px; min-width:11px; border-radius:50%; background:color-mix(in srgb, var(--dim) 80%, transparent); }
+    .aura[data-ui-switch="punkt"] .vxl::after { display:none; } .aura[data-ui-switch="punkt"] .vxl.pa { background:var(--ok); box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent); }
+    .aura[data-ui-switch="varde"] .vxl { width:auto; height:auto; background:transparent !important; border-radius:0; }
+    .aura[data-ui-switch="varde"] .vxl::after { display:none; } .aura[data-ui-switch="varde"] .vxl::before { content:attr(aria-label); font-size:11px; font-weight:900; color:var(--dim); }
+    .aura[data-ui-switch="varde"] .vxl.pa::before { content:'På'; color:var(--ok); }
+    .aura[data-ui-scene="chips"] [data-s="scener"] .scenlista { flex-direction:row; flex-wrap:wrap; }
+    .aura[data-ui-scene="chips"] [data-s="scener"] .scen { width:auto; flex:0 1 auto; border-radius:999px; padding:8px 14px; }
+    .aura[data-ui-scene="rader"] [data-s="scener"] .scen { flex-direction:row; align-items:center; border-radius:14px; }
+    .aura[data-ui-scene="rader"] [data-s="scener"] .scen-ik { width:32px; height:32px; border-radius:10px; }
+    .aura[data-ui-energy="kompakt"] .eh-kpi { grid-template-columns:repeat(2, minmax(0, 1fr)); } .aura[data-ui-energy="kompakt"] .eh-staplar { height:100px; }
+    .aura[data-ui-energy="detaljerad"] .eh-brk { gap:12px; } .aura[data-ui-energy="detaljerad"] .eh-kpi b { font-size:20px; }
+    .aura[data-ui-chart-grid="av"] .kl-graf .kl-band { opacity:0; }
+    .aura[data-ui-chart-grid="tydligt"] .kl-graf path[stroke-dasharray] { stroke-opacity:.55 !important; }
+    .aura[data-ui-chart-fill="platt"] .kl-graf linearGradient stop { stop-opacity:.22; }
+    .aura[data-ui-chart-fill="av"] .kl-graf path[fill]:not([fill="none"]) { opacity:0; }
+    .aura[data-ui-gauge-style="ring"] .kl-ring { transform:none; } .aura[data-ui-gauge-style="stapel"] .kl-fukt .kl-ring { display:none; }
+    .aura[data-ui-gauge-color="status"] .kl-ring .kl-ring-v { stroke:var(--ok); }
+    .aura[data-ui-gauge-color="neutral"] .kl-ring .kl-ring-v { stroke:var(--dim); }
+    .aura[data-ui-gauge-scale="av"] .kl-mm small { display:none; }
     @media (max-width:639px) { .aura[data-ui-cols="1"] .enheter { grid-template-columns:1fr !important; } }
   `;
   A.repaintSkal = (el) => {
@@ -3441,17 +3514,28 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (p.length >= 3) {
       const v = p.map(x => x.v), mn = Math.min(...v, 20), mx = Math.max(...v, 23), lo = Math.floor(mn - .3), hi = Math.ceil(mx + .3), W = 240, H = 64, t0 = Date.now() - 864e5;
       const y = (x) => H - 2 - (x - lo) / (hi - lo) * (H - 6), X = (tt) => (tt - t0) / 864e5 * W;
-      const pts = p.map(q => [X(q.t), y(q.v)]), d = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+      const ui = A.ui || A.readCustomUi();
+      const pts = p.map(q => [X(q.t), y(q.v)]), d = A.chartLineD(pts, ui.chartCurve);
+      const join = A.chartJoin(ui.chartCurve), sw = A.chartStrokePx(ui);
       const vmin = Math.min(...v), vmax = Math.max(...v), imin = v.indexOf(vmin), imax = v.indexOf(vmax), sist = pts[pts.length - 1];
       const mid = new Date(); mid.setHours(0, 0, 0, 0); const xm = X(+mid);
+      const gridOp = ui.chartGrid === 'tydligt' ? .42 : ui.chartGrid === 'av' ? 0 : .28;
+      const fillDef = ui.chartFill === 'platt'
+        ? `<defs><linearGradient id="a-klf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity=".08"/></linearGradient></defs>`
+        : ui.chartFill === 'av' ? ''
+        : `<defs><linearGradient id="a-klf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset=".7" stop-color="${col}" stop-opacity=".08"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+      const area = ui.chartFill === 'av' ? '' : `<path d="${d} L${sist[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="${ui.chartFill === 'platt' ? col : 'url(#a-klf)'}" fill-opacity="${ui.chartFill === 'platt' ? '.18' : '1'}"/>`;
+      let dots = '';
+      if (ui.chartDots === 'alla') dots = pts.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2" fill="${col}" vector-effect="non-scaling-stroke"/>`).join('');
+      else if (ui.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0].toFixed(1)}" cy="${pts[imin][1].toFixed(1)}" r="2.5" fill="#5BA8F0" vector-effect="non-scaling-stroke"/><circle cx="${pts[imax][0].toFixed(1)}" cy="${pts[imax][1].toFixed(1)}" r="2.5" fill="#E8694A" vector-effect="non-scaling-stroke"/>`;
       graf = `<div class="kl-graf"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          <defs><linearGradient id="a-klf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset=".7" stop-color="${col}" stop-opacity=".08"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+          ${fillDef}
           <rect x="0" y="${y(23).toFixed(1)}" width="${W}" height="${(y(20) - y(23)).toFixed(1)}" fill="var(--ok)" opacity=".09"/>
-          <path d="M0 ${y(23).toFixed(1)}H${W}M0 ${y(20).toFixed(1)}H${W}" stroke="var(--ok)" stroke-opacity=".28" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>
-          ${xm > 4 && xm < W - 4 ? `<path d="M${xm.toFixed(1)} 0V${H}" stroke="var(--rad)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : ''}
-          <path d="${d} L${sist[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="url(#a-klf)"/>
-          <path d="${d}" fill="none" stroke="${col}" stroke-width="7" stroke-opacity=".16" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-          <path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+          ${gridOp > 0 ? `<path d="M0 ${y(23).toFixed(1)}H${W}M0 ${y(20).toFixed(1)}H${W}" stroke="var(--ok)" stroke-opacity="${gridOp}" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>` : ''}
+          ${gridOp > 0 && xm > 4 && xm < W - 4 ? `<path d="M${xm.toFixed(1)} 0V${H}" stroke="var(--rad)" stroke-opacity="${gridOp}" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : ''}
+          ${area}
+          <path d="${d}" fill="none" stroke="${col}" stroke-width="${(sw * 2.6).toFixed(1)}" stroke-opacity=".16" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          <path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}</svg>
         <i class="kl-pkt" style="left:${(sist[0] / W * 100).toFixed(1)}%;top:${(sist[1] / H * 100).toFixed(1)}%;--kf:${col}"></i>
         <span class="kl-band" style="top:${(y(23) / H * 100).toFixed(1)}%">20–23°</span></div>
         <div class="kl-mm"><span>${ik('mdi:arrow-down-thin', 13)}${grad(vmin)}° <small>${hm(new Date(p[imin].t))}</small></span><span>Dygnet</span><span>${ik('mdi:arrow-up-thin', 13)}${grad(vmax)}° <small>${hm(new Date(p[imax].t))}</small></span></div>`;
