@@ -202,13 +202,34 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.effectiveMotorMode = () => AC.storedMotorMode() || AC.motorModeFromVars() || 'ljus';
 
+  AC.syncControls = (el) => {
+    const app = AC.rot(el);
+    if (!app) return;
+    app.querySelectorAll('[data-a="set"]').forEach((btn) => {
+      const k = btn.dataset.k;
+      const v = btn.dataset.v;
+      if (k === 'motorMode') btn.classList.toggle('på', String(v) === AC.storedMotorMode());
+      else if (k === 'mobileCols') btn.classList.toggle('på', +AC.cfg[k] === +v);
+      else if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) btn.classList.toggle('på', String(AC.cfg[k]) === String(v));
+    });
+    app.querySelectorAll('[data-a="accent"]').forEach((btn) => {
+      const hex = btn.dataset.v;
+      const på = (!hex && !AC.cfg.accent) || (hex && AC.cfg.accent && hex.toLowerCase() === AC.cfg.accent.toLowerCase());
+      btn.classList.toggle('på', på);
+    });
+    const pick = app.querySelector('[data-a="accent-pick"]');
+    if (pick) {
+      const custom = AC.cfg.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(AC.cfg.accent).toLowerCase());
+      pick.classList.toggle('på', !!custom);
+      if (custom && ACNorm.HEX.test(AC.cfg.accent)) pick.style.background = AC.cfg.accent;
+    }
+    app.classList.toggle('mork', AC.previewThemeClass() === 'mork');
+    AC.patchPreview(el);
+  };
+
   AC.persist = () => {
     AC.cfg = ACNorm.write(AC.cfg);
-    AC.kort.forEach((el) => {
-      el._cuVer = '';
-      AC.mount(el);
-      AC.patch(el);
-    });
+    AC.kort.forEach((el) => AC.syncControls(el));
   };
 
   AC.toast = (txt) => {
@@ -343,7 +364,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
           : `<span class="cu-prev-sw vipp"><i class="pa"></i></span>`;
     const scenes =
       c.sceneStyle === 'chips'
-        ? `<motion.div class="cu-prev-scen chips"><i>Mys</i><i class="pa">Hemma</i><i>Sov</i></motion.div>`
+        ? `<div class="cu-prev-scen chips"><i>Mys</i><i class="pa">Hemma</i><i>Sov</i></div>`
         : c.sceneStyle === 'rader'
           ? `<div class="cu-prev-scen rader"><span>Hemma</span><span>Mys</span></div>`
           : `<div class="cu-prev-scen brickor"><i class="pa">Hemma</i><i>Mys</i></div>`;
@@ -585,8 +606,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       <div class="cu-layout">
         <div class="cu-col-preview">${AC.previewBlock()}</div>
         <div class="cu-col-settings">
-          <CustomerReplace>
-          <motion.div class="cu-tabpanel ${AC.tab === 'utseende' ? 'på' : ''}" data-cu-panel="utseende">${AC.tabUtseende()}</motion.div>
+          <div class="cu-tabpanel ${AC.tab === 'utseende' ? 'på' : ''}" data-cu-panel="utseende">${AC.tabUtseende()}</div>
           <div class="cu-tabpanel ${AC.tab === 'diagram' ? 'på' : ''}" data-cu-panel="diagram">${AC.tabDiagram()}</div>
           <div class="cu-tabpanel ${AC.tab === 'kort' ? 'på' : ''}" data-cu-panel="kort">${AC.tabKort()}</div>
           <div class="cu-tabpanel ${AC.tab === 'backup' ? 'på' : ''}" data-cu-panel="backup">${AC.tabBackup()}</div>
