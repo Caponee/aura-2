@@ -255,6 +255,26 @@ Med `_rum: []` hämtas rummen och lamporna automatiskt från dina områden i Hom
 
 📖 **Den fullständiga guiden**, med alla inställningar, lampbilder, ikoner och felsökning, finns i [`Aura_instruktionsbok.md`](instruktionsbok/Aura_instruktionsbok.md).
 
+## 🎛️ Anpassa Aura
+
+Studion `www/aura/customize.js` styr exakt hur Hem ska se ut, med en levande förhandsvisning av din egen dashboard bredvid. Inget ändras hemma förrän du trycker **Spara**.
+
+- **Utseende:** 24 färgteman i ljust och mörkt, egna teman, form, yta, bakgrund, typsnitt och bilder av hemmet.
+- **Diagram:** åtta diagramstilar, 14 mätare, serier, rutnät, tidsspann och reglage.
+- **Kort och sidor:** vad som visas, i vilken ordning och i hur många kolumner. Dra och släpp på dator, håll och dra på telefon.
+- **Skärmen:** storlek, rörelser, viloskärm och natt, för just den enhet du sitter vid.
+- **Dela och ångra:** varje ändring kan tas tillbaka, och hela utseendet kan sparas som fil.
+
+Det du sparar som administratör gäller hela hemmet och ligger i Home Assistant. Val för skärmen ligger i den enhetens webbläsare.
+
+Stilmotorn finns i `www/aura/stil.js` och kopieras in i `motor.js` och `customize.js`. Ändra alltid i `stil.js` och kör sedan:
+
+```bash
+node scripts/bygg-stil.mjs            # kopierar in stilmotorn
+node scripts/test-stil.mjs            # alla val, färgteman, diagram och mätare
+node scripts/test-customize-parse.mjs # studion och äldre sparade val
+```
+
 ## 📁 Så ligger filerna
 
 | Katalog | Innehåll |

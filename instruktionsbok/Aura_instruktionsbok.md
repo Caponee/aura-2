@@ -850,6 +850,17 @@ Under **System → Utseende** byter du tema med ett tryck. Valet sparas i just d
 
 `_tema:` i `mitt_hem` (`ljus`, `linne`, `mork`, `noir`, `glas` eller `aurora`) bestämmer vad nya enheter startar med.
 
+### 9.3.1 Anpassa Aura
+
+I studion **Anpassa Aura** väljer du exakt hur Hem ska se ut. Förhandsvisningen är din riktiga dashboard, så du ser resultatet direkt.
+
+1. Välj en flik: Utseende, Diagram, Kort, Sidor, Skärm eller Mer.
+2. Ändra något. Förhandsvisningen går själv till sidan där det syns.
+3. Tryck **Prova på hela appen** om du vill se det i Hem först. Provet gäller bara din enhet och försvinner av sig självt efter 30 minuter.
+4. Tryck **Spara** när du är nöjd, eller **Ångra** för att backa ett steg i taget.
+
+Under **Mer** kan du spara utseendet som en fil, läsa in det på nytt, se allt du har ändrat och återställa.
+
 ### 9.4 Diagnos
 
 Uppe till höger i **System → Utseende** sitter en liten knapp. Den visar versionen (*v2.0.0*) – eller **"2 saknas"** i gult om något i `mitt_hem` pekar på en entitet som inte finns.

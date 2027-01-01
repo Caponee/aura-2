@@ -1,1086 +1,1251 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   AURA 2 · Anpassa (Customize Studio) v3
-   Mount: custom:button-card → window.AuraCustomize.render(el, hass, vars)
+   ANPASSA AURA 4 · studion där utseendet på "Hem · Aura 2" väljs
+   Valen räknas ut av stil.js, samma motor som dashboarden använder, och
+   förhandsvisningen är den riktiga dashboarden med hemmets egna värden.
+   Kortet i dashboarden anropar window.AuraCustomize.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
-/* ═══════════════════════════════════════════════════════════════════════════
-   AURA 2 · Anpassa (Customize Studio) v2
-   Mount: custom:button-card → window.AuraCustomize.render(el, hass, vars)
-   ═══════════════════════════════════════════════════════════════════════════ */
-const ACNorm = {
-  KEY: 'aura_custom_ui_v1',
-  HEX: /^#[0-9a-f]{6}$/i,
-  defaults() {
-    return {
-      accent: null,
-      radius: 'normal',
-      cardStyle: 'standard',
-      border: 'standard',
-      density: 'normal',
-      mobileCols: 2,
-      heroStyle: 'full',
-      lightStyle: 'standard',
-      thermostatStyle: 'standard',
-      switchStyle: 'vipp',
-      sceneStyle: 'brickor',
-      energyStyle: 'standard',
-      roomTabs: 'visa',
-      navStyle: 'ikoner',
-      smartTips: 'visa',
-      hiddenTabs: [],
-      chartCurve: 'mjuk',
-      chartStroke: 'normal',
-      chartFill: 'gradient',
-      chartGrid: 'subtilt',
-      chartDots: 'av',
-      gaugeStyle: 'bage',
-      gaugeColor: 'accent',
-      gaugeScale: 'pa',
-    };
-  },
-  allow: {
-    radius: ['skarp', 'normal', 'mjuk', 'rund'],
-    cardStyle: ['standard', 'platt', 'skugga', 'glas'],
-    border: ['standard', 'av', 'tydlig'],
-    density: ['kompakt', 'normal', 'luftig'],
-    mobileCols: [1, 2],
-    heroStyle: ['full', 'kompakt', 'dold'],
-    lightStyle: ['standard', 'slider', 'rader', 'runda'],
-    thermostatStyle: ['standard', 'kompakt', 'linjar'],
-    switchStyle: ['vipp', 'punkt', 'varde'],
-    sceneStyle: ['brickor', 'chips', 'rader'],
-    energyStyle: ['standard', 'kompakt', 'detaljerad'],
-    roomTabs: ['visa', 'dolj'],
-    navStyle: ['ikoner', 'etiketter', 'kompakt'],
-    smartTips: ['visa', 'dolj'],
-    chartCurve: ['mjuk', 'rak', 'steg'],
-    chartStroke: ['tunn', 'normal', 'tjock'],
-    chartFill: ['gradient', 'platt', 'av'],
-    chartGrid: ['subtilt', 'av', 'tydligt'],
-    chartDots: ['av', 'toppar', 'alla'],
-    gaugeStyle: ['bage', 'ring', 'stapel'],
-    gaugeColor: ['accent', 'status', 'neutral'],
-    gaugeScale: ['pa', 'av'],
-    tabKeys: ['belysning', 'klimat', 'media', 'energi', 'vader', 'rutiner'],
-  },
-  pick(v, list, d) {
-    return list.includes(v) ? v : d;
-  },
-  normalize(raw) {
-    const d = ACNorm.defaults();
-    if (!raw || typeof raw !== 'object') return d;
-    const o = { ...d };
-    if (raw.accent == null || raw.accent === '') o.accent = null;
-    else if (ACNorm.HEX.test(String(raw.accent))) o.accent = String(raw.accent);
-    else o.accent = null;
-    const pick = ACNorm.pick;
-    o.radius = pick(raw.radius, ACNorm.allow.radius, d.radius);
-    o.cardStyle = pick(raw.cardStyle, ACNorm.allow.cardStyle, d.cardStyle);
-    o.border = pick(raw.border, ACNorm.allow.border, d.border);
-    o.density = pick(raw.density, ACNorm.allow.density, d.density);
-    o.mobileCols = pick(+raw.mobileCols, ACNorm.allow.mobileCols, d.mobileCols);
-    o.heroStyle = pick(raw.heroStyle, ACNorm.allow.heroStyle, d.heroStyle);
-    let ls = raw.lightStyle;
-    if (ls === 'kompakt') ls = 'rader';
-    o.lightStyle = pick(ls, ACNorm.allow.lightStyle, d.lightStyle);
-    o.thermostatStyle = pick(raw.thermostatStyle, ACNorm.allow.thermostatStyle, d.thermostatStyle);
-    o.switchStyle = pick(raw.switchStyle, ACNorm.allow.switchStyle, d.switchStyle);
-    o.sceneStyle = pick(raw.sceneStyle, ACNorm.allow.sceneStyle, d.sceneStyle);
-    o.energyStyle = pick(raw.energyStyle, ACNorm.allow.energyStyle, d.energyStyle);
-    o.roomTabs = pick(raw.roomTabs, ACNorm.allow.roomTabs, d.roomTabs);
-    o.navStyle = pick(raw.navStyle, ACNorm.allow.navStyle, d.navStyle);
-    o.smartTips = pick(raw.smartTips, ACNorm.allow.smartTips, d.smartTips);
-    o.chartCurve = pick(raw.chartCurve, ACNorm.allow.chartCurve, d.chartCurve);
-    o.chartStroke = pick(raw.chartStroke, ACNorm.allow.chartStroke, d.chartStroke);
-    o.chartFill = pick(raw.chartFill, ACNorm.allow.chartFill, d.chartFill);
-    o.chartGrid = pick(raw.chartGrid, ACNorm.allow.chartGrid, d.chartGrid);
-    o.chartDots = pick(raw.chartDots, ACNorm.allow.chartDots, d.chartDots);
-    o.gaugeStyle = pick(raw.gaugeStyle, ACNorm.allow.gaugeStyle, d.gaugeStyle);
-    o.gaugeColor = pick(raw.gaugeColor, ACNorm.allow.gaugeColor, d.gaugeColor);
-    o.gaugeScale = pick(raw.gaugeScale, ACNorm.allow.gaugeScale, d.gaugeScale);
-    const ht = Array.isArray(raw.hiddenTabs) ? raw.hiddenTabs : [];
-    o.hiddenTabs = [...new Set(ht.map((x) => String(x).toLowerCase()).filter((x) => ACNorm.allow.tabKeys.includes(x)))];
+const AC_VER = '4.0.0';
+/* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
+const STIL = (() => {
+  const VERSION = 4;
+  // Testversionen av Aura får ett eget utrymme (AURA_RYMD), så att den aldrig rör den riktiga
+  const RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
+  const NYCKEL = 'aura' + RYMD;
+  const klamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
+
+  // ───────────── Färgräkning ─────────────
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const delar = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const tillHex = (r, g, b) => '#' + [r, g, b].map((v) => klamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  const gam = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  const lyster = (h) => { const [r, g, b] = delar(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const kontrast = (a, b) => { const x = lyster(a), y = lyster(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // OKLCH: ljushet, mättnad och kulör så som ögat ser dem
+  const tillOk = (h) => {
+    const [r, g, b] = delar(h).map(lin);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  };
+  const rakOk = (L, C, H) => {
+    const a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180);
+    const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  };
+  // Går färgen inte att visa på skärmen sänks mättnaden tills den gör det
+  const franOk = (L, C, H) => { let c = Math.max(0, C), v = rakOk(L, c, H); for (let i = 0; i < 40 && v.some((x) => x < -0.0008 || x > 1.0008); i++) { c *= 0.92; v = rakOk(L, c, H); } return tillHex(...v.map((x) => gam(klamp(x, 0, 1)))); };
+  const blanda = (a, b, t) => { const x = delar(a), y = delar(b); return tillHex(...x.map((v, i) => v + (y[i] - v) * t)); };
+  const genom = (h, a) => `rgba(${delar(h).join(',')},${a})`;
+  const blackPa = (h) => (kontrast(h, '#FFFFFF') >= 3.9 ? '#FFFFFF' : franOk(0.2, Math.min(0.03, tillOk(h)[1] * 0.3), tillOk(h)[2]));
+  // Flyttar färgens ljushet tills den syns mot bakgrunden – kulören behålls
+  const passa = (h, mot, min) => {
+    if (kontrast(h, mot) >= min) return h;
+    const [L, C, H] = tillOk(h), upp = lyster(mot) < 0.25;
+    for (let i = 1; i <= 40; i++) { const n = franOk(klamp(L + (upp ? 1 : -1) * i * 0.015, 0.05, 0.99), C, H); if (kontrast(n, mot) >= min) return n; }
+    return upp ? '#FFFFFF' : '#111111';
+  };
+
+  // ───────────── Paletter ─────────────
+  // Varje palett finns i ljust och mörkt. h/c = ytornas kulör och mättnad, l/m = accent och glans i ljust och mörkt
+  const PALETTER = [
+    { id: 'klassisk', namn: 'Klassisk', under: 'Kräm & brons, marin & indigo', sig: 'ljus' },
+    { id: 'noir', namn: 'Noir', under: 'Svart & champagne', sig: 'mork' },
+    { id: 'glas', namn: 'Glas', under: 'Ert foto bakom frostat glas', sig: 'mork' },
+    { id: 'linne', namn: 'Linne', under: 'Varmvitt & salvia', sig: 'ljus' },
+    { id: 'aurora', namn: 'Aurora', under: 'Norrsken bakom glas', sig: 'mork' },
+    { id: 'havre', namn: 'Havre', under: 'Ljung, halm & honung', h: 92, c: 0.017, l: ['#8A7340', '#C4AE78'], m: ['#DCC78F', '#F3E6C2'] },
+    { id: 'eukalyptus', namn: 'Eukalyptus', under: 'Blågrönt & stillsamt', h: 172, c: 0.011, l: ['#3C7C71', '#86B9AE'], m: ['#8ECFC1', '#C9EFE6'] },
+    { id: 'dimma', namn: 'Dimma', under: 'Svalt grått & ljusblått', h: 248, c: 0.007, l: ['#54728D', '#9DB6CB'], m: ['#AEC9E0', '#DCEBF7'] },
+    { id: 'terrakotta', namn: 'Terrakotta', under: 'Bränd lera & sand', h: 48, c: 0.016, l: ['#B5553A', '#DE977B'], m: ['#F09E7E', '#FBD0BC'] },
+    { id: 'skiffer', namn: 'Skiffer', under: 'Blågrå sten', h: 262, c: 0.013, l: ['#435F8A', '#8CA4CB'], m: ['#9FBAE6', '#D3E1F8'] },
+    { id: 'hamn', namn: 'Hamn', under: 'Djupt vatten & cyan', h: 236, c: 0.019, l: ['#12698F', '#5FABCB'], m: ['#62C2EC', '#B8E6FA'] },
+    { id: 'skymning', namn: 'Skymning', under: 'Violett & rosa himmel', h: 308, c: 0.015, l: ['#7A55AE', '#C98FC4'], m: ['#C6A5F4', '#F4C2DE'] },
+    { id: 'glod', namn: 'Glöd', under: 'Kol & eldsken', h: 52, c: 0.013, l: ['#C4531B', '#EE9A5C'], m: ['#FF9C58', '#FFD09A'] },
+    { id: 'fjall', namn: 'Fjäll', under: 'Glaciär & klippa', h: 205, c: 0.012, l: ['#2A7681', '#78B3BA'], m: ['#82D2D9', '#CDF1F3'] },
+    { id: 'lingon', namn: 'Lingon', under: 'Djuprött & tuva', h: 16, c: 0.011, l: ['#A62B45', '#D97F90'], m: ['#F58C9F', '#FCCAD2'] },
+    { id: 'blabar', namn: 'Blåbär', under: 'Indigo & natt', h: 279, c: 0.019, l: ['#484EB6', '#9196E3'], m: ['#A5ABFF', '#D9DBFF'] },
+    { id: 'kantarell', namn: 'Kantarell', under: 'Guldgult & skogsbryn', h: 82, c: 0.016, l: ['#A8730A', '#E0B14C'], m: ['#F5C04A', '#FDE6A8'] },
+    { id: 'citrus', namn: 'Citrus', under: 'Lime & morgonljus', h: 118, c: 0.014, l: ['#667E0F', '#A9C04C'], m: ['#C8E060', '#ECF7B4'] },
+    { id: 'mynta', namn: 'Mynta', under: 'Friskt grönt', h: 162, c: 0.012, l: ['#128068', '#61BDA3'], m: ['#6FE2C1', '#C2F7E5'] },
+    { id: 'pion', namn: 'Pion', under: 'Rosa & rosenblad', h: 356, c: 0.012, l: ['#B53D6C', '#E590B1'], m: ['#F89DC1', '#FDD3E3'] },
+    { id: 'mossa', namn: 'Mossa', under: 'Skogsmark & granbarr', h: 138, c: 0.014, l: ['#4C7434', '#9CBD84'], m: ['#A9D48A', '#DCF2C9'] },
+    { id: 'kakao', namn: 'Kakao', under: 'Choklad & grädde', h: 62, c: 0.018, l: ['#8A5533', '#C79A78'], m: ['#DDB08C', '#F5DDC7'] },
+    { id: 'plommon', namn: 'Plommon', under: 'Mörkt & moget', h: 338, c: 0.014, l: ['#87406F', '#C58DB3'], m: ['#E2A3D0', '#F7D9EC'] },
+    { id: 'kol', namn: 'Kol', under: 'Bara svart & vitt', h: 260, c: 0.002, l: ['#232326', '#6B6B71'], m: ['#EDEDF0', '#FFFFFF'] },
+  ];
+  const PAL = Object.fromEntries(PALETTER.map((p) => [p.id, p]));
+  // Äldre temanamn ↔ palett och läge
+  const TEMAN = { ljus: ['klassisk', 1], mork: ['klassisk', 0], noir: ['noir', 0], glas: ['glas', 0], linne: ['linne', 1], aurora: ['aurora', 0] };
+  const BASTON = { varm: [70, 0.014], neutral: [260, 0.002], sval: [248, 0.012] };
+  const STATUS = { l: { ok: '#388F5A', varn: '#B47A12', fel: '#D0503F', info: '#3B7DD8' }, m: { ok: '#6FCF97', varn: '#F0BC55', fel: '#F07F74', info: '#7DB4F0' } };
+
+  const ytor = (h, c, ljus) => (ljus
+    ? { bg: franOk(0.927, c * 0.95, h), yta: franOk(0.984, c * 0.36, h), yta2: franOk(0.954, c * 0.62, h), yta3: franOk(0.914, c * 0.95, h), text: franOk(0.225, c * 0.8, h) }
+    : { bg: franOk(0.148, c * 0.75, h), yta: franOk(0.208, c * 0.95, h), yta2: franOk(0.251, c * 1.05, h), yta3: franOk(0.308, c * 1.15, h), text: franOk(0.968, c * 0.45, h) });
+  // Signaturernas ytor: de ursprungliga temana ordagrant, plus deras motsvarighet för dag eller natt
+  const SIGNATUR = {
+    'klassisk-l': { bg: '#ECE6DD', yta: '#FBF9F5', yta2: '#F2EDE5', yta3: '#E7E0D5', text: '#1E1A15', acc: '#B07D3A', acc2: '#D9B072', ink: '#FFFFFF', g1: '#F7F2EA', g2: '#E2D6C4', ok: '#3E9A62', varn: '#C68A1A', fel: '#D0503F', info: '#3B7DD8' },
+    'klassisk-m': { bg: '#080A15', yta: '#111427', yta2: '#181C34', yta3: '#222744', text: '#EEF0FF', acc: '#7568FF', acc2: '#A69EFF', ink: '#FFFFFF', g1: '#7568FF', g2: '#1E6BFF', ok: '#4ADE80', varn: '#FBBF24', fel: '#FB7185', info: '#60A5FA' },
+    'noir-m': { bg: '#0D0B09', yta: '#1B1815', yta2: '#25211D', yta3: '#332E28', text: '#F7F1E8', acc: '#D4AF7A', acc2: '#F0D9AE', ink: '#1B150D', g1: '#D4AF7A', g2: '#6B4523', ok: '#7CC9A0', varn: '#E8B85C', fel: '#E3806F', info: '#8DB4DE' },
+    'noir-l': { bg: '#F1EEE8', yta: '#FFFFFF', yta2: '#F7F4EE', yta3: '#E9E3D8', text: '#14110D', acc: '#94702F', acc2: '#CFAE6E', ink: '#FFFFFF', g1: '#FFFFFF', g2: '#E4DACA', ok: '#2F8A57', varn: '#B87A10', fel: '#C4452F', info: '#2F6FC4' },
+    'glas-m': { bg: '#07080A', yta: '#141210', yta2: '#1E1B17', yta3: '#2A2620', text: '#FFFFFF', acc: '#F3D7A4', acc2: '#FFF1D6', ink: '#1D150A', g1: '#5A4632', g2: '#14100C', ok: '#7CC9A0', varn: '#E8B85C', fel: '#E3806F', info: '#8DB4DE' },
+    'glas-l': { bg: '#DFE3E8', yta: '#F7F8FA', yta2: '#ECEFF2', yta3: '#DCE1E6', text: '#14171C', acc: '#8C6224', acc2: '#C79A54', ink: '#FFFFFF', g1: '#FFFFFF', g2: '#C9D3DD', ok: '#2F8A57', varn: '#B0740C', fel: '#C4452F', info: '#2F6FC4' },
+    'linne-l': { bg: '#E9ECE4', yta: '#FBFCF8', yta2: '#F0F3EB', yta3: '#E2E7DA', text: '#1B211C', acc: '#6F8F6A', acc2: '#A9C49B', ink: '#FFFFFF', g1: '#F7F8F1', g2: '#D3DDC8', ok: '#3E9A62', varn: '#C68A1A', fel: '#D0503F', info: '#3B7DD8' },
+    'linne-m': { bg: '#0D110D', yta: '#171D17', yta2: '#1F2720', yta3: '#2B352B', text: '#EFF4EC', acc: '#A6C69A', acc2: '#D3E6C8', ink: '#11190F', g1: '#54704E', g2: '#3B4A2C', ok: '#7CC9A0', varn: '#E3BB63', fel: '#E68A7A', info: '#8DB4DE' },
+    'aurora-m': { bg: '#04060D', yta: '#0C1120', yta2: '#151C30', yta3: '#202A44', text: '#FFFFFF', acc: '#8FE3CF', acc2: '#D3FFF3', ink: '#062B24', g1: '#18A88E', g2: '#6A47D6', ok: '#7FDDAE', varn: '#F0C568', fel: '#F58C8C', info: '#8BBBF7' },
+    'aurora-l': { bg: '#E6F0F2', yta: '#F8FBFC', yta2: '#ECF3F5', yta3: '#DBE6EA', text: '#10201F', acc: '#1B8370', acc2: '#6CC9B5', ink: '#FFFFFF', g1: '#A5E8D8', g2: '#CFC0F7', ok: '#2F8A57', varn: '#B0740C', fel: '#C4452F', info: '#2F6FC4' },
+  };
+  const NATIV = { 'klassisk-l': 'ljus', 'klassisk-m': 'mork', 'noir-m': 'noir', 'glas-m': 'glas', 'linne-l': 'linne', 'aurora-m': 'aurora' };
+  const GLASIGA = new Set(['glas-m', 'glas-l', 'aurora-m', 'aurora-l']);
+
+  const egenPalett = (s, id) => (s && Array.isArray(s.egna) ? s.egna : []).find((p) => 'egen:' + p.id === id) || null;
+  const paletten = (s, id) => PAL[id] || (egenPalett(s, id) ? { ...egenPalett(s, id), id } : null);
+
+  // Alla färger för en palett i ett läge. Används av dashboarden, fönstren, diagrammen och studions bilder
+  const farger = (s, id, ljus) => {
+    const p = paletten(s, id) || PAL.klassisk, lm = ljus ? 'l' : 'm', sig = SIGNATUR[`${p.id}-${lm}`];
+    let t;
+    if (sig) t = { ...sig };
+    else if (p.acc) {
+      // Egen palett: grundton, accent och glans valda av användaren
+      const [bh, bc] = BASTON[p.bas] || BASTON.neutral, ah = tillOk(p.acc), ton = klamp(p.ton == null ? 30 : +p.ton, 0, 100) / 100;
+      const h = ton > 0.02 && p.bas === 'neutral' ? ah[2] : bh, c = p.bas === 'neutral' ? 0.002 + ton * 0.022 : bc * (0.4 + ton * 1.5);
+      const y = ytor(h, c, ljus), acc = passa(p.acc, y.yta, ljus ? 3.9 : 4);
+      t = { ...y, acc, acc2: p.acc2 && HEX.test(p.acc2) ? p.acc2 : franOk(klamp(tillOk(acc)[0] + 0.13, 0, 0.96), tillOk(acc)[1] * 0.72, tillOk(acc)[2]), g1: ljus ? '#FFFFFF' : acc, g2: ljus ? y.yta3 : franOk(0.42, Math.min(0.12, ah[1]), (ah[2] + 50) % 360), ...STATUS[lm] };
+    } else {
+      const y = ytor(p.h, p.c, ljus), [acc, acc2] = p[lm];
+      t = { ...y, acc, acc2, g1: ljus ? franOk(0.985, p.c * 0.3, p.h) : acc, g2: ljus ? franOk(0.885, p.c * 1.5, p.h) : franOk(0.45, Math.min(0.13, tillOk(acc)[1] + 0.01), (tillOk(acc)[2] + 48) % 360), ...STATUS[lm] };
+    }
+    if (s && s.accent && HEX.test(s.accent)) {
+      t.acc = s.exakt ? s.accent : passa(s.accent, t.yta, ljus ? 3.9 : 3.6);
+      const [L, C, H] = tillOk(t.acc);
+      t.acc2 = s.accent2 && HEX.test(s.accent2) ? s.accent2 : franOk(klamp(L + 0.12, 0, 0.97), C * 0.74, H); t.ink = null; t.egen = true;
+    } else if (s && s.accent2 && HEX.test(s.accent2)) { t.acc2 = s.accent2; t.egen = true; }
+    for (const [n, f] of [['ok', 'statusOk'], ['varn', 'statusVarn'], ['fel', 'statusFel'], ['info', 'statusInfo']]) if (s && s[f] && HEX.test(s[f])) { t[n] = s.exakt ? s[f] : passa(s[f], t.yta, 2.6); t.status = true; }
+    if (!t.ink) t.ink = blackPa(t.acc);
+    t.id = p.id; t.ljus = !!ljus; t.nyckel = `${p.id}-${lm}`; t.glas = GLASIGA.has(t.nyckel); t.nativ = NATIV[t.nyckel] || '';
+    t.tema = t.nativ || `${p.id}-${ljus ? 'ljus' : 'mork'}`;
+    t.dim = genom(t.text, ljus ? 0.6 : 0.64); t.svag = genom(t.text, ljus ? 0.38 : 0.42); t.rad = genom(t.text, ljus ? 0.08 : 0.07); t.tog = ljus ? blanda(t.yta3, t.text, 0.07) : genom(t.text, 0.16);
+    t.kant = t.glas ? (ljus ? 'rgba(255,255,255,.72)' : 'rgba(255,255,255,.14)') : ljus ? genom(blanda(t.text, t.acc, 0.3), 0.09) : genom(t.text, 0.09);
+    t.skugga = ljus ? `0 1px 2px ${genom(t.text, 0.05)}, 0 20px 44px -26px ${genom(blanda(t.text, t.acc, 0.25), 0.36)}` : `inset 0 1px 0 ${genom(t.text, 0.055)}, 0 24px 50px -28px rgba(0,0,0,.92)`;
+    return t;
+  };
+  const tokCss = (t) => {
+    const g = t.glas, d = (a) => (t.ljus ? `rgba(255,255,255,${a})` : `rgba(255,255,255,${a})`);
+    return `--bg:${t.bg};--yta:${g ? d(t.ljus ? 0.62 : 0.075) : t.yta};--yta2:${g ? d(t.ljus ? 0.56 : 0.09) : t.yta2};--yta3:${g ? (t.ljus ? genom(t.text, 0.13) : d(0.14)) : t.yta3};--text:${t.text};--dim:${t.dim};--svag:${t.svag};--kant:${t.kant};--acc:${t.acc};--acc2:${t.acc2};--acc-ink:${t.ink};--tog:${t.tog};--ok:${t.ok};--varn:${t.varn};--fel:${t.fel};--info:${t.info};--skugga:${t.skugga};--rad:${t.rad};`;
+  };
+  // Seriefärger i diagram: sex färger som hör ihop med paletten, eller en egen uppsättning
+  const SERIER = {
+    jord: ['#B5794A', '#8C9A5B', '#C9A24D', '#6F7F86', '#A65F4E', '#D3B58C'], hav: ['#2F7FB5', '#4FB3BF', '#7C8FD6', '#A7D3E8', '#2B9B8A', '#5A6FA8'], skog: ['#4E8A5B', '#9DB46A', '#C7A24A', '#5E9E95', '#7D6B4F', '#B7CFA5'],
+    bar: ['#B5345A', '#7A55AE', '#E08AA6', '#4F58B8', '#D9694E', '#C3A1DE'], neon: ['#22D3EE', '#A78BFA', '#F472B6', '#FACC15', '#4ADE80', '#FB923C'], gra: ['#5B6068', '#8A9099', '#B4B9C0', '#3E434A', '#9EA5AE', '#737983'],
+  };
+  const serier = (s, t) => {
+    if (s.serier === 'egna' && s.serieEgna.length) return [0, 1, 2, 3, 4, 5].map((i) => s.serieEgna[i % s.serieEgna.length]);
+    if (SERIER[s.serier]) return SERIER[s.serier].map((f) => passa(f, t.yta, 1.9));
+    const [L, C, H] = tillOk(t.acc), c = klamp(C, 0.06, 0.14);
+    return [t.acc, ...[52, 150, 205, 265, 318].map((d, i) => franOk(klamp(L + (i % 2 ? 0.05 : -0.03), 0.45, 0.86), c, (H + d) % 360))];
+  };
+
+  // En mätares färg i diagrammen: temats accent, eller platsen i den valda färgserien
+  const SERIEPLATS = { temperatur: 0, fukt: 1, vatten: 1, effekt: 2, energi: 2, ljus: 2, batteri: 3, pris: 4, luft: 5, ovrigt: 0 };
+  const seriefarg = (s, t, sort, annars) => (s.serier === 'tema' ? annars || 'var(--acc)' : serier(s, t)[SERIEPLATS[sort] || 0]);
+
+  // ───────────── Alla val, med standardvärden som ger dagens utseende ─────────────
+  const VAL = (d, ...l) => ({ typ: 'val', d, l }), TAL = (d, min, max, steg, tomt) => ({ typ: 'tal', d, min, max, steg, tomt }), JA = (d) => ({ typ: 'ja', d }), FARG = () => ({ typ: 'farg', d: null }), TXT = (d, max) => ({ typ: 'txt', d, max });
+  const LISTA = (l) => ({ typ: 'lista', d: [], l }), KARTA = (max) => ({ typ: 'karta', d: {}, max }), KLOCKA = (d) => ({ typ: 'klocka', d });
+  const MATARE = ['streck', 'tavla', 'bage', 'ring', 'linjal', 'stapel', 'vatska', 'tank', 'batteri', 'puls', 'luft', 'sol', 'himmel', 'termometer'];
+  const SORTER = { temperatur: 'streck', fukt: 'vatska', batteri: 'batteri', effekt: 'puls', energi: 'ring', pris: 'tavla', ljus: 'sol', luft: 'luft', vatten: 'tank', ovrigt: 'bage' };
+  const SORTNAMN = { temperatur: ['Temperatur', 'mdi:thermometer'], fukt: ['Fuktighet', 'mdi:water-percent'], batteri: ['Batterier', 'mdi:battery-60'], effekt: ['Effekt', 'mdi:flash'], energi: ['Energi', 'mdi:lightning-bolt-outline'], pris: ['Pris', 'mdi:cash'], ljus: ['Ljus', 'mdi:white-balance-sunny'], luft: ['Luftkvalitet', 'mdi:weather-windy'], vatten: ['Vatten', 'mdi:water'], ovrigt: ['Andra mätare', 'mdi:gauge'], kontakt: ['Dörrar, rörelse & larm', 'mdi:door'] };
+  const SIDOR = ['hem', 'ljus', 'media', 'energi', 'sakerhet', 'vader', 'varme', 'portar', 'hushall', 'system'];
+  // Korten på varje sida: id och namn. Hem kan också låna kort från de andra sidorna
+  const KORT = {
+    hem: [['hero', 'Bilden av hemmet'], ['enheter', 'Lampor & enheter'], ['klimat', 'Klimat'], ['forslag', 'Smart förslag'], ['mediamini', 'Spelas nu'], ['vaderkort', 'Väder'], ['elmini', 'Elpris'], ['hemma', 'Hushållet']],
+    ljus: [['scener', 'Scener'], ['ljusrum', 'Lampor rum för rum']], media: [['media', 'Spelaren'], ['bib', 'Sök & bibliotek']],
+    energi: [['elnu', 'Elpris just nu'], ['topplaster', 'Vad som drar mest'], ['elbil', 'Elbilen'], ['elgraf', 'Timpriser'], ['elapp', 'Vad kostar det?'], ['solkort', 'Sol & batteri'], ['vpdrift', 'Värmepumpens drift'], ['elhist', 'Förbrukning över tid'], ['elstat', 'Elpriset i siffror']],
+    sakerhet: [['larm', 'Larmet'], ['kameror', 'Kameror'], ['handelser', 'Händelser'], ['skydd', 'Dörrar & fönster']],
+    vader: [['vnu', 'Vädret just nu'], ['vsido', 'Sol, måne & varningar'], ['vkoll', 'Kläder & råd'], ['vute', 'Ute i detalj'], ['vprog', 'Prognos']],
+    varme: [['vmlagen', 'Lägen'], ['varmepump', 'Värmepumpen'], ['rumklimat', 'Daggpunkt & frostvakt'], ['varmekort', 'Termostater']], portar: [['portlagen', 'Lägen'], ['portgrupp', 'Gardiner & portar']],
+    hushall: [['spa', 'Spabadet'], ['handla', 'Handla'], ['todo', 'Kom ihåg'], ['kaffe', 'Kaffe'], ['dammsugare', 'Dammsugare'], ['buss', 'Bussen'], ['vaxter', 'Växter'], ['kalender', 'Kalender']],
+    system: [['server', 'Servern'], ['halsa', 'Hälsa'], ['tema', 'Utseende'], ['batterier', 'Batterier']],
+  };
+  const LANA = ['scener', 'elnu', 'elgraf', 'topplaster', 'elhist', 'vpdrift', 'varmepump', 'larm', 'vprog', 'handla', 'kalender', 'dammsugare', 'kaffe', 'buss', 'spa', 'server', 'halsa', 'batterier'], HEMKORT = KORT.hem.map((x) => x[0]).concat(LANA), HEMSTD = [['klimat', 'forslag', 'mediamini'], ['hero', 'enheter'], ['vaderkort', 'hemma', 'elmini']];
+  const SCHEMA = {
+    // Färg
+    palett: { typ: 'palett', d: '' }, lage: VAL('tema', 'tema', 'ljus', 'mork', 'auto', 'sol', 'tid'), nattPalett: { typ: 'palett', d: '' }, dagFran: KLOCKA('07:00'), nattFran: KLOCKA('21:00'),
+    accent: FARG(), accent2: FARG(), exakt: JA(false), fyllning: VAL('skimmer', 'skimmer', 'slat', 'tonad'), egna: { typ: 'egna', d: [] },
+    statusOk: FARG(), statusVarn: FARG(), statusFel: FARG(), statusInfo: FARG(),
+    // Form
+    radie: TAL(20, 0, 40, 1), knappform: VAL('pill', 'pill', 'mjuk', 'skarp', 'fyrkant'), ikonform: VAL('rund', 'rund', 'mjuk', 'utan'),
+    // Kort
+    yta: VAL('tema', 'tema', 'fylld', 'kontur', 'platt', 'glas'), opacitet: TAL(null, 0, 100, 5, true), oskarpa: TAL(null, 0, 40, 2, true), kant: VAL('tema', 'tema', 'av', 'tunn', 'tydlig', 'accent'), skugga: VAL('tema', 'tema', 'av', 'mjuk', 'djup'),
+    tathet: VAL('normal', 'kompakt', 'normal', 'luftig'), gap: VAL(0, 0, 8, 12, 16, 20, 24), rubrik: VAL('versal', 'versal', 'vanlig', 'stor'), fonster: VAL('tema', 'tema', 'glas'),
+    // Bakgrund
+    bg: VAL('tema', 'tema', 'farg', 'toning', 'bild'), bgFarg: FARG(), bgFarg2: FARG(), bgVinkel: TAL(160, 0, 360, 5), bgBild: TXT('', 400), bgMork: TAL(40, 0, 80, 5), bgOskarpa: TAL(24, 0, 60, 2), bgRum: JA(false), bgSidor: { typ: 'bgsidor', d: {} },
+    // Egna bilder: en på Hem och en för varje rum
+    hemBild: { typ: 'bild', d: '' }, rumBild: { typ: 'rumbild', d: {} },
+    // Meny, flikar och topplist
+    navInne: VAL('auto', 'auto', 'ikoner', 'bada', 'namn'), navMark: VAL('platta', 'platta', 'fylld', 'streck', 'prick'), navForm: VAL('flytande', 'flytande', 'fast'), navTathet: VAL('normal', 'normal', 'kompakt'), navLogga: JA(true), navAvdelare: JA(false),
+    rumStil: VAL('kapsel', 'kapsel', 'piller', 'streck', 'dold'), rumInne: VAL('namn', 'namn', 'ikoner', 'bada'), toppDolda: LISTA(['datum', 'halsning', 'klocka', 'vader', 'larm', 'notiser', 'godnatt', 'meny']), toppSamla: JA(false),
+    // Text och fält
+    typsnitt: VAL('manrope', 'manrope', 'inter', 'nunito', 'outfit', 'lexend', 'grotesk', 'fraunces', 'system'), textvikt: VAL('normal', 'latt', 'normal', 'kraftig'), siffror: VAL('tunna', 'tunna', 'normala', 'feta'), falt: VAL('mjuk', 'mjuk', 'kontur', 'fylld', 'linje'),
+    // Enheter och kort
+    lampor: VAL('standard', 'standard', 'slider', 'rader', 'runda'), enhetBild: VAL('illustration', 'illustration', 'utan'), tillstand: VAL('aktiv', 'aktiv', 'aldrig', 'alltid'), tillstandSom: VAL('ton', 'ton', 'kant', 'fylld', 'knapp'), lampfarg: VAL('lampa', 'lampa', 'accent', 'aldrig'),
+    ikonVila: VAL('neutral', 'neutral', 'accent'), ikonNiva: JA(false), otillganglig: VAL('blek', 'blek', 'streckad', 'somav'), vaxel: VAL('vipp', 'vipp', 'smal', 'kontur', 'knapp', 'punkt', 'varde'), mobilkol: VAL(2, 1, 2, 3),
+    hjalte: VAL('full', 'full', 'kompakt', 'dold'), termostat: VAL('standard', 'standard', 'kompakt', 'linjar', 'matare'), scener: VAL('brickor', 'brickor', 'chips', 'rader'), energi: VAL('standard', 'standard', 'kompakt', 'detaljerad'), dolda: { typ: 'fria', d: [] }, ordning: { typ: 'fria', d: [] }, hemKol: { typ: 'kolumner', d: [] }, hemBredd: { typ: 'bredder', d: [] },
+    // Reglage
+    reglage: VAL('tema', 'tema', 'linjal', 'stapel', 'vatska', 'fyll'), reglageKnopp: VAL('rund', 'rund', 'visare', 'ingen'), reglageOrd: VAL('av', 'av', 'andar', 'alla'),
+    // Diagram och mätare
+    diagram: VAL('klassisk', 'klassisk', 'mjuk', 'glod', 'minimal', 'steg', 'staplar', 'kolumner', 'band'), kurva: VAL('mjuk', 'mjuk', 'rak'), linje: TAL(2.5, 1, 5, 0.25), fyll: TAL(50, 0, 80, 5), fyllSort: VAL('toning', 'toning', 'platt'), diaSkugga: TAL(null, 0, 12, 1, true),
+    rutnat: VAL('subtilt', 'av', 'harstreck', 'subtilt', 'tydligt'), punkter: VAL('av', 'av', 'toppar', 'alla'), slut: VAL('knopp', 'knopp', 'prick', 'ingen'), nuMark: VAL('prick', 'prick', 'linje', 'ingen'), stapelform: VAL('topp', 'topp', 'bada', 'rak'), bubbla: VAL('mork', 'mork', 'serie', 'ljus'),
+    serier: VAL('tema', 'tema', ...Object.keys(SERIER), 'egna'), serieEgna: { typ: 'farger', d: [], max: 6 }, vagor: VAL('medel', 'lag', 'medel', 'hog'), diaRorelse: JA(true), tid: VAL(24, 4, 12, 24, 48, 168), takt: VAL(0, 0, 5, 15, 30, 60),
+    matare: { typ: 'matare', d: {} }, matarfarg: VAL('accent', 'accent', 'status', 'neutral'), matarskala: JA(true), fuktMatare: VAL('bage', 'bage', 'ring', 'stapel'), matarKort: JA(false),
+    // Detaljblad
+    detalj: JA(true), detaljDolda: LISTA(Object.keys(SORTER).concat('kontakt')), histDolda: LISTA(Object.keys(SORTER).concat('kontakt')),
+    // Sidor, rum och genvägar
+    sidordning: LISTA(SIDOR), sidDolda: LISTA(SIDOR), sidNamn: KARTA(18), sidIkon: KARTA(60), start: VAL('senaste', 'senaste', ...SIDOR), genvagar: { typ: 'genvagar', d: [] },
+    rumOrdning: VAL('installd', 'installd', 'az', 'egen'), rumLista: { typ: 'fria', d: [] }, rumDolda: { typ: 'fria', d: [] },
+    aktivitet: JA(false), haFarger: VAL('av', 'av', 'aura', 'alltid'),
+  };
+  // Det som bara gäller skärmen man sitter vid
+  const ENHET = {
+    eget: JA(false), storlek: TAL(100, 80, 150, 5), prestanda: VAL('auto', 'auto', 'full', 'latt'), rorelse: VAL('full', 'full', 'lugn', 'av'), haptik: JA(true), hall: JA(false), blad: VAL('standard', 'standard', 'full'),
+    vagg: JA(false), vilo: VAL(-1, -1, 0, 1, 2, 3, 5, 10, 30), viloKlocka: VAL('tunn', 'tunn', 'fet', 'analog', 'ingen'), viloBg: VAL('landskap', 'landskap', 'foto', 'aura', 'svart'), viloDampa: TAL(0, 0, 80, 10), viloDolda: LISTA(['datum', 'vader', 'buss', 'el']), viloUt: VAL('tryck', 'tryck', 'dubbel', 'hall'),
+    natt: VAL('av', 'av', 'sol', 'tid'), nattFran: KLOCKA('22:00'), nattTill: KLOCKA('06:00'), nattDim: VAL(40, 0, 20, 40, 60, 80), hemEfter: VAL(0, 0, 1, 2, 5, 10),
+  };
+  const PID = /^(egen:[a-z0-9]{1,16}|[a-z]{2,16})$/;
+  const BILD = /^(\/|https?:\/\/)[^\s"'()<>\\]{1,400}$/;
+  const KOLLA = {
+    val: (v, f) => { const n = typeof f.d === 'number' && v != null && v !== '' ? +v : v; return f.l.includes(n) ? n : f.d; },
+    tal: (v, f) => { if (v == null || v === '') return f.tomt ? null : f.d; const n = +v; return isNaN(n) ? f.d : klamp(Math.round(n / f.steg) * f.steg, f.min, f.max); },
+    ja: (v, f) => (typeof v === 'boolean' ? v : f.d),
+    farg: (v) => (HEX.test(String(v || '')) ? String(v).toUpperCase() : null),
+    txt: (v, f) => (typeof v === 'string' ? v.slice(0, f.max) : f.d),
+    bild: (v) => (typeof v === 'string' && BILD.test(v) ? v : ''),
+    rumbild: (v) => { const o = {}; if (v && typeof v === 'object') for (const [n, x] of Object.entries(v).slice(0, 40)) { const b = KOLLA.bild(x); if (n && b) o[n.slice(0, 60)] = b; } return o; },
+    klocka: (v, f) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : f.d),
+    lista: (v, f) => (Array.isArray(v) ? [...new Set(v.map(String))].filter((x) => f.l.includes(x)) : []),
+    fria: (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 60)))].slice(0, 80) : []),
+    kolumner: (v) => { if (!Array.isArray(v)) return []; const sedda = new Set(), ut = v.slice(0, 4).map((k) => (Array.isArray(k) ? k.filter((n) => HEMKORT.includes(n) && !sedda.has(n) && sedda.add(n)) : [])); return sedda.size ? ut : []; },
+    bredder: (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => klamp(Math.round((+x || 1) * 4) / 4, 0.5, 3)) : []),
+    farger: (v, f) => (Array.isArray(v) ? v.map((x) => KOLLA.farg(x)).filter(Boolean).slice(0, f.max) : []),
+    karta: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const [n, x] of Object.entries(v)) if (SIDOR.includes(n) && typeof x === 'string' && x.trim()) o[n] = x.trim().slice(0, f.max); return o; },
+    palett: (v) => (typeof v === 'string' && PID.test(v) && (PAL[v] || v.startsWith('egen:')) ? v : ''),
+    matare: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(SORTER)) if (MATARE.includes(v[n])) o[n] = v[n]; return o; },
+    bgsidor: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of SIDOR) { const x = v[n]; if (!x || typeof x !== 'object') continue; if (x.farg && HEX.test(x.farg)) o[n] = { farg: x.farg.toUpperCase() }; else if (typeof x.bild === 'string' && x.bild) o[n] = { bild: x.bild.slice(0, 400) }; } return o; },
+    genvagar: (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x.url === 'string' && /^(\/|https?:\/\/)/.test(x.url)).slice(0, 8).map((x) => ({ namn: String(x.namn || 'Länk').slice(0, 18), ikon: /^[a-z0-9]+:[a-z0-9-]+$/.test(x.ikon || '') ? x.ikon : 'mdi:link-variant', url: x.url.slice(0, 200) })) : []),
+    egna: (v) => (Array.isArray(v) ? v.filter((p) => p && HEX.test(p.acc || '')).slice(0, 12).map((p, i) => ({ id: /^[a-z0-9]{1,16}$/.test(p.id || '') ? p.id : 'p' + (i + 1), namn: String(p.namn || 'Min palett').slice(0, 24), bas: BASTON[p.bas] ? p.bas : 'neutral', acc: p.acc.toUpperCase(), acc2: HEX.test(p.acc2 || '') ? p.acc2.toUpperCase() : null, ton: klamp(Math.round(p.ton == null ? 30 : +p.ton || 0), 0, 100) })) : []),
+  };
+  const normMed = (sch) => (ra) => { const o = {}; for (const [n, f] of Object.entries(sch)) o[n] = ra && ra[n] !== undefined ? KOLLA[f.typ](ra[n], f) : f.d && typeof f.d === 'object' ? JSON.parse(JSON.stringify(f.d)) : f.d; return o; };
+  const norm = (ra) => { const o = normMed(SCHEMA)(ra); for (const n of ['palett', 'nattPalett']) if (o[n].startsWith('egen:') && !egenPalett(o, o[n])) o[n] = ''; return o; };
+  const normEnhet = normMed(ENHET);
+  const lika = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Bara det som skiljer sig från standard sparas – då följer nya versioner med automatiskt
+  const skillnad = (sch, n) => (v) => { const a = n(v), d = n({}), o = {}; for (const k of Object.keys(sch)) if (!lika(a[k], d[k])) o[k] = a[k]; return o; };
+  const bara = skillnad(SCHEMA, norm), baraEnhet = skillnad(ENHET, normEnhet);
+
+  // ───────────── Från de tidigare versionernas val ─────────────
+  const FLIKAR = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
+  const franGammal = (g, tema) => {
+    const o = {}, v = (x, k) => (x != null && k[x] !== undefined ? k[x] : undefined), satt = (n, x) => { if (x !== undefined) o[n] = x; };
+    if (TEMAN[tema]) { o.palett = TEMAN[tema][0]; o.lage = TEMAN[tema][1] ? 'ljus' : 'mork'; }
+    if (!g || typeof g !== 'object') return o;
+    if (HEX.test(g.accent || '')) o.accent = g.accent;
+    satt('radie', v(g.radius, { skarp: 10, mjuk: 26, rund: 32 })); satt('tathet', v(g.density, { kompakt: 'kompakt', luftig: 'luftig' }));
+    if (g.cardStyle === 'platt') { o.yta = 'platt'; o.skugga = 'av'; } else if (g.cardStyle === 'skugga') o.skugga = 'djup'; else if (g.cardStyle === 'glas') o.yta = 'glas';
+    if (g.border === 'av') o.kant = 'av'; else if (g.border === 'tydlig') o.kant = 'tydlig';
+    satt('mobilkol', +g.mobileCols === 1 ? 1 : undefined); satt('hjalte', v(g.heroStyle, { kompakt: 'kompakt', dold: 'dold' })); satt('lampor', v(g.lightStyle, { slider: 'slider', rader: 'rader', kompakt: 'rader', runda: 'runda' }));
+    satt('termostat', v(g.thermostatStyle, { kompakt: 'kompakt', linjar: 'linjar' })); satt('vaxel', v(g.switchStyle, { punkt: 'punkt', varde: 'varde' })); satt('scener', v(g.sceneStyle, { chips: 'chips', rader: 'rader' })); satt('energi', v(g.energyStyle, { kompakt: 'kompakt', detaljerad: 'detaljerad' }));
+    if (g.roomTabs === 'dolj') o.rumStil = 'dold'; if (g.navStyle === 'etiketter') o.navInne = 'bada'; else if (g.navStyle === 'kompakt') o.navTathet = 'kompakt'; if (g.smartTips === 'dolj') o.dolda = ['hem/forslag'];
+    if (Array.isArray(g.hiddenTabs)) { const d = g.hiddenTabs.map((x) => FLIKAR[x]).filter(Boolean); if (d.length) o.sidDolda = d; }
+    if (g.chartCurve === 'steg') o.diagram = 'steg'; else if (g.chartCurve === 'rak') o.kurva = 'rak'; satt('linje', v(g.chartStroke, { tunn: 1.5, tjock: 3.5 }));
+    if (g.chartFill === 'av') o.fyll = 0; else if (g.chartFill === 'platt') o.fyllSort = 'platt'; satt('rutnat', v(g.chartGrid, { av: 'av', tydligt: 'tydligt' })); satt('punkter', v(g.chartDots, { toppar: 'toppar', alla: 'alla' }));
+    satt('fuktMatare', v(g.gaugeStyle, { ring: 'ring', stapel: 'stapel' })); satt('matarfarg', v(g.gaugeColor, { status: 'status', neutral: 'neutral' })); if (g.gaugeScale === 'av') o.matarskala = false;
     return o;
-  },
-  read() {
-    try {
-      return ACNorm.normalize(JSON.parse(localStorage.getItem(ACNorm.KEY) || 'null'));
-    } catch (e) {
-      return ACNorm.defaults();
-    }
-  },
-  write(cfg) {
-    const n = ACNorm.normalize(cfg);
-    localStorage.setItem(ACNorm.KEY, JSON.stringify(n));
-    return n;
-  },
-};
-
-/* Anpassa Studio v3 — Aura 2 design system (shadow DOM) */
-const VER = '3.0.1';
-const SHARED_THEME_KEY = 'aura_shared_theme_v1';
-const CU_TAB_KEY = 'cu_studio_tab_v1';
-const CU_PREV_KEY = 'cu_preview_open_v1';
-const THEME_CARDS = [
-  ['ljus', 'Ljus', 'Kräm & brons', '#F2EDE5', '#B07D3A'],
-  ['mork', 'Mörk', 'Marin & indigo', '#151933', '#7568FF'],
-  ['noir', 'Noir', 'Svart & champagne', '#16130F', '#D4AF7A'],
-  ['glas', 'Glas', 'Foto & frostat glas', '#3A3029', '#F3D7A4'],
-  ['linne', 'Linne', 'Ljust & salvia', '#F1F3EC', '#6F8F6A'],
-  ['aurora', 'Aurora', 'Norrsken & glas', '#1A2448', '#8FE3CF'],
-];
-const SWATCHES = [
-  ['', 'Temats standard'],
-  ['#A67B48', 'Brons'],
-  ['#5C8368', 'Salvia'],
-  ['#2E8B6E', 'Smaragd'],
-  ['#5B6EE1', 'Indigo'],
-  ['#C46A4A', 'Terrakotta'],
-  ['#5C6F82', 'Skiffer'],
-  ['#C9A66B', 'Champagne'],
-  ['#8A5A82', 'Plommon'],
-];
-const UI_TAB_MAP = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
-const NAV_ROWS = [
-  ['hem', 'Hem'],
-  ['ljus', 'Ljus', 'belysning'],
-  ['varme', 'Värme', 'klimat'],
-  ['media', 'Media', 'media'],
-  ['energi', 'Energi', 'energi'],
-  ['vader', 'Väder', 'vader'],
-  ['hushall', 'Hushåll', 'rutiner'],
-  ['system', 'System'],
-];
-const NAVIK = {
-  hem: { f: 'M4.5 10.6 12 4.5l7.5 6.1V19a1.6 1.6 0 0 1-1.6 1.6H14.6v-5.2H9.4v5.2H6.1A1.6 1.6 0 0 1 4.5 19z', l: 'M3.2 11.6 12 4.4l8.8 7.2M4.5 10.6V19a1.6 1.6 0 0 0 1.6 1.6h3.3v-5.2h5.2v5.2h3.3a1.6 1.6 0 0 0 1.6-1.6v-8.4' },
-  ljus: { f: 'M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.6.5 1 1.2 1 2v.3h5.4v-.3c0-.8.4-1.5 1-2A6.2 6.2 0 0 0 12 3.2z', l: 'M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.6.5 1 1.2 1 2v.3h5.4v-.3c0-.8.4-1.5 1-2A6.2 6.2 0 0 0 12 3.2zM9.6 19.5h4.8M10.6 22h2.8' },
-  varme: { f: 'M10 14.6V5.4a2 2 0 1 1 4 0v9.2a4.1 4.1 0 1 1-4 0z', l: 'M10 14.6V5.4a2 2 0 1 1 4 0v9.2a4.1 4.1 0 1 1-4 0zM12 10.2v7.6M16.8 6.5h2M16.8 9.5h1.6' },
-  media: { f: 'M7 16a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 7 16zM17 14a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z', l: 'M9.6 18.6V6.3l10-2.2v12.5M9.6 9.6l10-2.2M7 16a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 7 16zM17 14a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z' },
-  energi: { f: 'M13.2 2.8 5 13.6h6.2l-1.4 7.6 8.2-10.8h-6.2z', l: 'M13.2 2.8 5 13.6h6.2l-1.4 7.6 8.2-10.8h-6.2z' },
-  vader: { f: 'M7.4 19.6h9.8a3.9 3.9 0 0 0 .5-7.8 5 5 0 0 0-9.7 1.1 3.4 3.4 0 0 0-.6 6.7z', l: 'M7.4 19.6h9.8a3.9 3.9 0 0 0 .5-7.8 5 5 0 0 0-9.7 1.1 3.4 3.4 0 0 0-.6 6.7zM8.6 3.4v1.2M3.9 5.4l.9.9M2.6 9.8h1.2M5.9 10.4A3.3 3.3 0 0 1 11 6.6' },
-  hushall: { f: 'M5 9.4h11v4.8a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z', l: 'M5 9.4h11v4.8a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11.2h1.4a2.5 2.5 0 0 1 0 5H15.3M8.2 3.4c0 1.1.9 1.1.9 2.1s-.9 1.1-.9 2.1M12 3.4c0 1.1.9 1.1.9 2.1s-.9 1.1-.9 2.1M4 21.4h13' },
-  system: { f: 'M15 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM9 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z', l: 'M3.8 7h8.8M17.4 7h2.8M3.8 17h2.8M11.4 17h8.8M15 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM9 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z' },
-};
-
-if (!document.getElementById('cu-font')) {
-  const l = document.createElement('link');
-  l.id = 'cu-font';
-  l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap';
-  document.head.appendChild(l);
-}
-
-if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
-  if (window.AuraCustomize && window.AuraCustomize._cleanup) window.AuraCustomize._cleanup();
-  const AC = (window.AuraCustomize = {
-    v: VER,
-    kort: new Set(),
-    hass: null,
-    vars: {},
-    cfg: ACNorm.read(),
-    tab: 'utseende',
-    previewOpen: true,
-    prev: { lights: [true, false], bri: [78, 0] },
-  });
-
-  const esc = (t) =>
-    String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ik = (i, px = 20) =>
-    `<ha-icon icon="${esc(i)}" style="--mdc-icon-size:${px}px;width:${px}px;height:${px}px;display:inline-flex;flex:none"></ha-icon>`;
-  const kh = (ikon, titel, hoger = '') =>
-    `<div class="kh"><div class="kh-t"><span class="kh-ik">${ik(ikon, 17)}</span>${esc(titel)}</div>${hoger}</div>`;
-  const nik = (id) => {
-    const x = NAVIK[id];
-    if (!x) return '';
-    return `<svg class="nik" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="nik-f" d="${x.f}" stroke="none" fill="currentColor"/><path d="${x.l}"/></svg>`;
   };
 
-  AC.temaKlass = (t) => (t === 'noir' ? 'mork noir' : t === 'glas' ? 'mork noir glas' : t === 'aurora' ? 'mork noir glas aurora' : t === 'linne' ? 'ljus linne' : t);
-
-  AC.sharedThemeRead = () => {
-    try {
-      const x = JSON.parse(localStorage.getItem(SHARED_THEME_KEY) || 'null');
-      return x && typeof x === 'object' ? x : null;
-    } catch (e) {
-      return null;
-    }
-  };
-  AC.sharedThemeWrite = (mode) => {
-    try {
-      const cur = AC.sharedThemeRead() || {};
-      localStorage.setItem(SHARED_THEME_KEY, JSON.stringify({ mode: mode != null ? mode : cur.mode, t: Date.now() }));
-    } catch (e) {}
-  };
-
-  AC.motorModeFromVars = () => {
-    const v = String((AC.vars && AC.vars._tema) || '').toLowerCase();
-    if (!v) return null;
-    const pairs = [
-      ['aurora', 'aurora'], ['linne', 'linne'], ['glas', 'glas'], ['glass', 'glas'], ['noir', 'noir'],
-      ['mörk', 'mork'], ['mork', 'mork'], ['dark', 'mork'], ['ljus', 'ljus'], ['light', 'ljus'],
-    ];
-    for (const [needle, id] of pairs) if (v.includes(needle)) return id;
+  // ───────────── Vilket utseende gäller just nu? ─────────────
+  const minuter = (t) => { const [h, m] = String(t).split(':'); return +h * 60 + +m; };
+  const inomTid = (fran, till, nu) => { const a = minuter(fran), b = minuter(till), n = nu.getHours() * 60 + nu.getMinutes(); return a <= b ? n >= a && n < b : n >= a || n < b; };
+  const arMorkt = (s, hass, nu) => {
+    if (s.lage === 'ljus') return false; if (s.lage === 'mork') return true;
+    if (s.lage === 'auto') { if (hass && hass.themes && typeof hass.themes.darkMode === 'boolean') return hass.themes.darkMode; return !!(typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches); }
+    if (s.lage === 'sol') { const x = hass && hass.states && hass.states['sun.sun']; return x ? x.state === 'below_horizon' : inomTid('20:00', '07:00', nu); }
+    if (s.lage === 'tid') return inomTid(s.nattFran, s.dagFran, nu);
     return null;
   };
-
-  AC.storedMotorMode = () => {
-    const sh = AC.sharedThemeRead();
-    const m = sh && sh.mode ? String(sh.mode) : '';
-    return THEME_CARDS.some((t) => t[0] === m) ? m : '';
+  // dash = temat som står i dashboarden (_tema) – gäller tills man valt något annat
+  const aktuell = (s, hass, dash, nu = new Date()) => {
+    const d = TEMAN[dash] || TEMAN.ljus, m = arMorkt(s, hass, nu); let id = s.palett || d[0];
+    const ljus = m == null ? (s.palett ? (paletten(s, id) || {}).sig !== 'mork' : !!d[1]) : !m;
+    if (!ljus && s.nattPalett && ['auto', 'sol', 'tid'].includes(s.lage)) id = s.nattPalett;
+    return farger(s, id, ljus);
   };
+  const arLjus = (tema) => !tema || tema === 'ljus' || tema === 'linne' || /-ljus$/.test(tema);
+  const klass = (tema) => ({ noir: 'mork noir', glas: 'mork noir glas', aurora: 'mork noir glas aurora', linne: 'ljus linne', ljus: 'ljus', mork: 'mork' }[tema]) || (tema === 'glas-ljus' ? 'ljus glasdag' : tema === 'aurora-ljus' ? 'ljus glasdag auroradag' : arLjus(tema) ? 'ljus palett' : 'mork palett');
+  // Närmaste ursprungliga tema, för sidor som bara kan de sex
+  const gammaltTema = (t) => t.nativ || (t.id === 'glas' ? 'ljus' : t.id === 'aurora' ? 'ljus' : t.ljus ? 'ljus' : tillOk(t.yta)[1] > 0.012 && tillOk(t.yta)[2] > 220 && tillOk(t.yta)[2] < 320 ? 'mork' : 'noir');
 
-  AC.themePillActive = () => AC.storedMotorMode() || AC.motorModeFromVars() || '';
-
-  AC.effectiveMotorMode = () => AC.themePillActive() || AC.motorModeFromVars() || 'ljus';
-
-  AC.hexInk = (hex) => {
-    const h = String(hex).replace('#', '');
-    if (h.length < 6) return '#fff';
-    const r = parseInt(h.slice(0, 2), 16) / 255;
-    const g = parseInt(h.slice(2, 4), 16) / 255;
-    const b = parseInt(h.slice(4, 6), 16) / 255;
-    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return L > 0.52 ? '#1A140A' : '#FFFFFF';
+  const TYPSNITT = {
+    manrope: ["'Manrope',ui-sans-serif,system-ui,-apple-system,sans-serif", ''], inter: ["'Inter',ui-sans-serif,system-ui,sans-serif", 'Inter:wght@200..900'], nunito: ["'Nunito',ui-rounded,system-ui,sans-serif", 'Nunito:wght@200..900'], outfit: ["'Outfit',ui-sans-serif,system-ui,sans-serif", 'Outfit:wght@200..900'],
+    grotesk: ["'Space Grotesk',ui-sans-serif,system-ui,sans-serif", 'Space+Grotesk:wght@300..700'], lexend: ["'Lexend',ui-sans-serif,system-ui,sans-serif", 'Lexend:wght@200..900'], fraunces: ["'Manrope',ui-sans-serif,system-ui,sans-serif", 'Fraunces:opsz,wght@9..144,300..800'], system: ["ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", ''],
   };
+  const typsnittLank = (s) => (TYPSNITT[s.typsnitt] || TYPSNITT.manrope)[1];
+  const radieFaktor = (r) => (r <= 20 ? r / 20 : 1 + (r - 20) / 20 * 0.6);
+  const KNAPP = { pill: '999px', mjuk: '13px', skarp: '7px', fyrkant: '2px' };
 
-  AC.accentPair = () => {
-    const c = AC.cfg;
-    let acc = '#B07D3A';
-    let acc2 = '#D9B072';
-    if (c.accent && ACNorm.HEX.test(c.accent)) {
-      acc = c.accent;
-      acc2 = c.accent;
-    } else {
-      const map = {
-        ljus: ['#B07D3A', '#D9B072'], mork: ['#7568FF', '#A69EFF'], noir: ['#D4AF7A', '#F0D9AE'],
-        glas: ['#F3D7A4', '#FFF1D6'], linne: ['#6F8F6A', '#A9C49B'], aurora: ['#8FE3CF', '#D3FFF3'],
-      };
-      const p = map[AC.effectiveMotorMode()] || map.ljus;
-      acc = p[0];
-      acc2 = p[1];
+  // ───────────── CSS för alla val ─────────────
+  const reglageCss = (sel, s) => {
+    const t = sel.map((x) => x + '::-webkit-slider-thumb').join(','), m = sel.map((x) => x + '::-moz-range-thumb').join(','), i = sel.join(',');
+    const bada = (regler) => `${t} { ${regler} } ${m} { ${regler} }`; let ut = '';
+    if (s.reglage === 'linjal') ut += `${i} { height:44px !important; border-radius:0 !important; box-shadow:none !important; background:linear-gradient(90deg, transparent var(--v, 0%), color-mix(in srgb, var(--rb, var(--yta)) 74%, transparent) var(--v, 0%)), repeating-linear-gradient(90deg, var(--acc) 0 2.5px, transparent 2.5px max(10%, 30px)) center / 100% 62% no-repeat, repeating-linear-gradient(90deg, var(--acc) 0 1.5px, transparent 1.5px max(2%, 6px)) center / 100% 32% no-repeat !important; }`;
+    if (s.reglage === 'stapel') ut += `${i} { height:14px !important; border-radius:99px !important; background:linear-gradient(90deg, var(--acc2), var(--acc) var(--v, 0%), var(--yta3) var(--v, 0%)) !important; }`;
+    if (s.reglage === 'vatska') ut += `${i} { height:34px !important; border-radius:99px !important; box-shadow:inset 0 2px 6px rgba(0,0,0,.18), inset 0 0 0 1px var(--kant) !important; background:linear-gradient(180deg, rgba(255,255,255,.34), transparent 44%) 0 0 / var(--v, 0%) 100% no-repeat, linear-gradient(90deg, transparent var(--v, 0%), var(--yta3) var(--v, 0%)), linear-gradient(90deg, transparent var(--v, 0%), var(--bg) var(--v, 0%)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 34' preserveAspectRatio='none'%3E%3Cpath d='M0 19q13 -9 26 0t26 0V34H0z' fill='%23fff' fill-opacity='.24'/%3E%3Cpath d='M0 24q13 8 26 0t26 0V34H0z' fill='%23000' fill-opacity='.09'/%3E%3C/svg%3E") 0 0 / 52px 100% repeat-x, linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 72%, var(--acc2))) !important; animation:reglageVag ${{ lag: 9, medel: 6, hog: 3.4 }[s.vagor]}s linear infinite; }
+      @keyframes reglageVag { to { background-position:0 0, 0 0, 0 0, 52px 0, 0 0; } }`;
+    if (s.reglage === 'fyll') ut += `${i} { height:46px !important; border-radius:calc(14px * var(--rk, 1)) !important; overflow:hidden; background:linear-gradient(90deg, color-mix(in srgb, var(--acc) 88%, transparent) var(--v, 0%), var(--yta3) var(--v, 0%)) !important; }`;
+    const hojd = { linjal: 40, stapel: 26, vatska: 34, fyll: 46 }[s.reglage], topp = s.reglage === 'stapel' ? '' : '';
+    if (s.reglageKnopp === 'visare') ut += bada(`width:5px !important; height:${hojd || 26}px !important; border-radius:3px !important; border:0 !important; background:${s.reglage === 'fyll' ? '#fff' : 'var(--text)'} !important; box-shadow:0 1px 5px rgba(0,0,0,.35) !important;${topp}`);
+    else if (s.reglageKnopp === 'ingen') ut += bada('width:1px !important; opacity:0 !important; box-shadow:none !important;');
+    else if (s.reglage === 'linjal') ut += bada('width:26px !important; height:26px !important; border-radius:50% !important; border:0 !important; background:#fff !important; box-shadow:0 0 0 5px color-mix(in srgb, var(--acc) 30%, transparent), 0 3px 10px rgba(0,0,0,.3) !important;');
+    else if (hojd) ut += bada(`width:${{ stapel: 24, vatska: 28, fyll: 10 }[s.reglage]}px !important; height:${{ stapel: 24, vatska: 28, fyll: 34 }[s.reglage]}px !important; border-radius:${s.reglage === 'fyll' ? 6 : 50}px !important; border:0 !important; background:#fff !important; box-shadow:0 2px 8px rgba(0,0,0,.3) !important;`);
+    return ut;
+  };
+  // Strömbrytarnas utseende. V(tillägg) ger selektorn, så att Anpassa Aura kan rita samma knappar i smått
+  const vaxelCss = (V, s) => { const ut = [];
+    if (s.vaxel === 'smal') ut.push(`${V()} { box-sizing:border-box; width:42px; height:24px; border:solid transparent; border-width:6px 2px; background:var(--tog) padding-box !important; border-radius:8px / 12px; box-shadow:none !important; } ${V('::after')} { top:-5px; left:-2px; width:22px; height:22px; } ${V('.pa')} { background:color-mix(in srgb, var(--acc) 48%, transparent) padding-box !important; } ${V('.pa::after')} { background:var(--acc); transform:translateX(20px); }`);
+    if (s.vaxel === 'kontur') ut.push(`${V()} { background:transparent !important; box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--text) 30%, transparent) !important; } ${V('::after')} { top:5px; left:5px; width:16px; height:16px; background:color-mix(in srgb, var(--text) 46%, transparent); box-shadow:none; } ${V('.pa')} { box-shadow:inset 0 0 0 2px var(--acc) !important; } ${V('.pa::after')} { background:var(--acc); }`);
+    const KRAFT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 4v7.5M7.4 7a7 7 0 1 0 9.2 0'/%3E%3C/svg%3E")`;
+    if (s.vaxel === 'knapp') ut.push(`${V()} { width:34px; height:34px; border-radius:min(50%, calc(50% * var(--rk, 1))); } ${V('::after')} { inset:8px; top:8px; left:8px; width:18px; height:18px; border-radius:0; background:var(--dim); box-shadow:none; -webkit-mask:${KRAFT} center/contain no-repeat; mask:${KRAFT} center/contain no-repeat; transform:none !important; } ${V(':active::after')} { width:18px; } ${V('.pa::after')} { background:var(--acc-ink); }`);
+    if (s.vaxel === 'punkt') ut.push(`${V()} { width:26px; height:26px; background:none !important; box-shadow:none !important; } ${V('::after')} { top:7px; left:7px; width:12px; height:12px; background:color-mix(in srgb, var(--text) 24%, transparent); box-shadow:none; transform:none !important; } ${V('.pa::after')} { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb, var(--ok) 26%, transparent); }`);
+    if (s.vaxel === 'varde') ut.push(`${V()} { width:auto; min-width:40px; height:26px; padding:0 10px; display:inline-grid; place-items:center; background:var(--tog) !important; box-shadow:none !important; border-radius:var(--rp); } ${V('::after')} { position:static; width:auto; height:auto; background:none; box-shadow:none; content:'Av'; font-size:12px; font-weight:800; color:var(--dim); transform:none !important; } ${V('.pa')} { background:color-mix(in srgb, var(--acc) 22%, transparent) !important; } ${V('.pa::after')} { content:'På'; color:var(--acc); }`);
+    return ut.join('\n'); };
+  const DIA_CSS = (r) => `
+    ${r} .dia { position:absolute; inset:0; --df:var(--acc); } ${r} .dia-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+    ${r} .dia-sk { filter:blur(4px); opacity:.34; transform:translateY(var(--ds, 5px)); }
+    ${r} .dia-p { position:absolute; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--df); box-shadow:0 0 0 2px var(--dbg, var(--yta)); } ${r} .dia-p.min { background:#5BA8F0; } ${r} .dia-p.max { background:#E8694A; }
+    ${r} .dia-slut { position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--df); box-shadow:0 0 0 3px var(--dbg, var(--yta)), 0 0 0 6px color-mix(in srgb, var(--df) 30%, transparent); } ${r} .dia-slut.prick { width:7px; height:7px; margin:-3.5px 0 0 -3.5px; box-shadow:none; }
+    ${r} .dia-nu { position:absolute; top:-2px; bottom:-2px; width:0; border-left:1.5px dashed color-mix(in srgb, var(--text) 42%, transparent); }
+    ${r} .dia-st { position:absolute; inset:0; display:flex; align-items:stretch; gap:var(--dg, 2px); } ${r} .dia-st > i { position:relative; flex:1 1 0; min-width:0; border-radius:var(--dr, 4px 4px 1px 1px); overflow:hidden; } ${r} .dia-st > i::after { content:''; position:absolute; left:0; right:0; bottom:0; height:var(--h); border-radius:var(--dr, 4px 4px 1px 1px); background:linear-gradient(180deg, color-mix(in srgb, var(--sf, var(--df)) 84%, #fff), var(--sf, var(--df))); opacity:.62; transition:height .6s cubic-bezier(.22,1,.36,1); }
+    ${r} .dia-st > i.nu::after { opacity:1; } ${r} .dia-kolumner .dia-st > i { background:var(--yta3); } ${r} .dia-kolumner .dia-st > i::after { opacity:.9; }
+    ${r} .dia.ror .dia-l { stroke-dasharray:1; stroke-dashoffset:0; animation:diaRita 1.3s cubic-bezier(.65,0,.35,1) both; } @keyframes diaRita { from { stroke-dashoffset:1; } } ${r} .dia.ror .dia-y { animation:diaTona .9s ease .35s both; } @keyframes diaTona { from { opacity:0; } } ${r} .dia.ror .dia-st > i::after { animation:diaVaxa .8s cubic-bezier(.22,1,.36,1) both; animation-delay:calc(var(--j, 0) * 14ms); } @keyframes diaVaxa { from { height:0; } }
+    ${r} .dia.ror .dia-slut:not(.prick) { animation:diaPuls 2.6s ease-in-out 1.2s infinite; } @keyframes diaPuls { 50% { box-shadow:0 0 0 3px var(--dbg, var(--yta)), 0 0 0 9px color-mix(in srgb, var(--df) 14%, transparent); } }
+    ${r} .mt { display:block; width:100%; height:100%; overflow:visible; font-family:inherit; } ${r} .mt text { fill:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-.04em; } ${r} .mt .mt-e { fill:var(--dim); letter-spacing:0; }
+    ${r} .mt-vag { animation:mtVag var(--mv, 4s) linear infinite; } ${r} .mt-vag.b { animation-duration:calc(var(--mv, 4s) * 1.6); animation-direction:reverse; } @keyframes mtVag { to { transform:translateX(-60px); } }
+    ${r} .mt-ekg { stroke-dasharray:.34 .66; animation:mtEkg 2.4s linear infinite; } @keyframes mtEkg { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } } ${r} .mt-korn { animation:mtKorn var(--kt, 7s) ease-in-out infinite alternate; } @keyframes mtKorn { from { transform:translate(0, 0); } to { transform:translate(var(--kx, 6px), var(--ky, -6px)); } } ${r} .mt-stralar { transform-origin:60px 60px; animation:mtSnurr 60s linear infinite; } @keyframes mtSnurr { to { transform:rotate(360deg); } }
+    ${r} .mt.stilla * { animation:none !important; }
+    @media (prefers-reduced-motion: reduce) { ${r} .dia *, ${r} .mt * { animation:none !important; } }`;
+
+  // o.aktiv = väljarna för den valda sidan i menyn, e = enhetens egna val
+  const css = (s, t, o = {}) => {
+    const e = o.enhet || normEnhet({}), R = '.aura.aura.aura.aura', ut = [], k = (x) => ut.push(x), latt = o.latt;
+    const KORT = `${R} .kort:not(.hero):not(.forslag)`, kol = (sel) => sel.split(',').map((x) => `${R} ${x.trim()}`).join(', ');
+    k(DIA_CSS('.aura'));
+    // Färger: de ursprungliga temana är orörda, allt annat får sina färger härifrån
+    if (!t.nativ) {
+      k(`${R} { ${tokCss(t)} }`);
+      if (t.glas) {
+        k(`${R}.glasdag .bg { background:${t.bg}; } ${R}.glasdag .bg::before { content:''; position:absolute; inset:-80px; width:auto; height:auto; border-radius:0; opacity:1; background:${t.id === 'aurora' ? `radial-gradient(40% 44% at 20% 24%, #9FE7D6, transparent 64%), radial-gradient(44% 48% at 80% 18%, #CBBBF6, transparent 64%), radial-gradient(46% 50% at 58% 92%, #F6C4D8, transparent 64%), radial-gradient(34% 34% at 92% 72%, #B7D5F8, transparent 64%), ${t.bg}` : `var(--glasbild, radial-gradient(70% 60% at 30% 20%, #F4EFE6, #CBD5DE 70%)) center/cover`}; filter:blur(${t.id === 'aurora' ? 46 : 54}px) saturate(${t.id === 'aurora' ? 108 : 125}%) brightness(${t.id === 'aurora' ? 1 : 1.12}); }
+          ${R}.glasdag .bg::after { content:''; position:absolute; inset:0; width:auto; height:auto; right:0; bottom:0; border-radius:0; filter:none; opacity:1; background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.2)); animation:none; }
+          ${R}.glasdag .kort:not(.hero):not(.forslag) { background:linear-gradient(160deg, rgba(255,255,255,.82), rgba(255,255,255,.56) 55%, rgba(255,255,255,.5)); border:1px solid rgba(255,255,255,.72); backdrop-filter:blur(30px) saturate(160%); -webkit-backdrop-filter:blur(30px) saturate(160%); box-shadow:inset 0 1px 0 #fff, 0 22px 50px -30px ${genom(t.text, 0.42)}; }
+          ${R}.glasdag .chip, ${R}.glasdag .flikar { background:rgba(255,255,255,.6); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); border-color:rgba(255,255,255,.72); }`);
+      } else {
+        k(t.ljus ? `${R} .bg::before { background:radial-gradient(60% 50% at 15% 0%, ${t.g1}, transparent 60%), radial-gradient(50% 50% at 100% 100%, ${t.g2}, transparent 60%); }`
+          : `${R} .bg::before { background:radial-gradient(circle, color-mix(in srgb, ${t.g1} 45%, transparent), transparent 60%); opacity:.34; } ${R} .bg::after { background:radial-gradient(circle, ${t.g2}, transparent 60%); opacity:.3; }`);
+        if (!t.ljus) k(`${R} .hero-utan { background:radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--acc) 48%, ${t.yta}), ${t.bg} 75%); }`);
+      }
+      const [L, C, H] = tillOk(t.acc);
+      k(t.ljus ? `${R} .forslag { background:linear-gradient(135deg, ${franOk(Math.min(L + 0.06, 0.68), C, H)}, ${franOk(Math.min(L, 0.56), C, H)} 70%); }` : `${R} .forslag { background:linear-gradient(135deg, ${franOk(0.33, C * 0.55, H)}, ${franOk(0.5, C * 0.9, H)} 62%, ${franOk(0.62, C, H)}); }`);
+    } else if (t.egen || t.status) {
+      k(`${R} { --acc:${t.acc};--acc2:${t.acc2};--acc-ink:${t.ink};--ok:${t.ok};--varn:${t.varn};--fel:${t.fel};--info:${t.info}; }`);
+      if (t.egen) { const [L, C, H] = tillOk(t.acc);
+        k(`${R} .nav-logo { background:linear-gradient(145deg, var(--acc2), var(--acc) 58%, color-mix(in srgb, var(--acc) 82%, #000)); color:var(--acc-ink); }`);
+        k(t.glas ? `${R} .forslag { background:linear-gradient(150deg, color-mix(in srgb, var(--acc) 42%, transparent), color-mix(in srgb, var(--acc) 13%, transparent)); border-color:color-mix(in srgb, var(--acc) 35%, transparent); }` : `${R} .forslag { background:linear-gradient(135deg, ${franOk(t.ljus ? Math.min(L + 0.06, 0.68) : 0.34, t.ljus ? C : C * 0.6, H)}, ${franOk(t.ljus ? Math.min(L, 0.56) : 0.56, C, H)} 70%); }`); }
     }
-    return { acc, acc2, ink: AC.hexInk(acc2) };
+    if (s.fyllning === 'slat') k(`${kol('.knapp.prim, .vxl.pa, .flik.pa, .glid, .nav-logo, .mm-spela')} { background-image:none !important; background-color:var(--acc) !important; } ${kol('.nav > .glid')} { background-color:var(--yta) !important; } ${kol('.nav-logo::after')} { display:none; } ${kol('.knapp')} { background-image:none; background-color:var(--yta2); } ${kol('.knapp.prim')} { background-color:var(--acc); }`);
+    if (s.fyllning === 'tonad') k(`${kol('.knapp.prim, .flik.pa, .flikar > .glid, .mm-spela')} { background:color-mix(in srgb, var(--acc) 20%, var(--yta)) !important; color:var(--acc) !important; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 38%, transparent) !important; } ${kol('.flikar.medglid > .flik.pa')} { color:var(--acc) !important; box-shadow:none !important; }`);
+
+    // Form
+    const rk = radieFaktor(s.radie); k(`${R} { --r:${s.radie}px; --rk:${f1(rk * 100) / 100}; --rp:${KNAPP[s.knappform]}; }`);
+    if (s.ikonform === 'mjuk') k(`${kol('.kh-ik, .enh-ik, .chip-ik, .ikk, .rund')} { border-radius:calc(11px * var(--rk)) !important; }`);
+    if (s.ikonform === 'utan') k(`${kol('.kh-ik')} { background:none !important; box-shadow:none !important; width:20px; } ${kol('.kh-ik ha-icon')} { --mdc-icon-size:18px !important; width:18px !important; height:18px !important; } ${kol('.enh:not(.pa) .enh-ik, .chip:not(.gnchip) .chip-ik, .scen:not(.pa) .scen-ik')} { background:none !important; box-shadow:none !important; }`);
+
+    // Kortens yta
+    const bas = t.yta, fast = latt && t.glas && s.opacitet == null && s.yta !== 'kontur';
+    if (s.yta === 'fylld' || fast) k(`${KORT} { background:${fast ? genom(bas, t.ljus ? 0.94 : 0.9) : bas}; backdrop-filter:none; -webkit-backdrop-filter:none; }`);
+    if (s.yta === 'platt') k(`${KORT} { background:${t.glas ? 'var(--yta2)' : t.yta2}; box-shadow:none; }`);
+    if (s.yta === 'kontur') k(`${KORT} { background:transparent; box-shadow:none; border:1.5px solid color-mix(in srgb, var(--text) 17%, transparent); backdrop-filter:none; -webkit-backdrop-filter:none; }`);
+    if (s.yta === 'glas' && !latt) k(`${KORT} { background:linear-gradient(160deg, ${genom(bas, t.ljus ? 0.8 : 0.66)}, ${genom(bas, t.ljus ? 0.56 : 0.42)}); backdrop-filter:blur(26px) saturate(165%); -webkit-backdrop-filter:blur(26px) saturate(165%); border-color:${t.ljus ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.13)'}; box-shadow:inset 0 1px 0 ${t.ljus ? '#fff' : 'rgba(255,255,255,.16)'}, var(--skugga); }`);
+    if (s.opacitet != null) k(`${KORT}, ${kol('.chip:not(.gnchip), .flikar')} { background:${genom(bas, s.opacitet / 100)} !important; }`);
+    if (s.oskarpa != null && !latt) k(`${KORT}, ${kol('.chip:not(.gnchip), .flikar')} { backdrop-filter:${s.oskarpa ? `blur(${s.oskarpa}px) saturate(150%)` : 'none'}; -webkit-backdrop-filter:${s.oskarpa ? `blur(${s.oskarpa}px) saturate(150%)` : 'none'}; }`);
+    const sk = { av: 'none', mjuk: t.ljus ? `0 10px 30px -20px ${genom(t.text, 0.3)}` : '0 16px 36px -24px rgba(0,0,0,.7)', djup: t.ljus ? `0 2px 6px ${genom(t.text, 0.06)}, 0 34px 60px -28px ${genom(t.text, 0.5)}` : '0 2px 8px rgba(0,0,0,.3), 0 40px 70px -26px #000' }[s.skugga];
+    if (sk) k(`${R} { --skugga:${sk}; } ${KORT} { box-shadow:${sk}; }`);
+    if (s.kant === 'av') k(`${KORT}, ${kol('.chip, .flikar')} { border-color:transparent !important; ${sk ? '' : 'box-shadow:var(--skugga);'} }`);
+    if (s.kant === 'tunn') k(`${KORT} { border:1px solid color-mix(in srgb, var(--text) 9%, transparent); }`);
+    if (s.kant === 'tydlig') k(`${KORT}, ${kol('.chip, .flikar')} { border:1px solid color-mix(in srgb, var(--text) 20%, transparent); }`);
+    if (s.kant === 'accent') k(`${KORT}, ${kol('.chip:not(.gnchip), .flikar')} { border:1px solid color-mix(in srgb, var(--acc) 44%, transparent); }`);
+    if (s.tathet === 'kompakt') k(`${R} { --gap:11px; } ${KORT} { padding:13px 14px; } ${kol('.kh')} { margin-bottom:9px; } ${kol('.enheter')} { gap:8px; }`);
+    if (s.tathet === 'luftig') k(`${R} { --gap:20px; } ${KORT} { padding:22px; } ${kol('.enheter')} { gap:16px; }`);
+    if (s.gap) k(`${R} { --gap:${s.gap}px; } ${kol('.enheter')} { gap:${Math.max(6, Math.round(s.gap * 0.75))}px; }`);
+    if (s.rubrik === 'vanlig') k(`${kol('.kh-t')} { text-transform:none; letter-spacing:-.01em; font-size:14px; font-weight:700; color:var(--text); }`);
+    if (s.rubrik === 'stor') k(`${kol('.kh-t')} { text-transform:none; letter-spacing:-.025em; font-size:17px; font-weight:700; color:var(--text); } ${kol('.forslag .kh-t')} { color:#fff; }`);
+
+    // Bakgrund
+    const bgCss = (sel, b) => {
+      if (b.farg) return `${sel} { background:${b.farg} !important; } ${sel}::before, ${sel}::after { display:none !important; }`;
+      return `${sel} { background:${t.bg} !important; } ${sel}::before { content:'' !important; display:block !important; position:absolute !important; inset:-${Math.round(s.bgOskarpa * 1.6)}px !important; left:-${Math.round(s.bgOskarpa * 1.6)}px !important; top:-${Math.round(s.bgOskarpa * 1.6)}px !important; width:auto !important; height:auto !important; border-radius:0 !important; opacity:1 !important; animation:none !important; background:${b.bild} center/cover !important; filter:${s.bgOskarpa && !latt ? `blur(${s.bgOskarpa}px)` : 'none'} !important; }
+        ${sel}::after { content:'' !important; display:block !important; position:absolute !important; inset:0 !important; width:auto !important; height:auto !important; border-radius:0 !important; filter:none !important; opacity:1 !important; animation:none !important; background:${genom(t.ljus ? t.bg : '#000000', s.bgMork / 100)} !important; }`;
+    };
+    const url = (x) => `url("${String(x).replace(/["\\\n]/g, '')}")`;
+    if (s.bg === 'farg' && s.bgFarg) k(bgCss(`${R} .bg`, { farg: s.bgFarg }));
+    if (s.bg === 'toning') k(bgCss(`${R} .bg`, { farg: `linear-gradient(${s.bgVinkel}deg, ${s.bgFarg || t.bg}, ${s.bgFarg2 || blanda(t.bg, t.acc, 0.35)})` }));
+    if (s.bg === 'bild') k(bgCss(`${R} .bg`, { bild: s.bgBild ? url(s.bgBild) : `var(--glasbild, linear-gradient(160deg, ${t.bg}, ${t.g2}))` }));
+    for (const [sida, b] of Object.entries(s.bgSidor)) k(bgCss(`${R}[data-sida="${sida}"] .bg`, b.farg ? b : { bild: url(b.bild) }));
+    if (s.bgRum) k(bgCss(`${R}.harrumbild[data-sida="hem"] .bg`, { bild: 'var(--rumbild)' }));
+
+    // Meny
+    const A = o.aktiv || '.navk.pa', TEL = '@media not all and (min-width:1000px) and (min-height:580px)', BORD = '@media (min-width:1000px) and (min-height:580px)';
+    if (s.navInne === 'ikoner') k(`${kol('.navk span')} { display:none; } ${BORD} { ${kol('.navk')} { height:52px; } }`);
+    if (s.navInne === 'namn') k(`${kol('.navk svg, .navk ha-icon')} { display:none; } ${kol('.navk span')} { display:block; font-size:11.5px; } ${BORD} { ${kol('.navk')} { width:76px; height:38px; } }`);
+    if (s.navInne === 'bada' || s.navInne === 'namn') k(`${TEL} { ${kol('.nav')} { overflow-x:auto; justify-content:flex-start; scrollbar-width:none; gap:2px; } ${kol('.nav::-webkit-scrollbar')} { display:none; } ${kol('.navk')} { flex:1 0 auto; width:auto; min-width:58px; padding:0 9px; height:52px; } ${kol('.navk span')} { display:block; font-size:${s.navInne === 'namn' ? 12.5 : 9.5}px; } }`);
+    const AR = A.split(',').map((x) => `${R}${x.trim().replace(/^\.aura/, '')}`).join(', ');
+    if (s.navMark === 'fylld') k(`${kol('.nav > .glid')} { background:${s.fyllning === 'slat' ? 'var(--acc)' : 'linear-gradient(140deg, var(--acc2), var(--acc) 64%)'} !important; box-shadow:0 10px 22px -10px color-mix(in srgb, var(--acc) 85%, transparent) !important; } ${AR} { color:var(--acc-ink) !important; }`);
+    if (s.navMark === 'streck') k(`${kol('.nav > .glid')} { background:linear-gradient(var(--acc), var(--acc)) 0 50% / 3.5px 46% no-repeat !important; box-shadow:none !important; border-radius:0 !important; } ${TEL} { ${kol('.nav > .glid')} { background:linear-gradient(var(--acc), var(--acc)) 50% 100% / 44% 3px no-repeat !important; } }`);
+    if (s.navMark === 'prick') k(`${kol('.nav > .glid')} { background:radial-gradient(circle at 50% calc(100% - 4px), var(--acc) 0 2.6px, transparent 3.2px) !important; box-shadow:none !important; border-radius:0 !important; }`);
+    if (s.navForm === 'fast') k(`${TEL} { ${kol('.nav')} { left:0; right:0; bottom:0; height:calc(62px + env(safe-area-inset-bottom, 0px)); padding:0 8px env(safe-area-inset-bottom, 0px); border-radius:0; border-width:1px 0 0; box-shadow:none; } ${kol('.main')} { padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px)); } }`);
+    if (s.navTathet === 'kompakt') k(`${kol('.nav')} { gap:0; } ${BORD} { ${R} { grid-template-columns:72px minmax(0, 1fr); } ${kol('.navk')} { width:54px; height:46px; } } ${TEL} { ${kol('.nav')} { height:56px; } ${kol('.navk')} { height:42px; width:40px; } }`);
+    if (!s.navLogga) k(`${kol('.nav-logo')} { display:none; }`);
+    if (s.navAvdelare) k(`${BORD} { ${kol('.nav')} { border-right:1px solid var(--rad); } ${R} .main { padding-left:20px; } }`);
+    // Rumsflikar
+    if (s.rumStil === 'piller') k(`${kol('.topp .flikar')} { background:none !important; border-color:transparent !important; box-shadow:none !important; padding:0; gap:8px; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; } ${kol('.topp .flik:not(.pa)')} { background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); }`);
+    if (s.rumStil === 'streck') k(`${kol('.topp .flikar')} { background:none !important; border-color:transparent !important; box-shadow:none !important; border-radius:0; padding:0; gap:2px; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; } ${kol('.topp .flikar > .glid')} { border-radius:0; box-shadow:none !important; background:linear-gradient(var(--acc), var(--acc)) 50% 100% / calc(100% - 24px) 3px no-repeat !important; } ${kol('.topp .flikar.medglid > .flik.pa, .topp .flik.pa')} { color:var(--text) !important; background:none !important; box-shadow:none !important; }`);
+    if (s.rumStil === 'dold') k(`${kol('.topp .flikar')} { display:none !important; }`);
+    if (s.toppSamla) k(`${kol('.topp-h')} { position:relative; } ${kol('.topp-h .samlade')} { position:absolute; right:0; top:calc(100% + 8px); z-index:40; display:none; flex-direction:column; align-items:stretch; gap:6px; padding:8px; min-width:190px; border-radius:calc(20px * var(--rk)); background:${genom(bas, 0.97)}; border:1px solid var(--kant); box-shadow:0 30px 60px -20px rgba(0,0,0,.45); } ${kol('.topp-h .samlade.oppen')} { display:flex; animation:samlaIn .28s cubic-bezier(.22,1,.36,1); } @keyframes samlaIn { from { opacity:0; transform:translateY(-8px) scale(.97); } } ${kol('.topp-h .samlade .chip')} { width:100% !important; height:auto !important; justify-content:flex-start !important; padding:6px 14px 6px 6px !important; background:var(--yta2) !important; box-shadow:none !important; border-radius:calc(14px * var(--rk)) !important; } ${kol('.topp-h .samlade .chip .txt, .topp-h .samlade .chip small')} { display:inline !important; }`);
+
+    // Text
+    if (s.typsnitt !== 'manrope') { k(`${R} { font-family:${TYPSNITT[s.typsnitt][0]}; }`); if (s.typsnitt === 'fraunces') k(`${kol('h1, h2, .hero-namn, .forslag-t, .kl-temp, .vk-temp, .jatte, .klocka')} { font-family:'Fraunces',Georgia,serif; letter-spacing:-.03em; }`); }
+
+    // Fält
+    const FALT = kol('.sokfalt, .todo-ny, label.todo-ny');
+    if (s.falt === 'kontur') k(`${FALT} { background:none; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--text) 22%, transparent); }`);
+    if (s.falt === 'fylld') k(`${FALT} { background:var(--yta3); box-shadow:inset 0 -2px 0 color-mix(in srgb, var(--acc) 60%, transparent); }`);
+    if (s.falt === 'linje') k(`${FALT} { background:none; border-radius:0; padding-inline:4px; box-shadow:inset 0 -1.5px 0 color-mix(in srgb, var(--text) 26%, transparent); }`);
+    if (s.falt !== 'mjuk') k(`${FALT.split(', ').map((x) => x + ':focus-within').join(', ')} { box-shadow:inset 0 ${s.falt === 'kontur' ? '0 0 2px' : '-2px 0'} var(--acc); }`);
+
+    // Enheternas rutor
+    if (s.enhetBild === 'utan') k(`${kol('.enh .produkt')} { display:none; } ${kol('.enheter, .tiles')} { grid-auto-rows:minmax(118px, auto); }`);
+    if (s.lampfarg === 'accent') k(`${kol('.enh')} { --c:${delar(t.acc).join(',')} !important; }`);
+    if (s.lampfarg === 'aldrig') k(`${kol('.enh')} { --c:${delar(t.text).join(',')} !important; }`);
+    const C = 'rgb(var(--c, 255,190,110))';
+    if (s.tillstand === 'aldrig') k(`${kol('.enh.pa')} { background:var(--yta2); box-shadow:none; }`);
+    if (s.tillstand === 'alltid') k(`${kol('.enh:not(.pa):not(.av)')} { background:color-mix(in srgb, var(--acc) 8%, var(--yta2)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 16%, transparent); }`);
+    if (s.tillstand !== 'aldrig' && s.tillstandSom === 'kant') k(`${kol('.enh.pa')} { background:var(--yta2); box-shadow:inset 0 0 0 2px ${C}; }`);
+    if (s.tillstand !== 'aldrig' && s.tillstandSom === 'fylld') k(`${kol('.enh.pa')} { --acc:#17130D; --acc2:#3A3226; --acc-ink:#fff; --tog:rgba(23,19,13,.24); background:linear-gradient(160deg, color-mix(in srgb, ${C} 88%, #fff), ${C}); color:#17130D; box-shadow:0 16px 30px -18px ${C}; } ${kol('.enh.pa .enh-sub, .enh.pa .enh-watt')} { color:rgba(23,19,13,.68); } ${kol('.enh.pa .enh-txt')} { text-shadow:none; } ${kol('.enh.pa .enh-ik')} { background:rgba(255,255,255,.5); color:#17130D; } ${kol('.enh.pa .vxl.pa')} { background:rgba(23,19,13,.32); box-shadow:none; } ${kol('.enh.pa .enh-bar')} { background:rgba(23,19,13,.18); } ${kol('.enh.pa .enh-bar i')} { background:#17130D; }`);
+    if (s.tillstand !== 'aldrig' && s.tillstandSom === 'knapp') k(`${kol('.enh.pa')} { background:var(--yta2); box-shadow:none; } ${kol('.enh.pa .enh-ik')} { background:${C}; color:#17130D; box-shadow:0 8px 18px -8px ${C}; }`);
+    if (s.ikonVila === 'accent') k(`${kol('.enh .enh-ik, .kh-ik')} { color:var(--acc); } ${kol('.forslag .kh-ik')} { color:#fff; }`);
+    if (s.ikonNiva) k(`${kol('.enh.dim.pa .enh-ik')} { background:radial-gradient(circle, ${t.glas ? t.yta : 'var(--yta)'} 0 61%, transparent 63%), conic-gradient(${C} var(--fyll), color-mix(in srgb, var(--text) 14%, transparent) 0); } ${kol('.enh.dim.pa button.enh-ik::after')} { display:none; }`);
+    if (s.otillganglig === 'streckad') k(`${kol('.enh.av')} { opacity:.82; background:transparent; box-shadow:none; outline:1.5px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset:-1.5px; }`);
+    if (s.otillganglig === 'somav') k(`${kol('.enh.av')} { opacity:1; }`);
+    if (s.lampor === 'rader') k(`${kol('.enheter, .tiles')} { grid-template-columns:1fr !important; grid-auto-rows:auto !important; gap:6px !important; align-content:start; } ${kol('.enh')} { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:56px; padding:9px 12px; border-radius:calc(16px * var(--rk)); } ${kol('.enh-topp')} { display:contents; } ${kol('.enh .vxl')} { order:3; } ${kol('.enh .enh-sl')} { display:none; } ${kol('.enh .enh-txt')} { flex:1; min-width:0; margin:0; } ${kol('.enh .enh-namn')} { -webkit-line-clamp:1; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:0; right:0; bottom:0; width:100%; height:3px; border-radius:0; } ${kol('.enh .enh-foto, .enh.foto::before')} { display:none; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; grid-template-columns:repeat(2, minmax(0, 1fr)) !important; grid-template-rows:none !important; } }`);
+    if (s.lampor === 'runda') k(`${kol('.enh')} { align-items:center; justify-content:center; gap:8px; text-align:center; } ${kol('.enh .enh-topp')} { justify-content:center; } ${kol('.enh .enh-topp .vxl')} { display:none; } ${kol('.enh .enh-ik')} { width:58px; height:58px; } ${kol('.enh .enh-ik ha-icon')} { --mdc-icon-size:26px !important; width:26px !important; height:26px !important; } ${kol('.enh.pa .enh-ik')} { background:${C}; color:#17130D; box-shadow:0 12px 26px -10px ${C}; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:28%; width:44%; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; grid-template-columns:repeat(auto-fill, minmax(138px, 1fr)) !important; grid-template-rows:none !important; grid-auto-rows:138px !important; } }`);
+    if (s.lampor === 'slider') k(`${kol('.enh.dim .enh-bar')} { left:14px; width:calc(100% - 28px); bottom:12px; height:8px; border-radius:99px; } ${kol('.enh.dim .enh-txt')} { margin-bottom:16px; } ${kol('.enh-sl')} { position:absolute; left:10px; right:10px; bottom:2px; width:calc(100% - 20px); height:28px !important; opacity:.001; cursor:ew-resize; z-index:3; }`);
+    k(`@media (max-width:639px) { ${s.mobilkol !== 2 ? `${kol('.enheter')} { grid-template-columns:repeat(${s.mobilkol}, minmax(0, 1fr)) !important; }` : ''} ${s.mobilkol === 3 ? `${kol('.enh')} { padding:10px; } ${kol('.enh .enh-namn')} { font-size:12.5px; } ${kol('.enh .vxl')} { transform:scale(.82); transform-origin:100% 0; }` : ''} }`);
+    // Strömbrytare
+    k(vaxelCss((x = '') => kol(`.vxl${x}`), s));
+
+    // Kort för kort
+    if (s.hjalte === 'kompakt') k(`${kol('.kort.hero')} { min-height:150px !important; flex:0 0 150px !important; } ${kol('.hero .hero-namn')} { font-size:26px; }`);
+    if (s.hjalte === 'dold') k(`${kol('.kort.hero')} { display:none !important; }`);
+    if (s.termostat === 'kompakt') k(`${kol('.vmkort .vm-bild')} { display:none; } ${kol('.vmkort .vm-topp')} { flex-direction:row; align-items:center; } ${kol('.vmkort .vm-nu b')} { font-size:34px; } ${kol('.vmkort .vm-mal')} { padding:4px; } ${kol('.vmkort .vm-mal button')} { width:38px; height:38px; } ${kol('.vmkort .vm-mal b')} { font-size:19px; } ${kol('.vmkort .vm-chips.pre')} { display:none; } ${BORD} { ${kol('.vmlay')} { grid-auto-rows:154px; align-content:start; } ${kol('.vmlay > .met-kompakt')} { overflow-y:auto; } }`);
+    if (s.termostat === 'linjar' || s.termostat === 'matare') k(`${kol('.vmkort .vm-bild')} { display:none; }`);
+    k(`.vm-linje { position:relative; width:100%; height:9px; margin:16px 0 12px; border-radius:99px; background:linear-gradient(90deg, #5BA8F0, #7FC4C0 34%, #D9B25F 56%, #EE9A4A 76%, #E8694A); } .vm-linje i { position:absolute; top:50%; left:var(--nu); width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#fff; box-shadow:0 0 0 4px var(--yta), 0 6px 14px rgba(0,0,0,.35); transition:left .8s cubic-bezier(.22,1,.36,1); } .vm-linje u { position:absolute; top:-7px; bottom:-7px; left:var(--mal); width:3px; margin-left:-1.5px; border-radius:3px; background:var(--text); transition:left .5s cubic-bezier(.22,1,.36,1); } .vm-matare { width:min(168px, 100%); aspect-ratio:1; margin:-4px auto -8px; flex:none; } @container vm (max-height:290px) { .vm-matare { width:104px; margin:-8px 0; } .vm-topp:has(.vm-matare) .vm-nu b, .vm-topp:has(.vm-matare) .vm-nu small { display:none; } .vm-topp:has(.vm-linje) { flex-direction:column; align-items:stretch; gap:0; } .vm-linje { margin:12px 0 8px; } }`);
+    if (s.scener === 'chips') k(`${kol('[data-s="scener"] .scenlista')} { flex-direction:row; flex-wrap:wrap; } ${kol('[data-s="scener"] .scen')} { width:auto; flex:0 1 auto; border-radius:var(--rp); padding:6px 16px 6px 6px; } ${kol('[data-s="scener"] .scen small')} { display:none; } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; border-radius:50%; }`);
+    if (s.scener === 'rader') k(`${kol('[data-s="scener"] .scenlista')} { gap:0; } ${kol('[data-s="scener"] .scen')} { border-radius:0; background:none; padding:11px 4px; box-shadow:inset 0 -1px 0 var(--rad); } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; }`);
+    if (s.energi === 'kompakt') k(`${kol('.eh-brk, .met-kompakt .vd-fot')} { display:none; } ${kol('.eh-staplar')} { height:84px !important; } ${kol('.eh-kpi b')} { font-size:16px; }`);
+    if (s.energi === 'detaljerad') k(`${kol('.eh-brk')} { gap:12px; } ${kol('.eh-kpi b')} { font-size:22px; } ${kol('.eh-brk-bar, .tl-bar')} { height:9px; border-radius:5px; }`);
+    k(`${BORD} { ${R} .hem.egna > .kol { overflow-y:auto; scrollbar-width:none; } ${R} .hem.egna > .kol::-webkit-scrollbar { display:none; } ${R} .hem.egna > .kol > .kort { flex-shrink:0; flex-basis:auto; } ${R} .hem.egna > .kol > .enheter-kort { min-height:300px; } ${R} .hem.egna > .kol > .hero { min-height:170px; } ${R} .hem.egna > .kol > .forslag { flex-grow:.25; } }`);
+    s.ordning.forEach((n, i) => k(`${R} .hem [data-s="${n}"] { order:${i + 1}; }`));
+
+    // Staplar och mätare i hela Aura
+    const stapR = { topp: '7px 7px 3px 3px', bada: '99px', rak: '1px' }[s.stapelform];
+    if (s.stapelform !== 'topp') k(`${kol('.stapel i, .eh-stapel i, .minibars i')} { border-radius:${stapR} !important; }`);
+    k(`${R} { --dr:${{ topp: '5px 5px 1px 1px', bada: '99px', rak: '1px' }[s.stapelform]}; }`);
+    if (!s.matarskala) k(`${kol('.kl-mm small, .axel, .eh-axel')} { display:none; }`);
+    if (s.rutnat === 'av') k(`${kol('.kl-graf .kl-band')} { opacity:0; }`);
+    if (s.matarfarg === 'status') k(`${kol('.eb-bar > i, .tl-bar i, .eh-stapel i, .kl-gauge-bar > i')} { background:linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--varn) 55%, var(--ok)), var(--fel)) !important; } ${kol('.eh-stapel i')} { background:linear-gradient(0deg, var(--ok), color-mix(in srgb, var(--varn) 55%, var(--ok)), var(--fel)) !important; } ${kol('.kl-ring .kl-ring-v')} { stroke:var(--ok); }`);
+    if (s.matarfarg === 'neutral') k(`${kol('.eb-bar > i, .tl-bar i, .eh-stapel i, .kl-gauge-bar > i')} { background:color-mix(in srgb, var(--text) 42%, var(--yta3)) !important; } ${kol('.kl-ring .kl-ring-v')} { stroke:var(--dim); }`);
+    if (s.serier !== 'tema') serier(s, t).forEach((f, i) => k(`${kol(`.tl-lista > :nth-child(6n + ${i + 1}) .tl-bar i, .eh-brk > :nth-child(6n + ${i + 1}) .eh-brk-bar i`)} { background:${f} !important; } ${kol(`.eh-brk > :nth-child(6n + ${i + 1}) b`)} { color:${f}; }`));
+    k(reglageCss([`${R} input[type=range]:not(.enh-sl)`], s));
+    k('.kl-gauge-stapel { display:inline-flex; align-items:center; gap:6px; } .kl-gauge-bar { display:inline-block; width:40px; height:5px; border-radius:3px; background:var(--yta3); vertical-align:middle; position:relative; } .kl-gauge-bar > i { position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:linear-gradient(90deg, var(--acc2), var(--acc)); } .kl-ring.full { transform:rotate(-90deg); }');
+
+    // Den här skärmen: storlek, natt, rörelse och prestanda
+    if (e.storlek !== 100) k(`${R} { zoom:${e.storlek / 100}; min-height:calc(100dvh / ${e.storlek / 100}); } ${BORD} { ${R} { height:calc(var(--h, 100dvh) / ${e.storlek / 100}); min-height:0; } ${e.storlek > 100 ? `${R} .hem > .kol { overflow-y:auto; scrollbar-width:none; } ${R} .hem > .kol > .kort { flex-shrink:0; }` : ''} }`);
+    k(`.aura > .nattdim { position:fixed; inset:0; z-index:9000; background:#000; opacity:0; pointer-events:none; transition:opacity 2.5s ease; } .aura.nattnu > .nattdim { opacity:${e.nattDim / 100}; }`);
+    if (!s.diaRorelse || e.rorelse !== 'full' || latt) k(`${kol('.dia *, .mt *, .kl-graf svg, .kl-pkt, .stapel i, .minibars i')} { animation:none !important; }`);
+    if (e.rorelse === 'lugn' || latt) k(`${kol('.bg::before, .bg::after, .hero-bild, .kl-bg, .fs-sym, .nav-logo::after, .mm-hero, .gnk-o::before, .mm-bild')} { animation:none !important; }`);
+    if (e.rorelse === 'av') k(`${R} *, ${R} *::before, ${R} *::after { animation-duration:.001s !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; }`);
+    if (latt) k(`${R} *, ${R} *::before { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; } ${kol('.nav, .chip:not(.gnchip), .flikar')} { background:${genom(bas, 0.96)} !important; } ${kol('.mm-bg')} { display:none; }`);
+    return ut.join('\n');
   };
 
-  AC.gaugeBarBg = () => {
-    const gc = AC.cfg.gaugeColor;
-    if (gc === 'status') return 'linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--varn) 55%, var(--ok)), var(--fel))';
-    if (gc === 'neutral') return 'color-mix(in srgb, var(--dim) 42%, var(--yta3))';
-    return 'linear-gradient(90deg, var(--acc2), var(--acc))';
-  };
-
-  AC.applyAuraRoot = (app) => {
-    if (!app) return;
-    app.className = `cu-app aura ha-chrome-off ${AC.temaKlass(AC.effectiveMotorMode())}`;
-    const rad = { skarp: '10px', normal: '20px', mjuk: '26px', rund: '32px' }[AC.cfg.radius] || '20px';
-    app.style.setProperty('--r', rad);
-    const pair = AC.accentPair();
-    if (AC.cfg.accent && ACNorm.HEX.test(AC.cfg.accent)) {
-      app.style.setProperty('--acc', pair.acc);
-      app.style.setProperty('--acc2', pair.acc2);
-      app.style.setProperty('--acc-ink', pair.ink);
-    } else {
-      app.style.removeProperty('--acc');
-      app.style.removeProperty('--acc2');
-      app.style.removeProperty('--acc-ink');
-    }
-  };
-
-  AC.prevAttrs = () => {
-    const c = AC.cfg;
-    const d = ACNorm.defaults();
-    const attrs = [];
-    const add = (k, v, def) => { if (v != null && String(v) !== String(def)) attrs.push(`${k}="${esc(v)}"`); };
-    add('data-ui-card', c.cardStyle, d.cardStyle);
-    add('data-ui-border', c.border, d.border);
-    add('data-ui-density', c.density, d.density);
-    add('data-ui-hero', c.heroStyle, d.heroStyle);
-    add('data-ui-light', c.lightStyle, d.lightStyle);
-    add('data-ui-therm', c.thermostatStyle, d.thermostatStyle);
-    add('data-ui-switch', c.switchStyle, d.switchStyle);
-    add('data-ui-scene', c.sceneStyle, d.sceneStyle);
-    add('data-ui-energy', c.energyStyle, d.energyStyle);
-    add('data-ui-chart-curve', c.chartCurve, d.chartCurve);
-    add('data-ui-chart-stroke', c.chartStroke, d.chartStroke);
-    add('data-ui-chart-fill', c.chartFill, d.chartFill);
-    add('data-ui-chart-grid', c.chartGrid, d.chartGrid);
-    add('data-ui-chart-dots', c.chartDots, d.chartDots);
-    add('data-ui-gauge-style', c.gaugeStyle, d.gaugeStyle);
-    add('data-ui-gauge-color', c.gaugeColor, d.gaugeColor);
-    add('data-ui-gauge-scale', c.gaugeScale, d.gaugeScale);
-    add('data-ui-nav', c.navStyle, d.navStyle);
-    if (c.mobileCols === 1) attrs.push('data-ui-cols="1"');
-    return attrs.join(' ');
-  };
-
-  AC.syncControls = (el) => {
-    const app = AC.rot(el);
-    if (!app) return;
-    const mode = AC.themePillActive();
-    app.querySelectorAll('.tv[data-a="set"][data-k="motorMode"]').forEach((btn) => {
-      btn.classList.toggle('pa', btn.dataset.v === mode);
+  // Runda hörn och textvikt sitter på hundratals ställen i Auras CSS: skrivs om när man valt något annat än standard
+  const formCss = (text, s) => {
+    const rk = radieFaktor(s.radie), rund = rk !== 1 || s.knappform !== 'pill', vikt = s.textvikt !== 'normal' || s.siffror !== 'tunna'; if (!rund && !vikt) return text;
+    const ror = /\.vxl|-vxl|range|bar\b|prog|prick|dot|pkt|-p\b|\.eq|knopp|thumb|\.dia|\.mt/;
+    const W = { latt: { 900: 750, 800: 640, 700: 560, 600: 500 }, normal: {}, kraftig: { 600: 700, 700: 800, 500: 600 } }[s.textvikt], S = { tunna: {}, normala: { 200: 460, 300: 520 }, feta: { 200: 760, 300: 760, 400: 700 } }[s.siffror];
+    return text.replace(/([^{}]+)\{([^{}]*)\}/g, (hela, sel, kropp) => {
+      let b = kropp;
+      if (rund && b.includes('border-radius') && !ror.test(sel)) b = b.replace(/border-radius:([^;}]+)/g, (m, v) => 'border-radius:' + v.replace(/\b(\d+(?:\.\d+)?)px/g, (x, n) => (+n >= 90 ? 'var(--rp, 999px)' : +n >= 7 && +n <= 42 && rk !== 1 ? `calc(${n}px * var(--rk, 1))` : x)));
+      if (vikt && b.includes('font-weight')) b = b.replace(/font-weight:(\d+)/g, (m, n) => `font-weight:${W[n] || S[n] || n}`);
+      return b === kropp ? hela : `${sel}{${b}}`;
     });
-    app.querySelectorAll('[data-a="set"]').forEach((btn) => {
-      const k = btn.dataset.k;
-      const v = btn.dataset.v;
-      if (k === 'motorMode') return;
-      if (k === 'mobileCols') btn.classList.toggle('pa', +AC.cfg[k] === +v);
-      else if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) btn.classList.toggle('pa', String(AC.cfg[k]) === String(v));
-    });
-    app.querySelectorAll('[data-a="accent"]').forEach((btn) => {
-      const hex = btn.dataset.v;
-      const på = (!hex && !AC.cfg.accent) || (hex && AC.cfg.accent && hex.toLowerCase() === AC.cfg.accent.toLowerCase());
-      btn.classList.toggle('pa', på);
-    });
-    const pick = app.querySelector('[data-a="accent-pick"]');
-    if (pick) {
-      const custom = AC.cfg.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(AC.cfg.accent).toLowerCase());
-      pick.classList.toggle('pa', !!custom);
-      if (custom && ACNorm.HEX.test(AC.cfg.accent)) pick.style.background = AC.cfg.accent;
-    }
-    app.querySelectorAll('button[data-a="toggleTab"]').forEach((btn) => {
-      btn.classList.toggle('pa', !AC.cfg.hiddenTabs.includes(btn.dataset.v));
-    });
-    app.querySelectorAll('.cu-studio-tabs .flik').forEach((btn) => {
-      btn.classList.toggle('pa', btn.dataset.v === AC.tab);
-    });
-    AC.applyAuraRoot(app);
-    AC.patchPreview(el);
   };
-
-  AC.persist = () => {
-    AC.cfg = ACNorm.write(AC.cfg);
-    AC.kort.forEach((el) => AC.syncControls(el));
+  // Fönster som ligger utanför dashboarden (lampor, larm, detaljer) och – om man vill – Home Assistants egna
+  const ytterCss = (s, t, e, latt) => {
+    const P = ':is([id^="aura-"])', ut = [`${P} { ${tokCss(t.glas ? { ...t, glas: false } : t)} --rk:${f1(radieFaktor(s.radie) * 100) / 100}; --rp:${KNAPP[s.knappform]}; --dr:${{ topp: '5px 5px 1px 1px', bada: '99px', rak: '1px' }[s.stapelform]}; }`];
+    if (s.typsnitt !== 'manrope') ut.push(`${P}, ${P} button, ${P} input { font-family:${TYPSNITT[s.typsnitt][0]} !important; }`);
+    ut.push(reglageCss(['#aura-ljus .lp-r.ljus', '#aura-port .pp-r'], s), DIA_CSS(P));
+    if (s.fonster === 'glas' && !latt) ut.push(`#aura-ljus .lp, #aura-detalj .ad { background:${genom(t.yta, t.ljus ? 0.72 : 0.62)} !important; backdrop-filter:blur(34px) saturate(170%); -webkit-backdrop-filter:blur(34px) saturate(170%); box-shadow:inset 0 1px 0 ${genom('#FFFFFF', t.ljus ? 0.8 : 0.16)}, 0 40px 100px rgba(0,0,0,.4) !important; }`);
+    if (e.blad === 'full') ut.push('@media (min-width:601px) { #aura-ljus, #aura-detalj { place-items:end stretch !important; } #aura-ljus .lp, #aura-detalj .ad { width:100vw !important; max-width:none !important; border-radius:32px 32px 0 0 !important; } }');
+    if (latt) ut.push(`${P} { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }`);
+    if (e.rorelse === 'av') ut.push(`${P}, ${P} * { animation-duration:.001s !important; transition-duration:.001s !important; }`);
+    return ut.join('\n');
   };
+  const haCss = (t) => `html { --primary-color:${t.acc} !important; --accent-color:${t.acc2} !important; --text-primary-color:${t.ink} !important; --primary-background-color:${t.bg} !important; --secondary-background-color:${t.yta2} !important; --card-background-color:${t.yta} !important; --ha-card-background:${t.yta} !important; --dialog-surface:${t.yta}; --ha-dialog-surface-background:${t.yta} !important; --mdc-theme-surface:${t.yta} !important; --mdc-theme-primary:${t.acc} !important; --primary-text-color:${t.text} !important; --secondary-text-color:${t.dim} !important; --disabled-text-color:${t.svag} !important; --divider-color:${t.rad} !important; --sidebar-background-color:${t.bg} !important; --sidebar-text-color:${t.text} !important; --sidebar-icon-color:${t.dim} !important; --sidebar-selected-icon-color:${t.acc} !important; --sidebar-selected-text-color:${t.acc} !important; --app-header-background-color:${t.bg} !important; --app-header-text-color:${t.text} !important; --state-active-color:${t.acc} !important; --success-color:${t.ok} !important; --warning-color:${t.varn} !important; --error-color:${t.fel} !important; --info-color:${t.info} !important; --switch-checked-color:${t.acc} !important; }`;
 
-  AC.toast = (txt) => {
-    const host = [...AC.kort].find((k) => k.isConnected);
-    const rot = host && AC.rot(host);
-    let t = rot && rot.querySelector('#cu-toast');
-    if (!t && rot) {
-      t = document.createElement('div');
-      t.id = 'cu-toast';
-      rot.appendChild(t);
-    }
-    if (!t) return;
-    t.textContent = txt;
-    t.classList.add('syns');
-    clearTimeout(AC._toastT);
-    AC._toastT = setTimeout(() => t.classList.remove('syns'), 2600);
-  };
-
-  AC.hameny = (el) => {
-    const host = el && el.host ? el.host : el;
-    [host, host && host.closest && host.closest('hui-root'), document.querySelector('home-assistant-main'), document.querySelector('home-assistant')]
-      .filter(Boolean)
-      .forEach((t) => {
-        try { t.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); } catch (e) {}
-      });
-  };
-
-  AC.hemNav = () => {
-    const url = (AC.vars && AC.vars._hem_url) || '/hem-aura2';
-    try {
-      history.pushState(null, '', url);
-      window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
-    } catch (e) { location.href = url; }
-  };
-
-  AC.rot = (el) => el && el.shadowRoot && el.shadowRoot.querySelector('#cu-app');
-
-  AC.chartLineD = (pts, curve) => {
-    if (!pts.length) return '';
-    if (curve === 'steg') {
-      let s = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-      for (let i = 1; i < pts.length; i++) s += ` H${pts[i][0].toFixed(1)} V${pts[i][1].toFixed(1)}`;
-      return s;
-    }
-    if (curve === 'rak') return pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
-    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1];
-      const b = pts[i];
-      const mx = (a[0] + b[0]) / 2;
-      const my = (a[1] + b[1]) / 2;
-      d += ` Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)} T${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
-    }
+  // ───────────── Diagram ─────────────
+  // Mjuk kurva som aldrig slår över mätvärdena (monoton kubisk)
+  const kurvD = (p, form) => {
+    const q = (x) => x.toFixed(1); if (!p.length) return '';
+    if (form === 'steg') return p.reduce((d, b, i) => d + (i ? `H${q(b[0])}V${q(b[1])}` : `M${q(b[0])} ${q(b[1])}`), '');
+    if (form === 'rak' || p.length < 3) return p.map((b, i) => `${i ? 'L' : 'M'}${q(b[0])} ${q(b[1])}`).join('');
+    const n = p.length, dx = [], m = [], k = []; for (let i = 0; i < n - 1; i++) { dx[i] = Math.max(1e-6, p[i + 1][0] - p[i][0]); m[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
+    k[0] = m[0]; k[n - 1] = m[n - 2]; for (let i = 1; i < n - 1; i++) k[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    let d = `M${q(p[0][0])} ${q(p[0][1])}`; for (let i = 0; i < n - 1; i++) d += `C${q(p[i][0] + dx[i] / 3)} ${q(p[i][1] + k[i] * dx[i] / 3)} ${q(p[i + 1][0] - dx[i] / 3)} ${q(p[i + 1][1] - k[i + 1] * dx[i] / 3)} ${q(p[i + 1][0])} ${q(p[i + 1][1])}`;
     return d;
   };
-
-  AC.navPreviewItems = () => {
-    const hide = new Set(AC.cfg.hiddenTabs || []);
-    return NAV_ROWS.filter((row) => {
-      const key = row[2];
-      if (!key) return true;
-      return !hide.has(key);
-    });
-  };
-
-  AC.previewLightTiles = () => {
-    const c = AC.cfg;
-    const rooms = ['Vardagsrum', 'Kök'];
-    const tiles = rooms.map((namn, i) => {
-      const on = AC.prev.lights[i];
-      const bri = on ? AC.prev.bri[i] : 0;
-      const pct = on && bri ? Math.round((bri / 255) * 100) : 0;
-      const sub = on ? (pct ? `Tänd · ${pct} %` : 'På') : 'Av';
-      const sw =
-        c.switchStyle === 'punkt'
-          ? `<span class="vxl ${on ? 'pa' : ''}" aria-label="${esc(namn)}"></span>`
-          : c.switchStyle === 'varde'
-            ? `<span class="vxl ${on ? 'pa' : ''}" aria-label="${on ? 'På' : 'Av'}"></span>`
-            : `<button type="button" class="vxl ${on ? 'pa' : ''}" data-a="prev-light" data-i="${i}" aria-label="Växla"></button>`;
-      const dim = on && c.lightStyle === 'slider';
-      return `<div class="enh ${on ? 'pa' : ''} ${dim ? 'dim' : ''}" data-a="prev-light" data-i="${i}" style="--c:255,190,110;--fyll:${pct}%">
-        <div class="enh-topp"><span class="enh-ik">${ik(on ? 'mdi:lightbulb-on-outline' : 'mdi:lightbulb-outline', 18)}</span>${sw}</div>
-        <div class="enh-txt"><span class="enh-namn">${esc(namn)}</span><span class="enh-sub">${esc(sub)}</span></div>
-        ${dim ? '<div class="enh-bar"><i></i></div>' : ''}
-      </div>`;
-    }).join('');
-    return tiles;
-  };
-
-  AC.previewHtml = () => {
-    const c = AC.cfg;
-    const mode = AC.effectiveMotorMode();
-    const heroName = 'Mitt hem';
-    const onCount = AC.prev.lights.filter(Boolean).length;
-    const heroHidden = c.heroStyle === 'dold';
-    const heroCls = c.heroStyle === 'kompakt' ? ' hero-kompakt' : '';
-    const lampChip = onCount === 1 ? '1 lampa tänd' : `${onCount} lampor tända`;
-    const heroFixed = heroHidden
-      ? ''
-      : `<div class="kort hero${heroCls}">
-      <div class="hero-utan"></div>
-      <div class="hero-wm">${ik('mdi:home-variant', 56)}</div>
-      <div class="hero-in"><span class="hero-namn">${esc(heroName)}</span><span class="hero-chips">
-        <span class="hc">${ik('mdi:thermometer', 13)}21,4° inne</span>
-        <span class="hc">${ik('mdi:lightbulb-outline', 13)}${esc(lampChip)}</span>
-      </span></div></div>`.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>');
-
-    const pts = [
-      [8, 54], [34, 48], [58, 50], [82, 42], [106, 44], [130, 36], [154, 38], [178, 28], [202, 30], [238, 20], [272, 24],
-    ];
-    const chartH = 78;
-    const sw = { tunn: 1.6, normal: 2.4, tjock: 3.4 }[c.chartStroke] || 2.4;
-    const d = AC.chartLineD(pts, c.chartCurve);
-    const gid = 'cu-pg-' + Math.random().toString(36).slice(2, 8);
-    const fillClose = ` L272 ${chartH - 6} L8 ${chartH - 6} Z`;
-    const fill =
-      c.chartFill === 'av' ? ''
-        : c.chartFill === 'platt' ? `<path d="${d}${fillClose}" fill="var(--acc)" opacity=".2"/>`
-          : `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="${d}${fillClose}" fill="url(#${gid})"/>`;
-    const grid =
-      c.chartGrid === 'av' ? ''
-        : `<path class="kl-band" d="M8 32H272M8 52H272" stroke="var(--dim)" stroke-opacity="${c.chartGrid === 'tydligt' ? '.4' : '.22'}" stroke-dasharray="2 4"/>`;
-    const vals = pts.map((p) => p[1]);
-    const imin = vals.indexOf(Math.min(...vals));
-    const imax = vals.indexOf(Math.max(...vals));
-    let dots = '';
-    if (c.chartDots === 'alla') dots = pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--acc)"/>`).join('');
-    else if (c.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="3" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="3" fill="#E8694A"/>`;
-
-    const gStroke = c.gaugeColor === 'status' ? 'var(--ok)' : c.gaugeColor === 'neutral' ? 'color-mix(in srgb, var(--dim) 70%, transparent)' : 'var(--acc)';
-    const gaugeTicks =
-      c.gaugeScale === 'pa'
-        ? '<motion.div class="cu-gauge-ticks"><span>0</span><span>50</span><span>100</span></motion.div>'.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>')
-        : '';
-    const gauge =
-      c.gaugeStyle === 'stapel'
-        ? `<span class="kl-gauge-stapel cu-gauge-stapel"><span class="kl-gauge-bar"><i style="width:62%;background:${AC.gaugeBarBg()}"></i></span><b>62 %</b></span>`
-        : c.gaugeStyle === 'ring'
-          ? `<motion.div class="cu-gauge-box"><svg class="cu-gauge-svg ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--yta3)" stroke-width="5"/><circle cx="32" cy="32" r="22" fill="none" stroke="${gStroke}" stroke-width="5" stroke-dasharray="69 138" transform="rotate(-90 32 32)" stroke-linecap="round"/><text x="32" y="36" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">64%</text></svg>${gaugeTicks}</motion.div>`
-          : `<motion.div class="cu-gauge-box"><svg class="cu-gauge-svg arc" viewBox="0 0 80 52"><path d="M8 44 A32 32 0 0 1 72 44" fill="none" stroke="var(--yta3)" stroke-width="5" stroke-linecap="round"/><path d="M8 44 A32 32 0 0 1 72 44" fill="none" stroke="${gStroke}" stroke-width="5" stroke-dasharray="50.3 100.5" stroke-linecap="round"/><text x="40" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="var(--text)">64%</text></svg>${gaugeTicks}</motion.div>`;
-    const gaugeHtml = gauge.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>');
-
-    const navItems = AC.navPreviewItems();
-    const nav = `<nav class="nav cu-prev-nav">${navItems
-      .map((row, idx) => {
-        const id = row[0];
-        const lbl = row[1];
-        const pa = id === 'hem' ? ' pa' : '';
-        return `<button type="button" class="navk${pa}" aria-hidden="true">${nik(id)}<span>${esc(lbl)}</span></button>`;
-      })
-      .join('')}</nav>`;
-
-    const enheter = AC.previewLightTiles();
-    const gridCols = c.mobileCols === 1 ? ' style="grid-template-columns:1fr"' : '';
-
-    return `<div class="cu-phone-frame">
-      <p class="cu-phone-lbl">FÖRHANDSVISNING · LIVE</p>
-      <div class="cu-phone-bezel">
-        <div class="aura cu-prev-aura ${AC.temaKlass(mode)}" ${AC.prevAttrs()}>
-          <div class="bg"></div>
-          <div class="cu-prev-scroll">
-            ${heroFixed}
-            <div class="kort">
-              ${kh('mdi:lightbulb-group-outline', 'Belysning')}
-              <div class="enheter"${gridCols}>${enheter}</div>
-            </div>
-            <div class="kort klimat">
-              ${kh('mdi:thermostat', 'Klimat', '<span class="pill acc">21,5°</span>')}
-              <div class="vmkort rm-term">
-                <div class="vp-rad"><b class="vp-tal">21,5°</b><span class="vp-sp"></span><span class="vp-steg">− / +</span></div>
-              </div>
-              <svg class="kl-graf ui-chart-svg" viewBox="0 0 280 78" preserveAspectRatio="none">${fill}${grid}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}</svg>
-              <div class="matare kl-mm">${gaugeHtml}</div>
-            </div>
-            ${nav}
-          </div>
-        </div>
-      </div>
-    </div>`;
-  };
-
-  AC.css = () => `
-:host { display:block; }
-#cu-app, #cu-app *, #cu-app *::before, #cu-app *::after { box-sizing: border-box; }
-.cu-app.aura { --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --gap:14px; --inset:var(--yta2); --text2:var(--dim); --lin2:var(--kant);
-  font-family:Manrope,system-ui,sans-serif; color:var(--text); min-height:100dvh; position:relative; letter-spacing:-.01em; }
-.cu-app.aura { --pill-act-bg:linear-gradient(135deg, var(--acc2), var(--acc) 62%); --pill-act-fg:var(--acc-ink); }
-.cu-app.aura.ljus { --bg:#ECE6DD; --yta:#FBF9F5; --yta2:#F2EDE5; --yta3:#E7E0D5; --text:#1E1A15; --dim:rgba(30,26,21,.56); --svag:rgba(30,26,21,.34);
-  --kant:rgba(60,45,25,.07); --acc:#B07D3A; --acc2:#D9B072; --acc-ink:#fff; --tog:#DDD5C9; --ok:#3E9A62; --varn:#C68A1A; --fel:#D0503F; --info:#3B7DD8;
-  --skugga:0 1px 2px rgba(60,40,10,.05), 0 20px 44px -26px rgba(80,55,20,.35); }
-.cu-app.aura.mork { --bg:#080A15; --yta:#111427; --yta2:#181C34; --yta3:#222744; --text:#EEF0FF; --dim:rgba(238,240,255,.58); --svag:rgba(238,240,255,.34);
-  --kant:rgba(255,255,255,.06); --acc:#7568FF; --acc2:#A69EFF; --acc-ink:#fff; --tog:rgba(255,255,255,.14); --ok:#4ADE80; --varn:#FBBF24; --fel:#FB7185; --info:#60A5FA;
-  --skugga:inset 0 1px 0 rgba(255,255,255,.04), 0 24px 50px -28px rgba(0,0,0,.9); }
-.cu-app.aura.noir { --bg:#0D0B09; --yta:#1B1815; --yta2:#25211D; --yta3:#332E28; --text:#F7F1E8; --dim:rgba(247,241,232,.68); --svag:rgba(247,241,232,.46);
-  --kant:rgba(255,236,210,.12); --acc:#D4AF7A; --acc2:#F0D9AE; --acc-ink:#1B150D; --tog:rgba(255,236,210,.14); --ok:#7CC9A0; --varn:#E8B85C; --fel:#E3806F; }
-.cu-app.aura.glas { --bg:#07080A; --yta:rgba(255,255,255,.075); --yta2:rgba(255,255,255,.09); --yta3:rgba(255,255,255,.14); --text:#FFFFFF; --dim:rgba(255,255,255,.7);
-  --kant:rgba(255,255,255,.14); --acc:#F3D7A4; --acc2:#FFF1D6; --acc-ink:#1D150A; --tog:rgba(255,255,255,.2); }
-.cu-app.aura.linne { --bg:#E9ECE4; --yta:#FBFCF8; --yta2:#F0F3EB; --yta3:#E2E7DA; --text:#1B211C; --dim:rgba(27,33,28,.58);
-  --kant:rgba(40,62,40,.08); --acc:#6F8F6A; --acc2:#A9C49B; --acc-ink:#fff; --tog:#D5DCCD; }
-.cu-app.aura.aurora { --acc:#8FE3CF; --acc2:#D3FFF3; --acc-ink:#062B24; --kant:rgba(200,255,240,.14); }
-.cu-app > .bg { position:fixed; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
-.cu-app.mork .bg::before { content:''; position:absolute; width:70vmax; height:70vmax; left:-20vmax; top:-30vmax; border-radius:50%; filter:blur(90px);
-  background:radial-gradient(circle, color-mix(in srgb, var(--acc) 45%, transparent), transparent 60%); opacity:.45; }
-.cu-app.ljus .bg::before { content:''; position:absolute; inset:-20%; background:radial-gradient(60% 50% at 15% 0%, #F7F2EA, transparent 60%), radial-gradient(50% 50% at 100% 100%, #E2D6C4, transparent 60%); }
-.cu-app.glas .bg::before { content:''; position:absolute; inset:-40px; background:radial-gradient(70% 60% at 30% 20%, #5A4632, #14100C 70%); filter:blur(50px) brightness(.4); }
-.cu-app.aurora .bg::before { content:''; position:absolute; inset:-20%; background:radial-gradient(38% 42% at 22% 28%, #18A88E, transparent 62%), radial-gradient(42% 48% at 78% 22%, #6A47D6, transparent 62%), #04060D; filter:blur(40px); opacity:.85; }
-.cu-studio { position:relative; z-index:1; }
-.cu-app.ha-chrome-off .cu-studio { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
-.cu-hdr { display:flex; flex-wrap:nowrap; align-items:center; gap:10px; padding:10px 14px 10px; border-bottom:1px solid var(--kant);
-  background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(14px); }
-.chip { display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--kant); background:var(--yta); box-shadow:var(--skugga); font:inherit; }
-.chip.ha-meny { width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; font-size:20px; font-weight:800; flex:none; }
-.cu-hdr-tit { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.cu-ey { font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
-.cu-hdr-tit b { font-size:20px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; }
-.cu-hem { flex:none; height:40px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:800; background:var(--yta); box-shadow:var(--skugga); border:1px solid var(--kant); }
-.cu-studio-tabs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; padding:4px; margin:12px 14px 0; border-radius:999px; background:var(--yta2); box-shadow:var(--skugga); border:1px solid var(--kant); }
-.cu-studio-tabs .flik, .cu-studio-tabs .cu-tab { padding:9px 2px; border-radius:999px; font-size:11px; font-weight:800; color:var(--text2); background:transparent; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; border:0; }
-.cu-studio-tabs .flik.pa, .cu-studio-tabs .cu-tab.on { background:var(--acc); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 16px -8px color-mix(in srgb, var(--acc) 75%, transparent); }
-.cu-layout { display:flex; flex-direction:column; gap:14px; width:100%; max-width:1180px; margin:0 auto; padding:14px 14px calc(22px + env(safe-area-inset-bottom)); }
-.cu-col-settings { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
-.cu-col-preview { width:100%; }
-.cu-prev-toggle { border:0; background:transparent; color:var(--text); font:inherit; font-weight:800; font-size:14px; padding:6px 2px 10px; cursor:pointer; width:100%; text-align:left; }
-.cu-prev-panel { display:block; }
-.cu-prev-panel.stangd { display:none; }
-@media (max-width:959px) { .cu-prev-toggle { display:block; } }
-@media (min-width:960px) {
-  .cu-layout { flex-direction:row; align-items:flex-start; }
-  .cu-col-settings { order:1; }
-  .cu-col-preview { order:2; width:380px; flex:none; position:sticky; top:calc(env(safe-area-inset-top, 0px) + 108px); max-height:calc(100dvh - 120px); overflow:auto; }
-  .cu-prev-toggle { display:none !important; }
-  .cu-prev-panel.stangd { display:block !important; }
-}
-.cu-kort { margin:0; }
-.cu-seg { display:flex; gap:3px; padding:3px; border-radius:999px; background:var(--inset); margin-top:8px; }
-.cu-seg button { flex:1; min-width:0; border:0; border-radius:999px; padding:8px 6px; font:inherit; font-size:11.5px; font-weight:800; color:var(--dim); background:transparent; cursor:pointer; }
-.cu-seg button.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 6px 14px -8px color-mix(in srgb, var(--acc) 75%, transparent); }
-.cu-sub { margin:14px 0 0; font-size:12px; font-weight:800; color:var(--dim); }
-.temaval { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px; }
-.tv { padding:8px 6px; border-radius:16px; background:var(--yta2); text-align:center; box-shadow:inset 0 0 0 1.5px transparent; min-width:0; cursor:pointer; font:inherit; color:inherit; }
-.tv.pa { box-shadow:inset 0 0 0 1.5px var(--acc); }
-.tv-p { display:block; height:30px; border-radius:10px; margin-bottom:6px; background:linear-gradient(135deg, var(--a) 56%, var(--b) 56%); box-shadow:inset 0 0 0 1px rgba(128,128,128,.25); }
-.tv b { display:block; font-size:12.5px; font-weight:800; } .tv small { display:block; font-size:10.5px; color:var(--dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.cu-farg { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
-.cu-swatch { width:36px; height:36px; border-radius:50%; border:2px solid var(--kant); cursor:pointer; position:relative; padding:0; flex:none; }
-.cu-swatch.på { box-shadow:inset 0 0 0 2px var(--yta), 0 0 0 2px var(--acc); }
-.cu-swatch.std { background:linear-gradient(135deg, #e8e4dc, #c9c2b8); }
-.cu-swatch.pick { background:conic-gradient(from 120deg, #f66, #fd6, #6f6, #6ff, #66f, #f6f, #f66); }
-.cu-swatch.pick::after { content:'◐'; position:absolute; inset:0; display:grid; place-items:center; font-size:15px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
-.cu-color-hid { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-.cu-vxl { display:flex; align-items:center; justify-content:space-between; padding:10px 2px; border-top:1px solid var(--kant); font-weight:700; font-size:14px; }
-.cu-vxl:first-of-type { border-top:0; }
-.cu-flik-vxl { width:44px; height:24px; background:var(--yta3); box-shadow:inset 0 1px 2px rgba(0,0,0,.18); }
-.cu-flik-vxl::after { width:18px; height:18px; top:3px; left:3px; }
-.cu-flik-vxl.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); }
-.cu-flik-vxl.pa::after { transform:translateX(20px); }
-.cu-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.cu-rad .knapp.prim { flex:1; }
-#cu-toast { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(120%); background:#1A1A1E; color:#fff; padding:12px 20px; border-radius:14px; font-weight:700; z-index:9999; opacity:0; transition:.3s; }
-#cu-toast.syns { transform:translateX(-50%) translateY(0); opacity:1; }
-.cu-modal-bg { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.62); display:none; align-items:flex-end; justify-content:center; padding:16px; }
-.cu-modal-bg.syns { display:flex; }
-.cu-modal { background:var(--yta); border-radius:22px 22px 18px 18px; padding:16px; width:min(420px,100%); max-height:70dvh; overflow:auto; border:1px solid var(--lin2); box-shadow:0 20px 60px rgba(0,0,0,.55); }
-.cu-modal textarea { width:100%; min-height:120px; border-radius:12px; border:1px solid var(--kant); padding:10px; font-family:ui-monospace,monospace; font-size:12px; background:var(--yta2); color:var(--text); }
-.cu-tabpanel { display:none; } .cu-tabpanel.på { display:flex; flex-direction:column; gap:14px; }
-.cu-phone-lbl { margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-.cu-phone-bezel { border-radius:28px; padding:10px; background:var(--yta2); border:1px solid var(--kant); box-shadow:var(--skugga); }
-.cu-prev-aura { --gap:8px; --r:18px; border-radius:22px; overflow:hidden; position:relative; isolation:isolate; min-height:420px; }
-.cu-prev-aura > .bg { position:absolute; inset:0; z-index:0; pointer-events:none; background:var(--bg); overflow:hidden; }
-.cu-prev-aura > :not(.bg) { position:relative; z-index:1; }
-.cu-prev-scroll { padding:8px 8px 62px; min-height:400px; }
-.cu-prev-aura .kort { padding:12px; border-radius:var(--r); }
-.cu-prev-aura .hero { min-height:108px !important; margin-bottom:8px; padding:0; color:#fff; border:0; overflow:hidden; }
-.cu-prev-aura .hero.hero-kompakt { min-height:72px !important; }
-.cu-prev-aura .hero-namn { font-size:18px !important; }
-.cu-prev-aura .hc { font-size:10px; padding:5px 8px; gap:4px; }
-.cu-prev-aura .enheter { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; grid-auto-rows:minmax(76px, auto); }
-.cu-prev-aura .enh { border-radius:16px; background:var(--yta2); padding:10px; position:relative; cursor:pointer; }
-.cu-prev-aura .enh.pa { background:linear-gradient(160deg, color-mix(in srgb, rgb(var(--c)) 18%, var(--yta)), var(--yta2) 75%); }
-.cu-prev-aura .enh-topp { display:flex; justify-content:space-between; align-items:flex-start; }
-.cu-prev-aura .enh-ik { display:grid; place-items:center; }
-.cu-prev-aura .enh-namn { display:block; font-size:11px; font-weight:800; } .cu-prev-aura .enh-sub { display:block; font-size:10px; color:var(--dim); font-weight:700; }
-.cu-prev-aura .enh-bar { position:absolute; left:10px; right:10px; bottom:8px; height:4px; border-radius:2px; background:var(--yta3); }
-.cu-prev-aura .enh-bar i { display:block; height:100%; width:var(--fyll,0%); background:var(--acc); border-radius:2px; }
-.cu-prev-aura .vxl { width:32px; height:18px; } .cu-prev-aura .vxl::after { width:14px; height:14px; } .cu-prev-aura .vxl.pa::after { transform:translateX(14px); }
-.cu-prev-aura .kl-graf { width:100%; height:78px; display:block; margin-top:8px; }
-.cu-prev-aura .matare { margin-top:10px; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
-.cu-prev-aura .cu-gauge-box { display:flex; flex-direction:column; align-items:center; gap:6px; }
-.cu-prev-aura .cu-gauge-svg { display:block; }
-.cu-prev-aura .cu-gauge-ticks { display:flex; justify-content:space-between; width:72px; font-size:8px; font-weight:800; color:var(--dim); letter-spacing:-.02em; }
-.cu-prev-aura .cu-gauge-stapel { gap:8px; }
-.cu-prev-aura .cu-gauge-stapel .kl-gauge-bar { width:100%; min-width:120px; height:8px; border-radius:4px; background:var(--yta3); position:relative; display:block; }
-.cu-prev-aura .cu-gauge-stapel .kl-gauge-bar > i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
-.cu-prev-aura .vp-rad { display:flex; align-items:center; gap:8px; font-weight:800; }
-.cu-prev-aura .vp-sp { flex:1; height:5px; border-radius:999px; background:linear-gradient(90deg, #5BA8F0, var(--acc), #E8694A); max-width:120px; }
-.cu-prev-aura .nav.cu-prev-nav { position:absolute; left:6px; right:6px; bottom:6px; height:52px; flex-direction:row; justify-content:space-around; padding:0 4px; border-radius:20px;
-  background:color-mix(in srgb, var(--yta) 88%, transparent); border:1px solid var(--kant); backdrop-filter:blur(20px); display:flex; align-items:center; z-index:5; }
-.cu-prev-aura .navk { width:38px; height:42px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; color:var(--svag); border:0; background:transparent; padding:0; }
-.cu-prev-aura .navk.pa { color:var(--acc); background:var(--yta2); box-shadow:var(--skugga); }
-.cu-prev-aura .navk span { font-size:7.5px; font-weight:800; display:none; }
-.cu-prev-aura[data-ui-nav="etiketter"] .navk span { display:inline !important; }
-.cu-prev-aura[data-ui-nav="kompakt"] .navk { width:32px; height:36px; }
-.cu-prev-aura .nik { width:18px; height:18px; }
-.cu-prev-aura .hero-utan { position:absolute; inset:0; z-index:0; background:radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--acc) 70%, #2A2621), #1B1815 75%); }
-.cu-prev-aura .hero-wm { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:56px; height:56px; opacity:.08; pointer-events:none; z-index:0; display:grid; place-items:center; color:#fff; }
-.cu-prev-aura .hero-wm ha-icon { --mdc-icon-size:56px !important; width:56px !important; height:56px !important; }
-.cu-prev-aura .hero-in { position:absolute; inset:0; z-index:2; padding:12px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; }
-.cu-prev-aura .hero-chips { display:flex; flex-wrap:wrap; gap:6px; }
-.cu-prev-aura .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.55)); pointer-events:none; }
-.kort { position:relative; background:var(--yta); border-radius:var(--r); padding:16px; box-shadow:var(--skugga); border:1px solid var(--kant); }
-.kh { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
-.kh-t { display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); }
-.kh-ik { width:32px; height:32px; flex:none; border-radius:50%; display:grid; place-items:center; background:linear-gradient(150deg, color-mix(in srgb, var(--yta2) 85%, #fff 15%), var(--yta2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px var(--kant); }
-.kh-ik ha-icon { --mdc-icon-size:15px !important; width:15px !important; height:15px !important; }
-.pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; background:var(--yta2); color:var(--dim); }
-.pill.acc { background:color-mix(in srgb, var(--acc) 15%, transparent); color:var(--acc); }
-.knapp { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:999px; font-weight:800; font-size:13px; background:var(--yta2); border:1px solid var(--kant); cursor:pointer; font:inherit; }
-.knapp.prim { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); border:0; box-shadow:0 10px 24px -10px color-mix(in srgb, var(--acc) 85%, transparent); }
-.knapp.warn { color:var(--fel); border-color:color-mix(in srgb, var(--fel) 35%, var(--kant)); background:transparent; }
-.vxl { position:relative; flex:none; width:44px; height:26px; border-radius:999px; background:var(--tog); box-shadow:inset 0 1px 3px rgba(0,0,0,.28); border:0; padding:0; }
-.vxl::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:999px; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.3); transition:transform .45s var(--fjader); }
-.vxl.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); }
-.vxl.pa::after { transform:translateX(18px); }
-.cu-app[data-ui-density="kompakt"] .cu-kort { padding:12px 14px; }
-.cu-prev-aura[data-ui-card="platt"] .kort { box-shadow:none; background:var(--yta2); }
-.cu-prev-aura[data-ui-card="skugga"] .kort { box-shadow:0 14px 40px -20px rgba(0,0,0,.22), var(--skugga); }
-.cu-prev-aura[data-ui-border="av"] .kort { border-color:transparent; }
-.cu-prev-aura[data-ui-light="rader"] .enheter { grid-template-columns:1fr !important; }
-.cu-prev-aura[data-ui-light="rader"] .enh { display:grid; grid-template-columns:auto 1fr auto; align-items:center; min-height:48px; }
-.cu-prev-aura[data-ui-light="runda"] .enh { text-align:center; }
-.cu-prev-aura[data-ui-switch="punkt"] .vxl { width:11px; height:11px; border-radius:50%; min-width:11px; }
-.cu-prev-aura[data-ui-switch="punkt"] .vxl::after { display:none; }
-.cu-prev-aura[data-ui-switch="punkt"] .vxl.pa { background:var(--ok); box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent); }
-.cu-prev-aura[data-ui-hero="dold"] .hero { display:none !important; }
-.cu-prev-aura[data-ui-cols="1"] .enheter { grid-template-columns:1fr !important; }
-:where(.cu-app button) { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer; }
-`;
-
-  AC.seg = (key, labels, cur) =>
-    `<div class="cu-seg" data-cu="${key}">${labels
-      .map(([v, l]) => `<button type="button" data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? 'pa' : ''}">${esc(l)}</button>`)
-      .join('')}</div>`;
-
-  AC.tabUtseende = () => {
-    const c = AC.cfg;
-    const mode = AC.themePillActive();
-    const tema = `<div class="temaval">${THEME_CARDS.map(([id, n, sub, a, b]) =>
-      `<button type="button" class="tv ${mode === id ? 'pa' : ''}" data-a="set" data-k="motorMode" data-v="${id}"><span class="tv-p" style="--a:${a};--b:${b}"></span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`
-    ).join('')}</div>`;
-    return `<section class="kort cu-kort">${kh('mdi:palette-outline', 'Tema & färg')}
-      ${tema}
-      <p class="cu-sub">Accentfärg</p>
-      <div class="cu-farg">${SWATCHES.map(([hex, namn]) => {
-        const på = (!hex && !c.accent) || (hex && c.accent && hex.toLowerCase() === c.accent.toLowerCase());
-        return hex
-          ? `<button type="button" class="cu-swatch ${på ? 'på' : ''}" data-a="accent" data-v="${hex}" title="${esc(namn)}" style="background:${hex}"></button>`
-          : `<button type="button" class="cu-swatch std ${på ? 'på' : ''}" data-a="accent" data-v="" title="${esc(namn)}"></button>`;
-      }).join('')}
-      <button type="button" class="cu-swatch pick ${c.accent && !SWATCHES.some(([h]) => h && h.toLowerCase() === String(c.accent).toLowerCase()) ? 'på' : ''}" data-a="accent-pick" title="Egen färg"></button>
-      <input type="color" class="cu-color-hid" data-a="accent-custom" value="${c.accent && ACNorm.HEX.test(c.accent) ? c.accent : '#A67B48'}">
-      </div>
-    </section>
-    <section class="kort cu-kort">${kh('mdi:card-outline', 'Kort & ytor')}
-      <p class="cu-sub">Kortstil</p>${AC.seg('cardStyle', [['standard','Standard'],['platt','Platt'],['skugga','Skugga'],['glas','Glas']], c.cardStyle)}
-      <p class="cu-sub">Kantlinje</p>${AC.seg('border', [['standard','Standard'],['av','Av'],['tydlig','Tydlig']], c.border)}
-      <p class="cu-sub">Hörnradie</p>${AC.seg('radius', [['skarp','Skarp'],['normal','Normal'],['mjuk','Mjuk'],['rund','Rund']], c.radius)}
-      <p class="cu-sub">Täthet</p>${AC.seg('density', [['kompakt','Kompakt'],['normal','Normal'],['luftig','Luftig']], c.density)}
-    </section>`;
-  };
-
-  AC.tabDiagram = () => {
-    const c = AC.cfg;
-    return `<section class="kort cu-kort">${kh('mdi:chart-line', 'Diagram')}
-      <p class="cu-sub">Kurvtyp</p>${AC.seg('chartCurve', [['mjuk','Mjuk'],['rak','Rak'],['steg','Steg']], c.chartCurve)}
-      <p class="cu-sub">Linjetjocklek</p>${AC.seg('chartStroke', [['tunn','Tunn'],['normal','Normal'],['tjock','Tjock']], c.chartStroke)}
-      <p class="cu-sub">Ytfyllning</p>${AC.seg('chartFill', [['gradient','Gradient'],['platt','Platt'],['av','Av']], c.chartFill)}
-      <p class="cu-sub">Rutnät</p>${AC.seg('chartGrid', [['subtilt','Subtilt'],['av','Av'],['tydligt','Tydligt']], c.chartGrid)}
-      <p class="cu-sub">Datapunkter</p>${AC.seg('chartDots', [['av','Av'],['toppar','Toppar'],['alla','Alla']], c.chartDots)}
-    </section>
-    <section class="kort cu-kort">${kh('mdi:gauge', 'Mätare')}
-      <p class="cu-sub">Mätarstil</p>${AC.seg('gaugeStyle', [['bage','Båge'],['ring','Ring'],['stapel','Stapel']], c.gaugeStyle)}
-      <p class="cu-sub">Mätarfärg</p>${AC.seg('gaugeColor', [['accent','Accent'],['status','Status'],['neutral','Neutral']], c.gaugeColor)}
-      <p class="cu-sub">Skalmarkeringar</p>${AC.seg('gaugeScale', [['pa','På'],['av','Av']], c.gaugeScale)}
-    </section>`;
-  };
-
-  AC.tabKort = () => {
-    const c = AC.cfg;
-    return `<section class="kort cu-kort">${kh('mdi:tune-variant', 'Komponenter')}
-      <p class="cu-sub">Lampkort</p>${AC.seg('lightStyle', [['standard','Standard'],['slider','Slider'],['rader','Rader'],['runda','Runda']], c.lightStyle)}
-      <p class="cu-sub">Brytarstil</p>${AC.seg('switchStyle', [['vipp','Vipp'],['punkt','Punkt'],['varde','Värde']], c.switchStyle)}
-      <p class="cu-sub">Termostat</p>${AC.seg('thermostatStyle', [['standard','Standard'],['kompakt','Kompakt'],['linjar','Linjär']], c.thermostatStyle)}
-      <p class="cu-sub">Scener</p>${AC.seg('sceneStyle', [['brickor','Brickor'],['chips','Chips'],['rader','Rader']], c.sceneStyle)}
-      <p class="cu-sub">Energi & drift</p>${AC.seg('energyStyle', [['standard','Standard'],['kompakt','Kompakt'],['detaljerad','Detaljerad']], c.energyStyle)}
-    </section>
-    <section class="kort cu-kort">${kh('mdi:view-dashboard-outline', 'Layout & navigering')}
-      <p class="cu-sub">Hero-kort</p>${AC.seg('heroStyle', [['full','Full'],['kompakt','Kompakt'],['dold','Dold']], c.heroStyle)}
-      <p class="cu-sub">Enheter på mobil</p>${AC.seg('mobileCols', [[2,'2 kol'],[1,'1 kol']], c.mobileCols)}
-      <p class="cu-sub">Rumsflikar</p>${AC.seg('roomTabs', [['visa','Visa'],['dolj','Dölj']], c.roomTabs)}
-      <p class="cu-sub">Bottenbar</p>${AC.seg('navStyle', [['ikoner','Ikoner'],['etiketter','Etiketter'],['kompakt','Kompakt']], c.navStyle)}
-      <p class="cu-sub">Smarta förslag</p>${AC.seg('smartTips', [['visa','Visa'],['dolj','Dölj']], c.smartTips)}
-    </section>`;
-  };
-
-  AC.tabFlikar = () => {
-    const tabRows = ACNorm.allow.tabKeys
-      .map((id) => {
-        const namn = { belysning: 'Belysning', klimat: 'Klimat', media: 'Media', energi: 'Energi', vader: 'Väder', rutiner: 'Rutiner' }[id];
-        const on = !AC.cfg.hiddenTabs.includes(id);
-        return `<div class="cu-vxl">${esc(namn)}<button type="button" class="vxl cu-flik-vxl ${on ? 'pa' : ''}" data-a="toggleTab" data-v="${id}" aria-label="${esc(namn)}"></button></div>`;
-      })
-      .join('');
-    return `<section class="kort cu-kort">${kh('mdi:tab', 'Synliga flikar')}
-      ${tabRows}
-      <p style="margin:10px 0 0;font-size:11px;font-weight:700;color:var(--dim)">Hem och System är alltid synliga i bottenbaren.</p>
-    </section>
-    <section class="kort cu-kort">${kh('mdi:content-save-outline', 'Säkerhetskopia')}
-      <div class="cu-rad">
-        <button type="button" class="knapp prim" data-a="copy">Kopiera JSON</button>
-        <button type="button" class="knapp" data-a="import-open">Importera JSON</button>
-      </div>
-      <div class="cu-rad"><button type="button" class="knapp warn" data-a="reset-all">Återställ allt till standard</button></div>
-    </section>`;
-  };
-
-  AC.previewBlock = () => {
-    const lbl = AC.previewOpen ? 'Dölj' : 'Förhandsvisning';
-    return `<button type="button" class="cu-prev-toggle" data-a="prev-toggle">${esc(lbl)}</button>
-      <div class="cu-prev-panel ${AC.previewOpen ? '' : 'stangd'}" data-cu="preview">${AC.previewHtml()}</div>`;
-  };
-
-  AC.shell = () => {
-    const tabs = [
-      ['utseende', 'Utseende'],
-      ['diagram', 'Diagram'],
-      ['kort', 'Kort'],
-      ['flikar', 'Flikar'],
-    ];
-    return `<style>${AC.css()}</style>
-    <div class="cu-app aura ha-chrome-off" id="cu-app">
-      <div class="bg"></div>
-      <div class="cu-studio">
-        <header class="cu-hdr">
-          <button type="button" class="chip ha-meny" data-a="meny" aria-label="Meny">≡</button>
-          <div class="cu-hdr-tit"><span class="cu-ey">AURA STUDIO</span><b>Anpassa</b></div>
-          <button type="button" class="cu-hem" data-a="hem">‹ Hem</button>
-        </header>
-        <nav class="flikar cu-studio-tabs" aria-label="Studioflikar">${tabs.map(([id, l]) =>
-          `<button type="button" class="flik ${AC.tab === id ? 'pa' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`
-        ).join('')}</nav>
-        <div class="cu-layout">
-          <div class="cu-col-preview">${AC.previewBlock()}</div>
-          <div class="cu-col-settings">
-            <div class="cu-tabpanel ${AC.tab === 'utseende' ? 'på' : ''}" data-cu-panel="utseende">${AC.tabUtseende()}</div>
-            <div class="cu-tabpanel ${AC.tab === 'diagram' ? 'på' : ''}" data-cu-panel="diagram">${AC.tabDiagram()}</div>
-            <div class="cu-tabpanel ${AC.tab === 'kort' ? 'på' : ''}" data-cu-panel="kort">${AC.tabKort()}</div>
-            <div class="cu-tabpanel ${AC.tab === 'flikar' ? 'på' : ''}" data-cu-panel="flikar">${AC.tabFlikar()}</div>
-          </div>
-        </div>
-      </div>
-      <div class="cu-modal-bg" data-cu="import-modal">
-        <div class="cu-modal"><h3 style="margin:0 0 10px;font-weight:800">Importera JSON</h3><textarea data-cu="import-txt" placeholder='{"radius":"mjuk",...}'></textarea>
-          <div class="cu-rad"><button type="button" class="knapp prim" data-a="import-do">Importera</button><button type="button" class="knapp" data-a="import-cancel">Avbryt</button></div>
-        </div>
-      </div>
-    </div>`;
-  };
-
-  AC.haChrome = {
-    header: null, _host: null, _view: null, _klar: false, _mo: null,
-    init() {
-      if (AC.haChrome._klar) return;
-      AC.haChrome._klar = true;
-      const synk = () => AC.haChrome.sync();
-      window.addEventListener('location-changed', synk);
-      window.addEventListener('popstate', synk);
-      AC.haChrome._mo = new MutationObserver(() => synk());
-      AC.haChrome._mo.observe(document.body, { childList: true, subtree: true });
-    },
-    llRoot() {
-      const ha = document.querySelector('home-assistant');
-      const stega = (root, d) => {
-        if (!root || d > 14) return null;
-        const hr = root.querySelector && root.querySelector('hui-root');
-        if (hr && hr.shadowRoot) return hr.shadowRoot;
-        const barn = root.querySelectorAll ? root.querySelectorAll('*') : [];
-        for (let i = 0; i < barn.length; i++) {
-          if (barn[i].shadowRoot) {
-            const r = stega(barn[i].shadowRoot, d + 1);
-            if (r) return r;
-          }
-        }
-        return null;
-      };
-      return ha && ha.shadowRoot ? stega(ha.shadowRoot, 0) : null;
-    },
-    redigera(ll) {
-      if (/[?&]edit(?:=1|=true)?(?:&|$)/i.test(location.search)) return true;
-      try {
-        const host = ll && ll.host;
-        if (host && (host.hasAttribute('edit-mode') || host.editMode)) return true;
-        const ha = document.querySelector('home-assistant');
-        const hr = ha && ha.shadowRoot && ha.shadowRoot.querySelector('hui-root');
-        if (hr && (hr.hasAttribute('edit-mode') || hr.editMode)) return true;
-      } catch (e) {}
-      return false;
-    },
-    auraSynlig(ll) {
-      if (!ll || !ll.host) return false;
-      const hr = ll.host;
-      for (const el of AC.kort) {
-        if (!el.isConnected) continue;
-        const r = el.getBoundingClientRect();
-        if (r.height <= 0 || r.width <= 0) continue;
-        let n = el;
-        for (let d = 0; d < 48 && n; d++) {
-          if (n === hr) return true;
-          const root = n.getRootNode && n.getRootNode();
-          n = root && root.host ? root.host : n.parentElement || n.parentNode;
-        }
-      }
-      return false;
-    },
-    dolj(ll) {
-      if (!ll || !ll.host) return;
-      const h = ll.querySelector('.header') || ll.querySelector('app-header');
-      if (h && AC.haChrome.header !== h) {
-        AC.haChrome.aterstall();
-        h.dataset.auraHdrGomd = '1';
-        h.style.setProperty('display', 'none', 'important');
-        AC.haChrome.header = h;
-      } else if (!h && !AC.haChrome.header) AC.haChrome.aterstall();
-      const host = ll.host;
-      AC.haChrome._host = host;
-      host.dataset.auraLlGap = '1';
-      host.style.setProperty('--header-height', '0px');
-      const view = ll.querySelector('#view');
-      AC.haChrome._view = view;
-      if (view) {
-        view.dataset.auraLlGap = '1';
-        view.style.setProperty('padding-top', '0px', 'important');
-        view.style.setProperty('margin-top', '0px', 'important');
-        view.style.setProperty('min-height', '100vh');
-      }
-    },
-    aterstall() {
-      const h = AC.haChrome.header;
-      if (h && h.isConnected) { h.style.removeProperty('display'); delete h.dataset.auraHdrGomd; }
-      AC.haChrome.header = null;
-      const host = AC.haChrome._host;
-      if (host && host.isConnected) { host.style.removeProperty('--header-height'); delete host.dataset.auraLlGap; }
-      AC.haChrome._host = null;
-      const view = AC.haChrome._view;
-      if (view && view.isConnected) {
-        view.style.removeProperty('padding-top'); view.style.removeProperty('margin-top'); view.style.removeProperty('min-height');
-        delete view.dataset.auraLlGap;
-      }
-      AC.haChrome._view = null;
-    },
-    sync() {
-      const ll = AC.haChrome.llRoot();
-      const synlig = AC.haChrome.auraSynlig(ll);
-      const edit = AC.haChrome.redigera(ll);
-      if (synlig && ll && !edit) AC.haChrome.dolj(ll);
-      else AC.haChrome.aterstall();
-      const pa = synlig && !edit;
-      AC.kort.forEach((el) => { const r = AC.rot(el); if (r) r.classList.toggle('ha-chrome-off', pa); });
-    },
-  };
-
-  AC.bindTouch = (root) => {
-    if (!root || root._cuTouch) return;
-    root._cuTouch = true;
-    ['touchstart', 'touchend', 'touchcancel'].forEach((ev) => {
-      root.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
-    });
-  };
-
-  AC.mount = (el) => {
-    const sr = el.shadowRoot;
-    if (!sr) return;
-    if (el._cuVer !== VER) {
-      el._cuVer = VER;
-      sr.innerHTML = AC.shell();
-      const app = sr.querySelector('#cu-app');
-      AC.bindTouch(app);
-      app.addEventListener('click', (ev) => AC.klick(ev, el));
-      app.addEventListener('change', (ev) => AC.change(ev));
-      app.addEventListener('input', (ev) => AC.input(ev));
+  const fack = (p, t0, t1, n) => { const ut = Array.from({ length: n }, () => []); p.forEach((x) => { const i = Math.floor((x.t - t0) / (t1 - t0) * n); if (i >= 0 && i <= n) ut[Math.min(n - 1, i)].push(x.v); }); let sist = (p.find((x) => x.t >= t0) || p[0] || { v: 0 }).v;
+    return ut.map((l, i) => { if (!l.length) l = [sist]; sist = l[l.length - 1]; return { t: t0 + (i + 0.5) / n * (t1 - t0), v: l.reduce((a, b) => a + b, 0) / l.length, lo: Math.min(...l), hi: Math.max(...l) }; }); };
+  /* p = [{t, v}], t0–t1 = tiden som visas, lo–hi = värdeskalan. band = [från, till, färg], linjer = värden, lodrat = tider, nu = tiden just nu.
+     Ger ett färdigt <div class="dia"> som fyller sin ruta. staplar = antal staplar, annars räknas det fram */
+  const diagram = (o) => {
+    const s = o.s, p = o.p.filter((x) => x && isFinite(x.v)); if (p.length < 2) return '';
+    const t0 = o.t0 ?? p[0].t, t1 = o.t1 ?? p[p.length - 1].t, farg = o.farg || 'var(--acc)', id = o.id || 'dia', still = o.stilla || !s.diaRorelse, lo = o.lo ?? Math.min(...p.map((x) => x.v)), hi = o.hi ?? Math.max(...p.map((x) => x.v));
+    const X = (t) => klamp((t - t0) / (t1 - t0 || 1), 0, 1) * 1000, Y = (v) => 1000 - klamp((v - lo) / (hi - lo || 1), 0, 1) * 1000, typ = s.diagram, pr = (v) => (v / 10).toFixed(2) + '%';
+    let grund = '', linje = '', skugga = '', html = '', sk = 0;
+    const ruta = { av: 0, harstreck: 0.16, subtilt: 0.3, tydligt: 0.5 }[s.rutnat], streck = s.rutnat === 'harstreck' ? '' : ' stroke-dasharray="2 4"';
+    if (o.band) grund += `<rect x="0" y="${f1(Y(o.band[1]))}" width="1000" height="${f1(Math.max(0, Y(o.band[0]) - Y(o.band[1])))}" fill="${o.band[2]}" opacity=".09"/>`;
+    if (ruta && typ !== 'minimal') { (o.linjer || []).forEach((v) => { grund += `<path d="M0 ${f1(Y(v))}H1000" stroke="${o.band ? o.band[2] : 'var(--text)'}" stroke-opacity="${o.band ? ruta : ruta * 0.6}"${streck} vector-effect="non-scaling-stroke"/>`; }); (o.lodrat || []).forEach((t) => { const x = X(t); if (x > 12 && x < 988) grund += `<path d="M${f1(x)} 0V1000" stroke="var(--text)" stroke-opacity="${ruta * 0.5}"${streck} vector-effect="non-scaling-stroke"/>`; }); }
+    if (typ === 'staplar' || typ === 'kolumner') {
+      const n = o.staplar || (typ === 'kolumner' ? 18 : 24), f = fack(p, t0, t1, n), iNu = o.nu != null ? klamp(Math.floor((o.nu - t0) / (t1 - t0) * n), 0, n - 1) : n - 1;
+      html += `<div class="dia-st" style="--dg:${typ === 'kolumner' ? 3 : 2}px">${f.map((x, i) => `<i class="${i === iNu ? 'nu' : ''}" style="--h:${Math.max(4, 100 - Y(x.v) / 10).toFixed(1)}%;--j:${i}"></i>`).join('')}</div>`;
+    } else {
+      const form = typ === 'steg' ? 'steg' : s.kurva, glest = typ === 'mjuk' || typ === 'band' || p.length > 160 ? fack(p, t0, t1, Math.min(typ === 'mjuk' ? 20 : typ === 'band' ? 32 : 120, Math.max(8, p.length))) : null;
+      const kalla = glest ? [{ t: p[0].t, v: p[0].v }, ...glest.slice(1, -1), { t: p[p.length - 1].t, v: p[p.length - 1].v }] : p, pt = kalla.map((x) => [X(x.t), Y(x.v)]), d = kurvD(pt, form), slut = pt[pt.length - 1];
+      const b = s.linje * (typ === 'minimal' ? 0.7 : typ === 'mjuk' ? 1.2 : 1), join = form === 'mjuk' ? 'round' : 'miter', drag = (w, op, extra = '') => `<path d="${d}" fill="none" stroke="${farg}" stroke-width="${f1(w)}" stroke-opacity="${op}" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"${extra}/>`;
+      if (typ === 'band') { const g = glest, opp = kurvD(g.map((x) => [X(x.t), Y(x.hi)]), 'mjuk'), ner = kurvD(g.map((x) => [X(x.t), Y(x.lo)]).reverse().map((q) => [-q[0], q[1]]), 'mjuk').replace(/(-?\d+\.\d) (-?\d+\.\d)/g, (m, x, y) => `${f1(-x)} ${y}`);
+        grund += `<path class="dia-y" d="${opp}${ner.replace(/^M/, 'L')}Z" fill="${farg}" fill-opacity="${Math.max(0.12, s.fyll / 100 * 0.55).toFixed(2)}"/>`; }
+      else if (s.fyll > 0 && typ !== 'minimal') { const a = s.fyll / 100 * (typ === 'mjuk' ? 0.8 : 1);
+        grund += s.fyllSort === 'platt' ? '' : `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${farg}" stop-opacity="${a.toFixed(2)}"/><stop offset=".7" stop-color="${farg}" stop-opacity="${(a * 0.16).toFixed(3)}"/><stop offset="1" stop-color="${farg}" stop-opacity="0"/></linearGradient></defs>`;
+        grund += `<path class="dia-y" d="${d}L${f1(slut[0])} 1000L${f1(pt[0][0])} 1000Z" fill="${s.fyllSort === 'platt' ? farg : `url(#${id})`}"${s.fyllSort === 'platt' ? ` fill-opacity="${(a * 0.4).toFixed(2)}"` : ''}/>`; }
+      if (typ === 'glod') linje += drag(b * 7, 0.07) + drag(b * 4.4, 0.11) + drag(b * 2.6, 0.2);
+      else if (typ === 'klassisk' || typ === 'steg') linje += drag(b * 2.6, 0.16);
+      // Utan eget val har bara den mjuka stilen en skugga
+      sk = s.diaSkugga == null ? (typ === 'mjuk' ? 5 : 0) : s.diaSkugga;
+      if (sk) skugga = `<svg class="dia-svg dia-sk" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${drag(b * 1.15, 1)}</svg>`;
+      linje += drag(b, 1, ' class="dia-l" pathLength="1"');
+      if (typ === 'glod') linje += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${f1(Math.max(0.6, b * 0.32))}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      if (s.punkter === 'alla') { const steg = Math.max(1, Math.ceil(pt.length / 26)); html += pt.filter((x, i) => i % steg === 0).map((q) => `<i class="dia-p" style="left:${pr(q[0])};top:${pr(q[1])}"></i>`).join(''); }
+      if (s.punkter === 'toppar') { const v = p.map((x) => x.v), a = v.indexOf(Math.min(...v)), c = v.indexOf(Math.max(...v)); html += [[a, 'min'], [c, 'max']].map(([i, kl]) => `<i class="dia-p ${kl}" style="left:${pr(X(p[i].t))};top:${pr(Y(p[i].v))}"></i>`).join(''); }
+      if (s.slut !== 'ingen' && o.slut !== false) html += `<i class="dia-slut ${s.slut === 'prick' || typ === 'minimal' ? 'prick' : ''}" style="left:${pr(slut[0])};top:${pr(slut[1])}"></i>`;
     }
+    if (o.nu != null && s.nuMark === 'linje') html += `<i class="dia-nu" style="left:${pr(X(o.nu))}"></i>`;
+    return `<div class="dia dia-${typ} ${still ? '' : 'ror'}" style="--df:${farg}${o.bg ? `;--dbg:${o.bg}` : ''}${sk ? `;--ds:${f1(sk * (o.ds || 1))}px` : ''}">${skugga}<svg class="dia-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${grund}${linje}</svg>${html}</div>`;
   };
 
-  AC.patchPreview = (el) => {
-    const box = AC.rot(el)?.querySelector('[data-cu="preview"]');
-    if (box) box.innerHTML = AC.previewHtml();
-    const btn = AC.rot(el)?.querySelector('.cu-prev-toggle');
-    if (btn) btn.textContent = AC.previewOpen ? 'Dölj' : 'Förhandsvisning';
-    const panel = AC.rot(el)?.querySelector('.cu-prev-panel');
-    if (panel) panel.classList.toggle('stangd', !AC.previewOpen);
+  // ───────────── Mätare ─────────────
+  const pol = (r, g, cx = 60, cy = 60) => [cx + r * Math.cos((g - 90) * Math.PI / 180), cy + r * Math.sin((g - 90) * Math.PI / 180)];
+  const bage = (r, a, b, cx = 60, cy = 60) => { const p = pol(r, a, cx, cy), q = pol(r, b, cx, cy); return `M${f1(p[0])} ${f1(p[1])}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${f1(q[0])} ${f1(q[1])}`; };
+  const MATARNAMN = { streck: 'Streck', tavla: 'Visare', bage: 'Båge', ring: 'Ring', linjal: 'Linjal', stapel: 'Stapel', vatska: 'Vätska', tank: 'Tank', batteri: 'Batteri', puls: 'Puls', luft: 'Luft', sol: 'Sol', himmel: 'Himmel', termometer: 'Termometer' };
+  /* o: { v, min, max, text, enhet, farg, s, id, zoner: [[till, färg], …], stilla } */
+  const matare = (typ, o) => {
+    const s = o.s, min = o.min ?? 0, max = o.max ?? 100, a = o.v == null || isNaN(o.v) ? 0 : klamp((o.v - min) / (max - min || 1), 0, 1), id = o.id || 'mt', T = o.text ?? (o.v == null ? '–' : f1(o.v)), E = o.enhet || '', svag = 'var(--yta3)';
+    const zon = (o.zoner || []).find((z) => o.v != null && o.v <= z[0]), F = s.matarfarg === 'neutral' ? 'var(--dim)' : s.matarfarg === 'status' ? (zon ? zon[1] : a > 0.85 ? 'var(--fel)' : a > 0.6 ? 'var(--varn)' : 'var(--ok)') : o.farg || 'var(--acc)';
+    const str = (y, px, v = 300) => `<text x="60" y="${y}" text-anchor="middle" style="font-size:${T.length > 5 ? px * 0.78 : px}px;font-weight:${v}">${esc(T)}${E[0] === '°' ? '<tspan dx="-.5">°</tspan>' : E ? `<tspan class="mt-e" dx="1.5" style="font-size:${Math.max(8, px * 0.4)}px;font-weight:700">${esc(E)}</tspan>` : ''}</text>`;
+    const skala = (y, x0 = 22, x1 = 98) => (s.matarskala ? `<text class="mt-e" x="${x0}" y="${y}" text-anchor="middle" style="font-size:7.5px;font-weight:700">${esc(f1(min))}</text><text class="mt-e" x="${x1}" y="${y}" text-anchor="middle" style="font-size:7.5px;font-weight:700">${esc(f1(max))}</text>` : '');
+    const vag = (amp) => { let d = `M-60 0`; for (let i = -60; i < 240; i += 30) d += `q7.5 ${-amp} 15 0t15 0`; return d + 'V140H-60Z'; }, amp = { lag: 1.8, medel: 4, hog: 7.5 }[s.vagor], mv = { lag: 7, medel: 4.5, hog: 2.6 }[s.vagor];
+    const vatten = (y) => `<g transform="translate(0 ${f1(y)})"><path class="mt-vag b" d="${vag(amp * 0.8)}" fill="${F}" opacity=".35"/><path class="mt-vag" d="${vag(amp)}" fill="${F}" opacity=".82"/></g>`;
+    let g = '';
+    if (typ === 'streck') { const n = 46; for (let i = 0; i < n; i++) { const b = i / (n - 1), v = -135 + b * 270, pa = b <= a + 0.001, h = Math.abs(b - a) < 0.5 / n * 1.1, p = pol(h ? 39 : 43, v), q = pol(53, v); g += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}" stroke="${pa ? F : svag}" stroke-width="${h ? 3.4 : 2.3}" stroke-linecap="round"/>`; } g += str(69, 27) + skala(107, 27, 93); }
+    else if (typ === 'tavla') { const v = -125 + a * 250; for (let i = 0; i <= 25; i++) { const w = -125 + i * 10, st = i % 5 === 0, p = pol(st ? 42 : 45, w), q = pol(49, w); g += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}" stroke="var(--text)" stroke-opacity="${st ? 0.55 : 0.24}" stroke-width="${st ? 1.8 : 1.1}" stroke-linecap="round"/>`; }
+      g = `<path d="${bage(54, -125, 125)}" fill="none" stroke="${svag}" stroke-width="4" stroke-linecap="round"/>${a > 0.01 ? `<path d="${bage(54, -125, v)}" fill="none" stroke="${F}" stroke-width="4" stroke-linecap="round"/>` : ''}${g}<g transform="rotate(${f1(v)} 60 60)"><path d="M58.3 64L60 20L61.7 64Z" fill="${F}"/></g><circle cx="60" cy="60" r="5.5" fill="${F}"/><circle cx="60" cy="60" r="2" fill="var(--dbg, var(--yta))"/>${str(94, 19, 600)}`; }
+    else if (typ === 'bage') g = `<path d="${bage(48, -120, 120)}" fill="none" stroke="${svag}" stroke-width="10" stroke-linecap="round"/>${a > 0.005 ? `<path d="${bage(48, -120, -120 + a * 240)}" fill="none" stroke="${F}" stroke-width="10" stroke-linecap="round"/>` : ''}${str(69, 28)}${skala(100, 24, 96)}`;
+    else if (typ === 'ring') g = `<circle cx="60" cy="60" r="49" fill="none" stroke="${svag}" stroke-width="9"/><circle cx="60" cy="60" r="49" fill="none" stroke="${F}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${f1(a * 100)} 100" transform="rotate(-90 60 60)"/>${str(69, 27)}`;
+    else if (typ === 'linjal') { for (let i = 0; i <= 30; i++) { const x = 10 + i * (100 / 30), st = i % 5 === 0, pa = i / 30 <= a; g += `<path d="M${f1(x)} ${st ? 66 : 71}V84" stroke="${pa ? F : 'var(--text)'}" stroke-opacity="${pa ? 1 : 0.2}" stroke-width="${st ? 2.2 : 1.4}" stroke-linecap="round"/>`; } const x = 10 + a * 100; g += `<path d="M${f1(x)} 60V90" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/><path d="M${f1(x - 5)} 54h10l-5 6.5z" fill="var(--text)"/>${str(44, 27)}${skala(100, 13, 107)}`; }
+    else if (typ === 'stapel') g = `<rect x="8" y="68" width="104" height="14" rx="7" fill="${svag}"/><rect x="8" y="68" width="${f1(Math.max(14, a * 104))}" height="14" rx="7" fill="${F}"/>${str(54, 29)}${skala(98, 13, 107)}`;
+    else if (typ === 'vatska') g = `<defs><clipPath id="${id}-c"><circle cx="60" cy="60" r="49"/></clipPath></defs><circle cx="60" cy="60" r="49" fill="${svag}" opacity=".7"/><g clip-path="url(#${id}-c)" style="--mv:${mv}s">${vatten(109 - a * 98)}<ellipse cx="42" cy="30" rx="17" ry="8" fill="#fff" opacity=".14" transform="rotate(-28 42 30)"/></g><circle cx="60" cy="60" r="53.5" fill="none" stroke="${F}" stroke-opacity=".5" stroke-width="2"/>${str(69, 27, 600)}`;
+    else if (typ === 'tank') g = `<defs><clipPath id="${id}-c"><rect x="14" y="10" width="46" height="100" rx="13"/></clipPath></defs><rect x="14" y="10" width="46" height="100" rx="13" fill="${svag}" opacity=".7"/><g clip-path="url(#${id}-c)" style="--mv:${mv}s">${vatten(110 - a * 98)}<rect x="19" y="16" width="5" height="88" rx="2.5" fill="#fff" opacity=".16"/></g><rect x="14" y="10" width="46" height="100" rx="13" fill="none" stroke="${F}" stroke-opacity=".45" stroke-width="2"/>${s.matarskala ? [0, 25, 50, 75, 100].map((x) => `<path d="M64 ${110 - x}h${x % 50 ? 4 : 7}" stroke="var(--text)" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"/>`).join('') : ''}<text x="92" y="66" text-anchor="middle" style="font-size:${T.length > 3 ? 15 : 21}px;font-weight:500">${esc(T)}${E === '°' ? '°' : ''}</text>${E === '°' ? '' : `<text class="mt-e" x="92" y="79" text-anchor="middle" style="font-size:9px;font-weight:700">${esc(E)}</text>`}`;
+    else if (typ === 'batteri') { const n = 5, fylld = Math.max(a > 0 ? 1 : 0, Math.round(a * n)); g = `<rect x="11" y="26" width="90" height="46" rx="12" fill="none" stroke="var(--text)" stroke-opacity=".34" stroke-width="3"/><path d="M106 41v16" stroke="var(--text)" stroke-opacity=".34" stroke-width="5" stroke-linecap="round"/>${Array.from({ length: n }, (_, i) => `<rect x="${17.5 + i * 15.6}" y="32.5" width="13" height="33" rx="5" fill="${i < fylld ? F : svag}"/>`).join('')}${str(103, 25)}`; }
+    else if (typ === 'puls') { const h = 8 + a * 26; g = `<path d="M6 52h24l5 -5 5 5h8l5 ${f1(h * 0.5)} 7 ${f1(-h * 1.5)} 7 ${f1(h * 1.35)} 5 ${f1(-h * 0.35)}h8l6 -6 6 6h22" fill="none" stroke="${svag}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path class="mt-ekg" pathLength="1" d="M6 52h24l5 -5 5 5h8l5 ${f1(h * 0.5)} 7 ${f1(-h * 1.5)} 7 ${f1(h * 1.35)} 5 ${f1(-h * 0.35)}h8l6 -6 6 6h22" fill="none" stroke="${F}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" style="animation-duration:${f1(3.4 - a * 2.2)}s"/>${str(101, 25)}`; }
+    else if (typ === 'luft') { const n = Math.round(6 + a * 40); let r = 7; const sl = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const v = sl() * 360, R = Math.sqrt(sl()) * 45, p = pol(R, v); g += `<circle class="mt-korn" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(1.1 + sl() * 2.2)}" fill="${F}" opacity="${f1(0.35 + sl() * 0.6)}" style="--kt:${f1(5 + sl() * 6)}s;--kx:${f1((sl() - 0.5) * 16)}px;--ky:${f1((sl() - 0.5) * 16)}px"/>`; } g = `<circle cx="60" cy="60" r="53" fill="${F}" opacity=".08"/><circle cx="60" cy="60" r="53" fill="none" stroke="${F}" stroke-opacity=".4" stroke-width="2"/>${g}<text x="60" y="69" text-anchor="middle" style="font-size:${T.length > 4 ? 21 : 27}px;font-weight:600;paint-order:stroke;stroke:var(--dbg, var(--yta));stroke-width:5px;stroke-linejoin:round">${esc(T)}<tspan class="mt-e" dx="1.5" style="font-size:9px;font-weight:700">${esc(E)}</tspan></text>`; }
+    else if (typ === 'sol') { const n = 16; let st = ''; for (let i = 0; i < n; i++) { const v = i * 360 / n, pa = i / n < a || (a > 0 && i === 0), p = pol(39, v), q = pol(pa ? 53 : 47, v); st += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}" stroke="${pa ? F : svag}" stroke-width="4.4" stroke-linecap="round"/>`; } g = `<g>${st}</g><circle cx="60" cy="60" r="31" fill="${F}" opacity="${f1(0.14 + a * 0.3)}"/><circle cx="60" cy="60" r="31" fill="none" stroke="${F}" stroke-opacity=".55" stroke-width="1.6"/>${str(67, 20, 600)}`; }
+    else if (typ === 'himmel') { const v = -90 + a * 180, p = pol(44, v, 60, 72); g = `<defs><linearGradient id="${id}-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${F}" stop-opacity=".34"/><stop offset="1" stop-color="${F}" stop-opacity="0"/></linearGradient></defs><path d="M16 72a44 44 0 0 1 88 0z" fill="url(#${id}-h)"/><path d="${bage(44, -90, 90, 60, 72)}" fill="none" stroke="var(--text)" stroke-opacity=".28" stroke-width="1.8" stroke-dasharray="2 4.5" stroke-linecap="round"/><path d="M6 72h108" stroke="var(--text)" stroke-opacity=".3" stroke-width="1.8" stroke-linecap="round"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="13" fill="${F}" opacity=".24"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="7.5" fill="${F}"/>${str(101, 22)}`; }
+    else { const y = 84 - a * 62; g = `<rect x="29" y="10" width="18" height="86" rx="9" fill="${svag}"/><circle cx="38" cy="96" r="15" fill="${svag}"/><circle cx="38" cy="96" r="10" fill="${F}"/><rect x="33.5" y="${f1(y)}" width="9" height="${f1(96 - y)}" rx="4.5" fill="${F}"/>${s.matarskala ? [0, 1, 2, 3, 4].map((i) => `<path d="M52 ${84 - i * 15.5}h${i % 2 ? 4 : 7}" stroke="var(--text)" stroke-opacity=".34" stroke-width="1.5" stroke-linecap="round"/>`).join('') : ''}<text x="88" y="62" text-anchor="middle" style="font-size:${T.length > 4 ? 20 : 25}px;font-weight:300">${esc(T)}${E === '°' ? '°' : ''}</text>${E === '°' ? '' : `<text class="mt-e" x="88" y="76" text-anchor="middle" style="font-size:10px;font-weight:700">${esc(E)}</text>`}`; }
+    return `<svg class="mt mt-${typ} ${o.stilla || !s.diaRorelse ? 'stilla' : ''}" viewBox="0 0 120 120" role="img" aria-label="${esc(T + ' ' + E)}">${g}</svg>`;
+  };
+  const matareFor = (s, sort) => s.matare[sort] || SORTER[sort] || 'bage';
+
+  // ───────────── Lagring: hela huset (Home Assistant), den här skärmen (webbläsaren) ─────────────
+  const LS = { hus: NYCKEL + '.stil', enhet: NYCKEL + '.enhet', prov: NYCKEL + '.prov' };
+  const Lager = ({ ls, hamtaHass, andrad }) => {
+    const las = (n) => { try { const x = JSON.parse(ls.getItem(n) || 'null'); return x && typeof x === 'object' ? x : null; } catch (e) { return null; } };
+    const skriv = (n, v) => { try { if (v == null) ls.removeItem(n); else ls.setItem(n, JSON.stringify(v)); return true; } catch (e) { return false; } };
+    const txt = (n) => { try { return ls.getItem(n) || ''; } catch (e) { return ''; } };
+    const L = { kalla: 'enhet', utkast: null, last: false };
+    const gammalt = () => { let g = null, t = txt('aura.tema'); try { g = JSON.parse(txt('aura_custom_ui_v1') || 'null'); } catch (e) {} if (!t) { const d = las('aura_shared_theme_v1'); t = (d && d.mode) || ''; } return bara(franGammal(g, String(t))); };
+    const start = () => { const h = las(LS.hus); return h && h.u ? { t: +h.t || 0, u: h.u } : { t: 0, u: gammalt() }; };
+    L.hus = start(); L.enhet = las(LS.enhet) || {};
+    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? p : null; };
+    // Det som gäller på den här skärmen just nu: utkast (studions förhandsvisning) → prov → egen skärm → huset
+    L.gallande = () => { const p = L.utkast || (L.provar() || {}).u; return norm(p ? p : L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u); };
+    L.sparat = () => norm(L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u);
+    L.enhetVal = () => normEnhet(L.utkastEnhet || L.enhet.v);
+    const ta = (v, kalla) => { if (!v || v.v !== VERSION || !v.u || typeof v.u !== 'object') return; const t = +v.t || 0; L.kalla = kalla; if (t <= L.hus.t && lika(v.u, L.hus.u)) return; if (t < L.hus.t) return; L.hus = { t, u: bara(v.u) }; skriv(LS.hus, { v: VERSION, ...L.hus }); andrad(); };
+    L.koppla = () => { const h = hamtaHass(); if (!h || !h.connection || !h.connection.subscribeMessage || L._ansl === h.connection) return; L._ansl = h.connection;
+      const pren = (typ, kalla) => { try { Promise.resolve(h.connection.subscribeMessage((m) => ta(m && m.value, kalla), { type: typ, key: NYCKEL })).catch(() => {}); } catch (e) {} };
+      pren('frontend/subscribe_system_data', 'hus'); pren('frontend/subscribe_user_data', 'person'); };
+    // Sparar för alla skärmar. Går det inte (bara administratörer får ändra för huset) sparas valet på den egna inloggningen
+    L.sparaHus = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); skriv(LS.prov, null); andrad();
+      if (!h || !h.callWS) return 'enhet';
+      try { await h.callWS({ type: 'frontend/set_system_data', key: NYCKEL, value: v }); L.kalla = 'hus'; return 'hus'; } catch (e) {}
+      try { await h.callWS({ type: 'frontend/set_user_data', key: NYCKEL, value: v }); L.kalla = 'person'; return 'person'; } catch (e) { return 'enhet'; } };
+    L.sparaSkarm = (u) => { L.enhet = { ...L.enhet, eget: true, u: bara(u) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); andrad(); return 'enhet'; };
+    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || L.hus.u : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
+    L.spara = (u) => (L.enhet.eget ? Promise.resolve(L.sparaSkarm(u)) : L.sparaHus(u));
+    L.sparaEnhet = (v) => { L.enhet = { ...L.enhet, v: baraEnhet(v) }; skriv(LS.enhet, L.enhet); andrad(); };
+    L.prova = (u) => { skriv(LS.prov, u ? { t: Date.now(), u: bara(u) } : null); andrad(); };
+    L.synk = (n) => { if (n && !Object.values(LS).includes(n)) return; const h = las(LS.hus); if (h && h.u) L.hus = { t: +h.t || 0, u: h.u }; L.enhet = las(LS.enhet) || {}; andrad(); };
+    return L;
+  };
+  // Lätt läge på svaga skärmar (äldre väggplattor): ingen oskärpa, mindre rörelse
+  const arLatt = (e) => { if (e.prestanda === 'latt') return true; if (e.prestanda === 'full') return false; const n = typeof navigator !== 'undefined' ? navigator : {}; return !!((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)); };
+
+  return { VERSION, NYCKEL, RYMD, LS, PALETTER, PAL, TEMAN, SERIER, SORTER, SORTNAMN, SIDOR, KORT, LANA, HEMKORT, HEMSTD, MATARE, MATARNAMN, SCHEMA, ENHET, TYPSNITT, BASTON, HEX, klamp, esc, norm, normEnhet, bara, baraEnhet, lika, franGammal, paletten, farger, tokCss, aktuell, arMorkt, arLjus, klass, gammaltTema, inomTid, serier, seriefarg, css, formCss, ytterCss, haCss, reglageCss, vaxelCss, DIA_CSS, diagram, kurvD, fack, matare, matareFor, typsnittLank, radieFaktor, KNAPP, Lager, arLatt, blanda, genom, kontrast, passa, blackPa, tillOk, franOk };
+})();
+/* ── STIL: slut ── */
+
+const AURA_STUDIO = (() => {
+  const W = window, DOK = document, { esc, klamp, norm, normEnhet, bara, baraEnhet, lika, SCHEMA, ENHET, PALETTER, SIDOR, KORT, HEMSTD, HEMKORT, SORTNAMN, MATARE, MATARNAMN } = STIL;
+  const kopia = (x) => JSON.parse(JSON.stringify(x)), STD = norm({}), ESTD = normEnhet({}), NYCKLAR = Object.keys(SCHEMA);
+  const minne = (n, v) => { const k = `${STIL.NYCKEL}.anpassa.${n}`; try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  const ik = (n, px = 22) => `<ha-icon icon="${esc(n)}" style="--mdc-icon-size:${px}px"></ha-icon>`;
+  const sv = (v, d = 0) => (+v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: 2 });
+
+  // Studions minne: överlever att man byter sida i Home Assistant och kommer tillbaka
+  const Z = W['__auraStudio' + STIL.RYMD] = W['__auraStudio' + STIL.RYMD] || { hist: [], info: null };
+  Object.assign(Z, { flik: Z.flik || minne('flik') || 'utseende', sok: '', sokPa: false, blad: null, rot: null, delar: {}, A: null, ram: null,
+    fv: Z.fv || { enhet: minne('fv') || '', ljus: null, mini: minne('mini') !== '0', stor: false } });
+
+  const lager = STIL.Lager({ ls: localStorage, hamtaHass: () => Z.hass, andrad: () => hamtat() });
+  const enhetNu = () => ({ ...lager.enhetVal(), eget: !!lager.enhet.eget });
+  const andrad = () => !lika(bara(Z.u), bara(Z.su)) || !lika(baraEnhet(Z.e), baraEnhet(Z.se));
+  // Nytt från Home Assistant eller en annan flik: tas emot direkt om man inte håller på att ändra något
+  const hamtat = () => { const rord = Z.u && andrad(); Z.su = lager.sparat(); Z.se = enhetNu(); if (!rord) { Z.u = kopia(Z.su); Z.e = kopia(Z.se); Z.hist = []; } rita(); visaSnart(); };
+  // En ändring. Drag i ett reglage räknas som en enda, så att Ångra backar hela draget
+  const andra = (fn, drag) => {
+    if (!drag || Z.drag !== drag) { Z.hist.push([Z.u, Z.e]); if (Z.hist.length > 80) Z.hist.shift(); }
+    Z.drag = drag || null; const u = kopia(Z.u), e = kopia(Z.e); fn(u, e); Z.u = norm(u); Z.e = normEnhet(e); rita(); visaSnart();
+  };
+  const angra = () => { const h = Z.hist.pop(); if (!h) return; [Z.u, Z.e] = h; Z.drag = null; rita(); visaSnart(); };
+  const vibb = (ms = 8) => { if (!Z.e || Z.e.haptik) try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+  // ───────────── Byggklossar ─────────────
+  // NAMN och VNAMN fylls i när delarna ritas och används i sparraden: "Hörn: 24 px"
+  const NAMN = {}, VNAMN = {};
+  const V = (n, e) => (e ? Z.e : Z.u)[n], regel = (n, e) => (e ? ENHET : SCHEMA)[n];
+  const knyt = (n, t, L) => { if (t) NAMN[n] = t; if (L) VNAMN[n] = Object.fromEntries(L.map((x) => [String(x[0]), x[1]])); };
+  const lab = (t, h = '') => `<div class="lab"><span>${t}</span>${h}</div>`;
+  const not = (t, i = 'mdi:information-outline') => `<div class="not">${ik(i, 17)}<span>${t}</span></div>`;
+  // Val med text: [[värde, namn, ikon?], …]
+  const val = (n, t, L, o = {}) => { knyt(n, t, L); const nu = String(V(n, o.e) ?? '');
+    return `${o.utan ? '' : lab(t, o.h || '')}<div class="seg ${o.k ? 'kol' : L.length > 4 ? 'tat' : ''}" ${o.k ? `style="--kt:${o.k[0]};--kb:${o.k[1]}"` : ''} role="radiogroup" aria-label="${esc(t)}" data-k="seg-${n}">${L.map(([v, x, i]) => `<button role="radio" aria-checked="${String(v) === nu}" data-a="satt" data-n="${n}" data-v="${esc(v)}" ${o.e ? 'data-e="1"' : ''}>${i ? ik(i, 17) : ''}<span>${x}</span></button>`).join('')}</div>`; };
+  // Val med bild: [[värde, namn, bild, undertext?], …]. k = antal i bredd på telefon och platta, så att raderna blir jämna
+  const bredd = (n, mi, k) => { const [a, b] = k || (n <= 3 ? [n, n] : n === 4 ? [mi > 100 ? 2 : 4, 4] : n === 5 ? [3, 5] : n === 6 ? [3, mi > 100 ? 3 : 6] : [mi > 100 ? 2 : 4, 4]); return [`--kt:${a};--kb:${b}`, a > 3 ? 'tat' : '']; };
+  const rutor = (n, t, L, o = {}) => { knyt(n, t, L); const nu = String(V(n, o.e) ?? '');
+    return `${o.utan ? '' : lab(t, o.h || '')}<div class="rutor ${bredd(L.length, o.mi || 96, o.k)[1]}" role="radiogroup" aria-label="${esc(t)}" data-k="rut-${n}" style="${bredd(L.length, o.mi || 96, o.k)[0]};--hj:${o.hj || 78}px">${L.map(([v, x, b, u]) => `<button class="ruta" role="radio" aria-checked="${String(v) === nu}" data-a="satt" data-n="${n}" data-v="${esc(v)}" ${o.e ? 'data-e="1"' : ''} data-k="r-${n}-${esc(v)}"><span class="bild">${b}</span><span class="rn"><b>${x}</b>${u ? `<small>${u}</small>` : ''}</span></button>`).join('')}</div>`; };
+  // Reglage. tomt = "Från temat" tills man drar
+  const reg = (n, t, fmt = (v) => sv(v), o = {}) => { knyt(n, t); const r = regel(n, o.e), v = V(n, o.e), x = v ?? o.std ?? r.d ?? r.min, p = (x - r.min) / (r.max - r.min) * 100; VNAMN[n] = { fmt: (w) => (w == null ? o.auto || 'Från temat' : fmt(w)) };
+    return `<div class="regl ${v == null ? 'tomt' : ''}" data-k="reg-${n}"><div class="regl-t"><span>${t}</span><span class="regl-v">${v == null ? o.auto || 'Från temat' : fmt(v)}${r.tomt && v != null ? `<button data-a="tom" data-n="${n}" aria-label="Tillbaka till temats">${ik('mdi:close', 14)}</button>` : ''}</span></div>
+      <input type="range" aria-label="${esc(t)}" data-n="${n}" ${o.e ? 'data-e="1"' : ''} min="${r.min}" max="${r.max}" step="${r.steg}" value="${x}" style="--v:${p.toFixed(1)}%">${o.ord ? `<div class="regl-o">${o.ord.map((y) => `<span>${y}</span>`).join('')}</div>` : ''}</div>`; };
+  // Av och på. inv = visar motsatsen till det som sparas
+  const vx = (pa) => `<span class="vx ${pa ? 'pa' : ''}"></span>`;
+  const rad = (n, t, s, i, o = {}) => { knyt(n, t); const pa = o.inv ? !V(n, o.e) : !!V(n, o.e); VNAMN[n] = { true: 'På', false: 'Av' };
+    return `<button class="rad" role="switch" aria-checked="${pa}" data-a="vaxla" data-n="${n}" ${o.e ? 'data-e="1"' : ''} data-k="rad-${n}"><span class="ik l">${ik(i, 19)}</span><span class="rt"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${vx(pa)}</button>`; };
+  // Flera på en gång: det som är ikryssat visas, resten ligger i listan över dolda
+  const flera = (n, t, L, o = {}) => { knyt(n, t, L); const d = V(n, o.e); return `${lab(t, o.h || '')}<div class="flera" data-k="fl-${n}">${L.map(([v, x]) => `<button role="switch" aria-checked="${!d.includes(v)}" data-a="flera" data-n="${n}" data-v="${v}" ${o.e ? 'data-e="1"' : ''}>${ik(d.includes(v) ? 'mdi:plus' : 'mdi:check', 15)}<span>${x}</span></button>`).join('')}</div>`; };
+  // Färg: prickar att välja bland och ett fält för en egen
+  const PRICKAR = ['#D9534F', '#EE8434', '#E5B53B', '#A5BF4D', '#4BAF7E', '#36A3A0', '#3F97D6', '#5A78E6', '#8C6DE3', '#C264CF', '#E0668F', '#8D9299'];
+  const farg = (n, t, o = {}) => { knyt(n, t); const v = o.v !== undefined ? o.v : V(n), L = o.L || PRICKAR, a = o.a || 'farg', d = `data-a="${a}" data-n="${n}"`; VNAMN[n] = { fmt: (x) => x || o.auto || 'Från temat' };
+    return `${t && !o.utan ? lab(t) : ''}<div class="farg" data-k="fg-${n}">${o.auto === false ? '' : `<button class="auto ${v ? '' : 'pa'}" ${d} data-v="" aria-pressed="${!v}"><i style="background:${o.autoF || 'var(--yta3)'}"></i><span>${o.auto || 'Från temat'}</span></button>`}
+      <div class="prickar">${L.map((f) => `<button class="prick ${v && v.toUpperCase() === f.toUpperCase() ? 'pa' : ''}" ${d} data-v="${f}" style="--f:${f};--fi:${STIL.blackPa(f)}" aria-label="${f}">${ik('mdi:check', 16)}</button>`).join('')}</div>
+      <label class="hex" style="--f:${v || o.autoF || '#888888'}"><input type="text" value="${v || ''}" placeholder="Egen färg, t.ex. #4FB286" maxlength="7" spellcheck="false" autocapitalize="characters" ${d} data-t="hex"><span><input type="color" value="${v || o.autoV || '#4FB286'}" ${d} data-t="hex" aria-label="Välj färg fritt"></span></label></div>`; };
+  // Samma sak på en enda rad: temats färg, några förslag och en fri
+  const fargrad = (n, t, L, auto) => { knyt(n, t); const v = V(n), egen = v && !L.some((f) => f.toUpperCase() === v.toUpperCase()), d = `data-a="farg" data-n="${n}"`; VNAMN[n] = { fmt: (x) => x || 'Från temat' };
+    return `${lab(t)}<div class="fargrad" data-k="fr-${n}"><button class="auto ${v ? '' : 'pa'}" ${d} data-v="" aria-pressed="${!v}"><i style="background:${auto}"></i><span>Auto</span></button>${L.map((f) => `<button class="prick ${v && v.toUpperCase() === f.toUpperCase() ? 'pa' : ''}" ${d} data-v="${f}" style="--f:${f};--fi:${STIL.blackPa(f)}" aria-label="${esc(t)}: ${f}">${ik('mdi:check', 16)}</button>`).join('')}<label class="prick fri ${egen ? 'pa' : ''}" style="--f:${v || auto};--fi:${STIL.blackPa(v || auto)}">${ik(egen ? 'mdi:check' : 'mdi:plus', 17)}<input type="color" value="${v || auto}" ${d} data-t="hex" aria-label="${esc(t)}: välj färg fritt"></label></div>`; };
+  const klocka = (n, t, o = {}) => { knyt(n, t); VNAMN[n] = { fmt: (x) => x }; return `<label class="tid"><span>${t}</span><input type="time" value="${V(n, o.e)}" data-a="tid" data-n="${n}" ${o.e ? 'data-e="1"' : ''}></label>`; };
+  const knapp = (t, a, o = {}) => `<button class="kn ${o.k || ''}" data-a="${a}" ${o.v != null ? `data-v="${esc(o.v)}"` : ''} ${o.av ? 'disabled' : ''}>${o.i ? ik(o.i, 18) : ''}<span>${t}</span></button>`;
+  // En rad som öppnar ett blad
+  const ga = (t, s, i, a, o = {}) => `<button class="rad" data-a="${a}" ${o.v != null ? `data-v="${esc(o.v)}"` : ''} data-k="ga-${a}-${esc(o.v ?? '')}"><span class="ik l">${o.bild || ik(i, 19)}</span><span class="rt"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${o.h || ''}${ik('mdi:chevron-right', 20)}</button>`;
+  const par = (...x) => `<div class="par">${x.map((y) => `<div>${y}</div>`).join('')}</div>`;
+
+  // ───────────── Små bilder till valen, ritade av samma motor som dashboarden ─────────────
+  const KURVA = Array.from({ length: 33 }, (_, i) => ({ t: i, v: 20.6 + 2.7 * Math.sin((i - 9) / 5.1) + 1.1 * Math.sin(i / 2.2) + (i > 24 ? (i - 24) * 0.12 : 0) }));
+  const BRUS = Array.from({ length: 264 }, (_, i) => ({ t: i / 8.22, v: KURVA[Math.min(32, Math.floor(i / 8.22))].v + 1.5 * Math.sin(i * 2.4) }));
+  const dia = (over, id, o = {}) => `<span class="dm ${o.k || ''}">${STIL.diagram({ s: { ...Z.u, ...over, diaRorelse: false }, p: (over.diagram || Z.u.diagram) === 'band' ? BRUS : KURVA, t0: 0, t1: 32, lo: 16, hi: 25.4, id: 'st-' + id, linjer: [18, 20.5, 23], lodrat: [8, 16, 24], staplar: o.n || 13, stilla: true, nu: 32, ds: o.k === 'stor' ? 1 : .6, farg: o.farg || STIL.seriefarg({ ...Z.u, ...over }, Z.T, 'temperatur'), ...(o.x || {}) })}</span>`;
+  const PROV = { temperatur: [21.4, '21,4', '°', 10, 30], fukt: [46, '46', '%', 0, 100], batteri: [78, '78', '%', 0, 100], effekt: [640, '640', 'W', 0, 1500], energi: [8.4, '8,4', 'kWh', 0, 15], pris: [1.21, '1,21', 'kr', 0, 3], ljus: [420, '420', 'lx', 0, 1000], luft: [620, '620', 'ppm', 400, 2000], vatten: [62, '62', 'l', 0, 100], ovrigt: [62, '62', '%', 0, 100] };
+  const mat = (typ, sort, over = {}, id = '') => { const p = PROV[sort] || PROV.ovrigt, s = { ...Z.u, ...over, diaRorelse: false }; return `<span class="mm">${STIL.matare(typ, { s, v: p[0], text: p[1], enhet: p[2], min: p[3], max: p[4], id: `sm-${id}${typ}-${sort}`, farg: STIL.seriefarg(s, Z.T, sort), stilla: true })}</span>`; };
+  // Ett färgtema: samma kort till vänster i ljust och till höger i mörkt
+  const palMinne = new Map();
+  const palBild = (id) => { const k = id + (id.startsWith('egen:') ? JSON.stringify(Z.u.egna) : ''); if (!palMinne.has(k)) { const halv = (l) => { const T = STIL.farger({ egna: Z.u.egna }, id, l); return `<span class="msc ${l ? 'v' : 'h'} ${T.glas ? 'gl' : ''}" style="${STIL.tokCss(T)}--g1:${T.g1};--g2:${T.g2}"><i>${l ? '<u></u><s></s><s></s>' : '<b></b><em></em>'}</i></span>`; }; palMinne.set(k, `<span class="mdel">${halv(true)}${halv(false)}</span>`); } return palMinne.get(k); };
+  const palPrick = (id) => { const a = STIL.farger({ egna: Z.u.egna }, id, true), b = STIL.farger({ egna: Z.u.egna }, id, false); return `linear-gradient(135deg, ${a.acc} 50%, ${b.bg} 50%)`; };
+  // En färdig stil i miniatyr: meny, kort med kurva, två rutor och en knapp
+  const stilBild = (id, u) => { const s = norm(u), T = STIL.aktuell(s, null, Z.dash || 'glas'), rk = STIL.radieFaktor(s.radie), ton = `color-mix(in srgb, ${T.acc} 20%, transparent)`;
+    const kort = s.yta === 'platt' ? `background:${T.yta};` : s.yta === 'glas' ? 'background:rgba(255,255,255,.1);' : 'background:var(--yta);', kant = s.kant === 'av' ? '' : `box-shadow:inset 0 0 0 1px ${s.kant === 'tydlig' ? T.svag : 'var(--kant)'};`;
+    const bg = s.bg === 'toning' ? `linear-gradient(${s.bgVinkel}deg, ${s.bgFarg || T.bg}, ${s.bgFarg2 || T.g2})` : T.glas ? `radial-gradient(70% 80% at 10% 0%, ${STIL.genom(T.g1, 0.55)}, transparent), radial-gradient(70% 90% at 100% 100%, ${STIL.genom(T.g2, 0.6)}, transparent), ${T.bg}` : T.bg;
+    const ruta = (pa) => `<i class="ps-e ${pa ? 'pa' : ''}" style="${pa && s.tillstandSom === 'fylld' ? `background:${T.acc};` : pa ? `background:${ton};box-shadow:inset 0 0 0 1px ${STIL.genom(T.acc, 0.5)};` : 'background:var(--yta2);'}"><u style="${s.lampor === 'runda' ? 'border-radius:50%;left:50%;top:50%;width:15px;height:15px;margin:-7.5px;' : ''}${pa ? `background:${s.tillstandSom === 'fylld' ? T.ink : T.acc}` : ''}"></u></i>`;
+    return `<span class="mst" style="${STIL.tokCss(T)}--rk:${rk.toFixed(2)};background:${bg}"><i class="ps-n"><u style="background:${T.acc}"></u><u></u><u></u><u></u></i><i class="ps-k" style="${kort}${kant}"><b>21,4°</b><span class="dm">${STIL.diagram({ s: { ...s, diaRorelse: false }, p: s.diagram === 'band' ? BRUS : KURVA, t0: 0, t1: 32, lo: 16, hi: 25.4, id: 'ps-' + id, staplar: 11, stilla: true, ds: .6, farg: STIL.seriefarg(s, T, 'temperatur', T.acc) })}</span></i>${ruta(1)}${ruta(0)}<i class="ps-f" style="background:linear-gradient(135deg, ${T.acc2}, ${T.acc} 62%)"></i></span>`; };
+
+  const B = {
+    knapp: (r) => `<span class="mkn" style="border-radius:${r}">Spara</span>`,
+    fyll: (x) => `<span class="mkn" style="${x === 'skimmer' ? '' : x === 'slat' ? 'background:var(--acc)' : 'background:color-mix(in srgb, var(--acc) 20%, var(--fast2));color:var(--acc);box-shadow:none'}">Spara</span>`,
+    ikon: (x) => `<span class="mik ${x}">${ik('mdi:lightbulb-outline', 20)}</span>`,
+    falt: (x) => `<span class="mfa ${x}">${ik('mdi:magnify', 14)}<i></i></span>`,
+    yta: (x) => `<span class="myt ${x}"><i><u></u><s></s><s></s></i></span>`,
+    tat: (x) => `<span class="mta ${x}"><i></i><i></i><i></i><i></i></span>`,
+    rub: (x) => `<span class="mru ${x}"><u></u>${x === 'versal' ? 'KLIMAT' : 'Klimat'}</span>`,
+    bg: (x) => `<span class="mbg ${x}"><i></i></span>`,
+    nav: (inne, mark) => `<span class="mna n-${inne} m-${mark}">${[['mdi:home-outline', 'Hem'], ['mdi:lightbulb-outline', 'Ljus'], ['mdi:thermometer', 'Värme']].map(([i, t], n) => `<i class="${n ? '' : 'pa'}">${inne === 'namn' ? '' : ik(i, 16)}${inne === 'ikoner' || (inne === 'auto' && n > 2) ? '' : `<u>${t}</u>`}</i>`).join('')}</span>`,
+    rum: (x) => `<span class="mrf ${x}">${x === 'dold' ? ik('mdi:eye-off-outline', 20) : '<i class="pa">Kök</i><i>Hall</i><i>Sov</i>'}</span>`,
+    font: (x) => `<span class="mfo" style="font-family:${esc(x === 'fraunces' ? "'Fraunces',Georgia,serif" : STIL.TYPSNITT[x][0]).replace(/&#39;/g, "'")}">Aa<small>21,5°</small></span>`,
+    siff: (x) => `<span class="mfo s" style="font-weight:${{ tunna: 200, normala: 500, feta: 800 }[x]}">21,5°</span>`,
+    vx: (x) => `<span class="mvx ${x}"><i class="pa"></i><i></i></span>`,
+    enh: (x) => `<span class="men ${x}">${[1, 0].map((p) => `<i class="${p ? 'pa' : ''}"><u>${ik(p ? 'mdi:lamp' : 'mdi:ceiling-light', 13)}</u><b></b><s></s>${x === 'slider' ? '<em></em>' : ''}</i>`).join('')}</span>`,
+    till: (x) => `<span class="mti ${x}"><i>${ik('mdi:lightbulb', 15)}<b></b></i></span>`,
+    reg: (x) => `<span class="mre"><input type="range" class="prov-${x}" tabindex="-1" aria-hidden="true" value="62" style="--v:62%"></span>`,
+    hj: (x) => `<span class="mhj ${x}"><i></i><u></u><u></u></span>`,
+    term: (x) => `<span class="mte ${x}">${x === 'matare' ? mat(STIL.matareFor(Z.u, 'temperatur'), 'temperatur', {}, 'tm') : `<b>21,4°</b>${x === 'standard' ? ik('mdi:radiator', 24) : x === 'linjar' ? '<i></i>' : ''}<u><s></s><s></s></u>`}</span>`,
+    scen: (x) => `<span class="msn ${x}">${['#E9B949', '#7C8FD6', '#E0668F'].map((f) => `<i><u style="background:${f}"></u><s></s></i>`).join('')}</span>`,
+    en: (x) => `<span class="mee ${x}">${[46, 72, 58, 88, 64, 40, 78].map((h) => `<i style="height:${h}%"></i>`).join('')}${x === 'detaljerad' ? '<u></u><u></u>' : ''}</span>`,
+    serie: (x) => { const f = x === 'egna' && !Z.u.serieEgna.length ? PRICKAR.slice(0, 6) : STIL.serier({ ...Z.u, serier: x }, Z.T); return `<span class="mse">${[62, 84, 48, 92, 70, 55].map((h, i) => `<i style="height:${h}%;background:${f[i]}"></i>`).join('')}</span>`; },
+    bubb: (x) => `<span class="mbu ${x}">21,4°</span>`,
+    klocka: (x) => x === 'analog' ? `<span class="mkl"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/><path d="M20 20V9M20 20l7.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>` : `<span class="mkl ${x}">${x === 'ingen' ? ik('mdi:clock-remove-outline', 22) : '21:45'}</span>`,
+    vbg: (x) => `<span class="mvb ${x}">${x === 'landskap' ? '<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMax slice"><path d="M0 62L26 34l16 16 22-28 20 24 14-12 22 22v24H0z" fill="#6C5E74"/><path d="M0 66q30-8 60-3t60-2v19H0z" fill="#1A1C2C"/><rect x="82" y="56" width="16" height="7" rx="1" fill="#F4C069"/></svg>' : x === 'foto' ? ik('mdi:image-outline', 24) : x === 'aura' ? '<i></i><i></i>' : ''}</span>`,
   };
 
-  AC.patch = (el) => {
+  // ───────────── Hemmets sidor, kort och rum (namnen kommer från dashboarden när den har laddats) ─────────────
+  const SIDNAMN = { hem: ['Hem', 'mdi:home-outline'], ljus: ['Ljus', 'mdi:lightbulb-outline'], varme: ['Värme', 'mdi:thermometer'], media: ['Media', 'mdi:music'], energi: ['Energi', 'mdi:lightning-bolt-outline'], sakerhet: ['Säkerhet', 'mdi:shield-home-outline'], vader: ['Väder', 'mdi:weather-partly-cloudy'], portar: ['Portar', 'mdi:garage-variant'], hushall: ['Hushåll', 'mdi:coffee-outline'], system: ['System', 'mdi:tune-variant'] };
+  const KORTNAMN = Object.fromEntries(Object.values(KORT).flat()), KORTIKON = { hero: 'mdi:image-outline', enheter: 'mdi:view-grid-outline', klimat: 'mdi:home-thermometer-outline', forslag: 'mdi:creation-outline', mediamini: 'mdi:music-note-outline', vaderkort: 'mdi:weather-partly-cloudy', elmini: 'mdi:lightning-bolt-outline', hemma: 'mdi:account-group-outline',
+    scener: 'mdi:palette-outline', elnu: 'mdi:cash', elgraf: 'mdi:chart-bar', topplaster: 'mdi:flash-alert-outline', elhist: 'mdi:chart-timeline-variant', vpdrift: 'mdi:heat-pump-outline', varmepump: 'mdi:heat-pump-outline', larm: 'mdi:shield-home-outline', vprog: 'mdi:chart-bell-curve', handla: 'mdi:cart-outline', kalender: 'mdi:calendar-blank-outline', dammsugare: 'mdi:robot-vacuum', kaffe: 'mdi:coffee-outline', buss: 'mdi:bus', spa: 'mdi:hot-tub', server: 'mdi:server', halsa: 'mdi:heart-pulse', batterier: 'mdi:battery-heart-variant' };
+  const finns = (n) => !(Z.info && Z.info.saknas.includes(n));
+  const sidLista = () => { const L = Z.info && Z.info.sidor.length ? Z.info.sidor : Object.entries(SIDNAMN).map(([id, x]) => [id, ...x]), o = Z.u.sidordning, pl = (id) => { const i = o.indexOf(id); return i < 0 ? 50 : i; }; return L.map((x, i) => [x, i]).sort((a, b) => pl(a[0][0]) - pl(b[0][0]) || a[1] - b[1]).map((x) => x[0]); };
+  const sidVisa = ([id, n, i]) => [Z.u.sidNamn[id] || n, Z.u.sidIkon[id] || i];
+  const hemDolda = () => new Set(Z.u.dolda.filter((x) => x.startsWith('hem/')).map((x) => x.slice(4)).concat(Z.u.hjalte === 'dold' ? ['hero'] : []));
+  const hemKol = () => { const d = hemDolda(); return (Z.u.hemKol.length ? Z.u.hemKol : HEMSTD).map((k) => k.filter((n) => !d.has(n))); };
+  // Sparar kolumnerna. Är de som från början sparas inget, så att nya versioner följer med
+  const sattHem = (u, kol, bredd) => { u.dolda = u.dolda.filter((x) => !x.startsWith('hem/')); if (kol.flat().includes('hero') && u.hjalte === 'dold') u.hjalte = 'full'; u.hemKol = lika(kol, HEMSTD) ? [] : kol; if (bredd !== undefined) u.hemBredd = bredd; if (u.hemBredd.length && u.hemBredd.length !== kol.length) u.hemBredd = kol.map((_, i) => u.hemBredd[i] || 1); };
+  const hemBredder = () => { const k = hemKol(); return Z.u.hemBredd.length ? k.map((_, i) => Z.u.hemBredd[i] || 1) : k.length === 3 ? [1, 2, 1] : k.map(() => 1); };
+  const rumLista = () => { const r = (Z.info ? Z.info.rum : []).map((x, i) => [x, i]), m = Z.u.rumOrdning, p = (n) => { const i = Z.u.rumLista.indexOf(n); return i < 0 ? 500 : i; }; return (m === 'az' ? r.sort((a, b) => a[0].namn.localeCompare(b[0].namn, 'sv')) : m === 'egen' ? r.sort((a, b) => p(a[0].namn) - p(b[0].namn) || a[1] - b[1]) : r).map((x) => x[0]); };
+  const sorterRad = (id, i, t, s, o = {}) => `<div class="sr ${o.blek ? 'blek' : ''}" data-id="${esc(id)}" data-k="sr-${esc(id)}"><button class="hand" data-hand aria-label="Flytta ${esc(t)}. Använd piltangenterna eller dra.">${ik('mdi:drag', 20)}</button><button class="sr-m" ${o.a ? `data-a="${o.a}" data-v="${esc(id)}"` : 'tabindex="-1"'}><span class="ik l">${ik(i, 19)}</span><span class="rt"><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span>${o.a ? ik(o.ai || 'mdi:pencil-outline', 17) : ''}</button>${o.h || ''}</div>`;
+
+  // ───────────── Färdiga stilar ─────────────
+  const STILAR = [
+    ['original', 'Som från början', 'Precis som Aura kom', {}],
+    ['morgon', 'Morgonljus', 'Ljust, mjukt och varmt', { palett: 'havre', lage: 'ljus', typsnitt: 'outfit', rubrik: 'vanlig', skugga: 'mjuk', radie: 26, diagram: 'mjuk', serier: 'jord', reglage: 'stapel', ikonVila: 'accent' }],
+    ['kvall', 'Kvällsglöd', 'Mörkt med eldsken', { palett: 'glod', lage: 'mork', tillstandSom: 'knapp', diagram: 'glod', reglage: 'vatska', matare: { temperatur: 'bage', effekt: 'ring' } }],
+    ['djup', 'Djupt vatten', 'Glas, vågor och cyan', { palett: 'hamn', lage: 'mork', yta: 'glas', bg: 'toning', bgFarg: '#061722', bgFarg2: '#0E4A63', bgVinkel: 150, diagram: 'band', serier: 'hav', reglage: 'vatska', vagor: 'hog', matare: { temperatur: 'termometer' } }],
+    ['nordisk', 'Nordisk', 'Svalt och avskalat', { palett: 'dimma', lage: 'auto', radie: 12, knappform: 'mjuk', ikonform: 'mjuk', yta: 'fylld', rubrik: 'vanlig', vaxel: 'smal', diagram: 'minimal', rutnat: 'harstreck', slut: 'prick', linje: 2 }],
+    ['rund', 'Rund & glad', 'Mjuka former och bär', { palett: 'pion', lage: 'auto', radie: 34, typsnitt: 'nunito', lampor: 'runda', diagram: 'staplar', stapelform: 'bada', serier: 'bar', reglage: 'fyll', navMark: 'fylld', matare: { temperatur: 'ring', energi: 'bage' } }],
+    ['norrsken', 'Norrsken', 'Glas i natthimlens färger', { palett: 'aurora', lage: 'mork', radie: 24, diagram: 'glod', serier: 'neon', navMark: 'prick', rumStil: 'piller', vaxel: 'kontur' }],
+    ['skog', 'Skogsbryn', 'Dovt grönt, fyllda rutor', { palett: 'eukalyptus', lage: 'auto', yta: 'fylld', tillstandSom: 'fylld', lampfarg: 'accent', diagram: 'kolumner', serier: 'skog', rumStil: 'piller', navMark: 'streck' }],
+    ['galleri', 'Galleri', 'Svart, vitt och luft', { palett: 'kol', lage: 'auto', yta: 'platt', kant: 'tunn', skugga: 'av', tathet: 'luftig', ikonform: 'utan', enhetBild: 'utan', typsnitt: 'fraunces', rubrik: 'stor', diagram: 'steg', vaxel: 'kontur', rumStil: 'streck' }],
+    ['instrument', 'Instrument', 'Linjaler, visare och raka hörn', { palett: 'noir', lage: 'mork', radie: 6, knappform: 'skarp', ikonform: 'mjuk', typsnitt: 'grotesk', siffror: 'normala', reglage: 'linjal', vaxel: 'knapp', diagram: 'steg', rutnat: 'harstreck', matare: { temperatur: 'tavla', fukt: 'linjal', energi: 'streck' } }],
+    ['solig', 'Solig', 'Ljust, gult och lekfullt', { palett: 'kantarell', lage: 'ljus', radie: 24, typsnitt: 'outfit', rubrik: 'vanlig', lampor: 'slider', diagram: 'mjuk', serier: 'skog', reglage: 'fyll', navMark: 'fylld' }],
+    ['tydlig', 'Extra tydlig', 'Stora siffror, hög kontrast', { palett: 'skiffer', lage: 'ljus', textvikt: 'kraftig', siffror: 'feta', kant: 'tydlig', vaxel: 'varde', reglageOrd: 'andar', typsnitt: 'lexend', rutnat: 'tydligt', navInne: 'bada', linje: 3.5 }],
+  ];
+  // Det en färdig stil inte rör: sidor, kortens plats, rum, genvägar, egna teman och bilder
+  const BEHALL = ['egna', 'dolda', 'ordning', 'hemKol', 'hemBredd', 'sidordning', 'sidDolda', 'sidNamn', 'sidIkon', 'start', 'genvagar', 'rumOrdning', 'rumLista', 'rumDolda', 'toppDolda', 'toppSamla', 'mobilkol', 'detalj', 'detaljDolda', 'histDolda', 'dagFran', 'nattFran', 'nattPalett', 'bgBild', 'bgSidor', 'bgRum', 'hemBild', 'rumBild', 'tid', 'takt', 'aktivitet', 'haFarger'];
+  const utseendet = (u) => { const o = bara(u); BEHALL.forEach((n) => delete o[n]); return o; };
+
+  // ───────────── Alla avdelningar. n = husets val som hör dit, en = skärmens val ─────────────
+  const FLIKAR = [['utseende', 'Utseende', 'mdi:palette-outline'], ['diagram', 'Diagram', 'mdi:chart-bell-curve-cumulative'], ['kort', 'Kort', 'mdi:cards-outline'], ['sidor', 'Sidor', 'mdi:view-dashboard-outline'], ['skarm', 'Skärmen', 'mdi:tablet-dashboard'], ['mer', 'Mer', 'mdi:dots-horizontal-circle-outline']];
+  const SEK = [
+    { f: 'utseende', id: 'stilar', ikon: 'mdi:creation-outline', t: 'Färdiga stilar', s: 'Ett tryck klär om hela Aura. Finjustera sedan nedanför.', sok: 'mall förslag snabbt preset', h: () => `<div class="remsa" data-k="remsa">${STILAR.map(([id, t, s, u]) => `<button class="stil" data-a="stil" data-v="${id}" aria-pressed="${lika(utseendet(Z.u), bara(u))}" data-k="st-${id}"><span class="bild">${stilBild(id, u)}</span><span class="rn"><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>` },
+    { f: 'utseende', id: 'palett', ikon: 'mdi:palette-outline', t: 'Färgtema', s: 'Alla finns i både ljust och mörkt', n: ['palett', 'lage', 'nattPalett', 'dagFran', 'nattFran'], sok: 'färger ljust mörkt dark mode natt dag sol klockan palett', h: () => { const u = Z.u, nu = u.palett || Z.T.id;
+      return val('lage', 'Ljust eller mörkt', [['tema', 'Temats eget'], ['ljus', 'Ljust', 'mdi:weather-sunny'], ['mork', 'Mörkt', 'mdi:weather-night'], ['auto', 'Följ enheten', 'mdi:cellphone'], ['sol', 'Följ solen', 'mdi:weather-sunset'], ['tid', 'Klockslag', 'mdi:clock-outline']], { k: [2, 3] })
+        + (u.lage === 'tid' ? par(klocka('dagFran', 'Ljust från'), klocka('nattFran', 'Mörkt från')) : '')
+        + lab('Tema', `<em>${esc(palNamn(nu))}${STIL.PAL[nu] ? ` · ${esc(STIL.PAL[nu].under)}` : ' · ditt eget'}</em>`) + `<div class="rutor pal tat" style="--kt:4;--kb:6;--hj:62px" role="radiogroup" aria-label="Färgtema">${PALETTER.map((p) => `<button class="ruta" role="radio" aria-checked="${nu === p.id}" data-a="palett" data-v="${p.id}" data-k="pal-${p.id}"><span class="bild">${palBild(p.id)}</span><span class="rn"><b>${esc(p.namn)}</b></span></button>`).join('')}</div>`
+        + (['auto', 'sol', 'tid'].includes(u.lage) ? lab('Ett annat tema när det är mörkt') + `<div class="prickrad"><button class="auto ${u.nattPalett ? '' : 'pa'}" data-a="satt" data-n="nattPalett" data-v=""><span>Samma</span></button>${PALETTER.concat(u.egna.map((p) => ({ ...p, id: 'egen:' + p.id }))).map((p) => `<button class="prick ${u.nattPalett === p.id ? 'pa' : ''}" data-a="satt" data-n="nattPalett" data-v="${p.id}" style="--f:${palPrick(p.id)};--fi:#fff" aria-label="${esc(p.namn)}" title="${esc(p.namn)}">${ik('mdi:check', 16)}</button>`).join('')}</div>` : ''); } },
+    { f: 'utseende', id: 'accent', ikon: 'mdi:eyedropper-variant', t: 'Accentfärg', s: 'Knappar, ikoner och det som är på', n: ['accent', 'accent2', 'exakt', 'fyllning'], sok: 'färg hex kulör knapp', h: () => { const T0 = STIL.farger({ egna: Z.u.egna }, Z.T.id, Z.T.ljus); return farg('accent', 'Accent', { autoF: T0.acc, autoV: T0.acc, utan: 1 }) + farg('accent2', 'Glansen i knapparna', { auto: 'Räknas ut', autoF: Z.T.acc2, autoV: Z.T.acc2, L: ['#FFE3A8', '#FFD1B0', '#F6BFD5', '#D9C7FA', '#BCD7FA', '#B5EFE0', '#D9EFB0', '#FFFFFF'] })
+      + rutor('fyllning', 'Så fylls knappar', [['skimmer', 'Skimmer', B.fyll('skimmer')], ['slat', 'Slät', B.fyll('slat')], ['tonad', 'Tonad', B.fyll('tonad')]], { mi: 96, hj: 62 }) + rad('exakt', 'Använd exakt min färg', 'Annars justeras den så att den alltid syns mot bakgrunden', 'mdi:target'); } },
+    { f: 'utseende', id: 'egna', ikon: 'mdi:brush-variant', t: 'Egna färgteman', s: 'Blanda upp till tolv egna', n: ['egna'], sok: 'egen palett skapa dela', h: () => (Z.u.egna.length ? `<div class="lista">${Z.u.egna.map((p) => `<div class="sr" data-k="eg-${p.id}"><button class="sr-m" data-a="blad" data-v="egen:${p.id}"><span class="ik l" style="background:${palPrick('egen:' + p.id)}"></span><span class="rt"><b>${esc(p.namn)}</b><small>${{ varm: 'Varm', neutral: 'Neutral', sval: 'Sval' }[p.bas]} grund · ${p.acc}</small></span>${ik('mdi:pencil-outline', 17)}</button>${Z.u.palett === 'egen:' + p.id ? '<span class="tagg">Används</span>' : `<button class="lk" data-a="palett" data-v="egen:${p.id}">Använd</button>`}</div>`).join('')}</div>` : `<p class="tom">Här hamnar dina egna teman. Välj en grundton och två färger, så räknar Aura ut resten i både ljust och mörkt.</p>`)
+      + `<div class="knrad">${knapp('Skapa ett tema', 'nyegen', { i: 'mdi:plus', k: 'acc', av: Z.u.egna.length >= 12 })}${knapp('Läs in', 'blad', { v: 'lasin', i: 'mdi:tray-arrow-down' })}</div>` },
+    { f: 'utseende', id: 'form', ikon: 'mdi:rounded-corner', t: 'Form', s: 'Hörn, knappar, ikoner och fält', n: ['radie', 'knappform', 'ikonform', 'falt'], sok: 'rund kantig radie hörn skrivfält', h: () => reg('radie', 'Hörn', (v) => v + ' px', { ord: ['Kantigt', 'Mjukt', 'Runt'] })
+      + rutor('knappform', 'Knappar', [['pill', 'Piller', B.knapp('99px')], ['mjuk', 'Mjuka', B.knapp('11px')], ['skarp', 'Skarpa', B.knapp('5px')], ['fyrkant', 'Raka', B.knapp('1px')]], { mi: 84, hj: 62 })
+      + rutor('ikonform', 'Ikonernas bricka', [['rund', 'Rund', B.ikon('rund')], ['mjuk', 'Mjuk', B.ikon('mjuk')], ['utan', 'Ingen', B.ikon('utan')]], { mi: 84, hj: 62 })
+      + rutor('falt', 'Sök- och skrivfält', [['mjuk', 'Mjukt', B.falt('mjuk')], ['kontur', 'Kontur', B.falt('kontur')], ['fylld', 'Fyllt', B.falt('fylld')], ['linje', 'Linje', B.falt('linje')]], { mi: 84, hj: 56 }) },
+    { f: 'utseende', id: 'ytor', ikon: 'mdi:layers-outline', t: 'Kortens yta', s: 'Täthet, glas, kant och skugga', n: ['yta', 'opacitet', 'oskarpa', 'kant', 'skugga', 'fonster'], sok: 'glas genomskinlig opacitet blur oskärpa kant skugga djup popup', h: () => rutor('yta', 'Yta', [['tema', 'Temats', B.yta('tema')], ['fylld', 'Fylld', B.yta('fylld')], ['kontur', 'Kontur', B.yta('kontur')], ['platt', 'Platt', B.yta('platt')], ['glas', 'Glas', B.yta('glas')]], { mi: 92 })
+      + reg('opacitet', 'Hur täta korten är', (v) => v + ' %', { std: Z.T.glas ? 10 : 100, ord: ['Genomskinliga', 'Täta'] }) + reg('oskarpa', 'Frost bakom korten', (v) => v + ' px', { std: 20 })
+      + val('kant', 'Kant', [['tema', 'Temats'], ['av', 'Ingen'], ['tunn', 'Tunn'], ['tydlig', 'Tydlig'], ['accent', 'I accenten']], { k: [3, 5] }) + val('skugga', 'Skugga', [['tema', 'Temats'], ['av', 'Ingen'], ['mjuk', 'Mjuk'], ['djup', 'Djup']]) + val('fonster', 'Fönster som öppnas ovanpå', [['tema', 'Täta'], ['glas', 'Genomskinliga']]) },
+    { f: 'utseende', id: 'luft', ikon: 'mdi:arrow-expand-all', t: 'Luft & rubriker', s: 'Hur tätt allt ligger', n: ['tathet', 'gap', 'rubrik'], sok: 'avstånd mellanrum kompakt täthet rubriker versaler', h: () => rutor('tathet', 'Täthet', [['kompakt', 'Kompakt', B.tat('kompakt')], ['normal', 'Normal', B.tat('normal')], ['luftig', 'Luftig', B.tat('luftig')]], { mi: 92, hj: 70 }) + val('gap', 'Mellan korten', [[0, 'Auto'], [8, '8'], [12, '12'], [16, '16'], [20, '20'], [24, '24']])
+      + rutor('rubrik', 'Kortens rubriker', [['versal', 'Versaler', B.rub('versal')], ['vanlig', 'Vanlig', B.rub('vanlig')], ['stor', 'Stor', B.rub('stor')]], { mi: 92, hj: 56 }) },
+    { f: 'utseende', id: 'bak', ikon: 'mdi:image-filter-hdr-outline', t: 'Bakgrund', s: 'En för hela hemmet, eller en per sida', n: ['bg', 'bgFarg', 'bgFarg2', 'bgVinkel', 'bgBild', 'bgMork', 'bgOskarpa', 'bgSidor'], sok: 'bild foto toning gradient wallpaper tapet', h: () => { const u = Z.u;
+      return rutor('bg', 'Bakgrund', [['tema', 'Temats', B.bg('tema')], ['farg', 'En färg', B.bg('farg')], ['toning', 'Toning', B.bg('toning')], ['bild', 'Bild', B.bg('bild')]], { mi: 92, utan: 1 })
+        + (u.bg === 'farg' ? farg('bgFarg', 'Färg', { autoF: Z.T.bg, L: ['#F3EEE6', '#E7EDF2', '#E9F0E8', '#F3E7EA', '#1B2A41', '#16241E', '#241A2E', '#0B0C0F'] }) : '')
+        + (u.bg === 'toning' ? farg('bgFarg', 'Från', { autoF: Z.T.bg, L: ['#8EC5FC', '#FBD7C5', '#C9F0DD', '#F5D0E6', '#14213D', '#0B2A3A', '#2B1B3D', '#10120F'] }) + farg('bgFarg2', 'Till', { autoF: Z.T.acc, L: ['#E0C3FC', '#F7E3A1', '#A9D8F5', '#FCE2D0', '#3A1C4A', '#0E4A63', '#5A2A27', '#26332B'] }) + reg('bgVinkel', 'Riktning', (v) => v + '°') : '')
+        + (u.bg === 'bild' ? ga(u.bgBild ? 'Byt bild' : 'Välj bild', u.bgBild || 'Bilden av hemmet används tills du valt en annan', 'mdi:image-plus-outline', 'blad', { v: 'bild:', bild: u.bgBild ? `<span class="tum" style="background-image:url('${esc(u.bgBild)}')"></span>` : '' }) : '')
+        + (u.bg === 'bild' || u.bgRum || Object.values(u.bgSidor).some((x) => x.bild) ? reg('bgMork', 'Dämpa bilden', (v) => v + ' %') + reg('bgOskarpa', 'Oskärpa', (v) => v + ' px') : '')
+        + lab('Egen bakgrund på en sida') + `<div class="lista">${sidLista().map((x) => { const b = u.bgSidor[x[0]], [n, i] = sidVisa(x); return ga(esc(n), b ? (b.farg ? `Färg ${b.farg}` : 'Egen bild') : 'Samma som resten', i, 'blad', { v: 'sidbg:' + x[0], h: b ? `<span class="tum l" style="${b.farg ? `background:${b.farg}` : `background-image:url('${esc(b.bild)}')`}"></span>` : '' }); }).join('')}</div>`; } },
+    { f: 'utseende', id: 'bilder', ikon: 'mdi:image-multiple-outline', t: 'Bilder av hemmet', s: 'En på Hem och en för varje rum', n: ['hemBild', 'rumBild', 'bgRum'], sok: 'foto rum hjälte ladda upp kamera bild', h: () => { const u = Z.u, I = Z.info, R0 = rumLista(), rb = (r) => u.rumBild[r.namn] || r.bild;
+      const ruta = (mal, namn, ikon, bild, k = '') => `<button class="bildruta ${k} ${bild ? 'har' : ''}" data-a="blad" data-v="bild:${esc(mal)}" data-k="br-${esc(mal)}" style="${bild ? `background-image:url('${esc(bild)}')` : ''}"><span class="br-i">${ik(bild ? 'mdi:pencil-outline' : 'mdi:plus', 16)}</span>${ik(ikon, k ? 34 : 26)}<b>${esc(namn)}</b></button>`;
+      return `<div class="bildrutor">${ruta('@hem', 'Hem', 'mdi:home-variant-outline', u.hemBild || (I && I.hemBild), 'stor')}${R0.map((r) => ruta('@rum:' + r.namn, r.namn, r.ikon, rb(r))).join('')}</div>` + (R0.some(rb) ? rad('bgRum', 'Rummets bild som bakgrund', 'Bakgrunden byts när du går mellan rummen', 'mdi:sofa-outline') : not('Ta ett foto eller välj ett du redan har. Det läggs i ditt Home Assistant och syns på alla skärmar.')); } },
+    { f: 'utseende', id: 'meny', ikon: 'mdi:dock-left', t: 'Menyn', s: 'Längst ner på telefonen, till vänster på plattan', n: ['navInne', 'navMark', 'navForm', 'navTathet', 'navLogga', 'navAvdelare'], sok: 'navigering sidomeny ikoner flikar dock', h: () => rutor('navInne', 'Ikoner och namn', [['auto', 'Automatiskt', B.nav('auto', Z.u.navMark)], ['ikoner', 'Bara ikoner', B.nav('ikoner', Z.u.navMark)], ['bada', 'Båda', B.nav('bada', Z.u.navMark)], ['namn', 'Bara namn', B.nav('namn', Z.u.navMark)]], { mi: 118, hj: 64 })
+      + rutor('navMark', 'Sidan du är på', [['platta', 'Platta', B.nav('ikoner', 'platta')], ['fylld', 'Fylld', B.nav('ikoner', 'fylld')], ['streck', 'Streck', B.nav('ikoner', 'streck')], ['prick', 'Prick', B.nav('ikoner', 'prick')]], { mi: 118, hj: 64 })
+      + val('navForm', 'På telefonen', [['flytande', 'Svävar'], ['fast', 'Fast i kanten']]) + val('navTathet', 'Storlek', [['normal', 'Normal'], ['kompakt', 'Kompakt']]) + rad('navLogga', 'Husknappen högst upp', 'Tar dig till Hem på plattan', 'mdi:home-variant-outline') + rad('navAvdelare', 'Linje mellan menyn och sidan', '', 'mdi:arrow-split-vertical') },
+    { f: 'utseende', id: 'topp', ikon: 'mdi:dock-top', t: 'Toppen av sidan', s: 'Rummens flikar och knapparna uppe till höger', n: ['rumStil', 'rumInne', 'toppDolda', 'toppSamla'], sok: 'rum flikar klocka hälsning datum väder larm header', h: () => rutor('rumStil', 'Rummens flikar', [['kapsel', 'Kapsel', B.rum('kapsel')], ['piller', 'Piller', B.rum('piller')], ['streck', 'Understruket', B.rum('streck')], ['dold', 'Dolda', B.rum('dold')]], { mi: 118, hj: 56 })
+      + (Z.u.rumStil === 'dold' ? '' : val('rumInne', 'Flikarna visar', [['namn', 'Namn'], ['ikoner', 'Ikoner'], ['bada', 'Båda']])) + flera('toppDolda', 'Det här syns', [['datum', 'Datum'], ['halsning', 'Hälsning'], ['klocka', 'Klocka'], ['vader', 'Väder'], ['larm', 'Larm'], ['notiser', 'Notiser'], ['godnatt', 'God natt'], ['meny', 'Menyknapp']].filter(([n]) => !Z.info || Z.info.har[n] !== false)) + rad('toppSamla', 'Samla knapparna i en meny', 'En knapp i stället för fyra', 'mdi:dots-horizontal') },
+    { f: 'utseende', id: 'text', ikon: 'mdi:format-letter-case', t: 'Text & siffror', s: 'Typsnitt och tjocklek', n: ['typsnitt', 'textvikt', 'siffror'], sok: 'font typsnitt fet tunn läsbarhet', h: () => rutor('typsnitt', 'Typsnitt', [['manrope', 'Manrope', B.font('manrope'), 'Auras eget'], ['inter', 'Inter', B.font('inter'), 'Rakt och klart'], ['outfit', 'Outfit', B.font('outfit'), 'Geometriskt'], ['nunito', 'Nunito', B.font('nunito'), 'Runt'], ['lexend', 'Lexend', B.font('lexend'), 'Lättläst'], ['grotesk', 'Grotesk', B.font('grotesk'), 'Tekniskt'], ['fraunces', 'Fraunces', B.font('fraunces'), 'Med seriffer'], ['system', 'Enhetens', B.font('system'), 'Laddar inget']], { mi: 100, hj: 62 })
+      + val('textvikt', 'Textens tjocklek', [['latt', 'Lätt'], ['normal', 'Normal'], ['kraftig', 'Kraftig']]) + rutor('siffror', 'Stora siffror', [['tunna', 'Tunna', B.siff('tunna')], ['normala', 'Normala', B.siff('normala')], ['feta', 'Feta', B.siff('feta')]], { mi: 92, hj: 56 }) },
+    { f: 'utseende', id: 'status', ikon: 'mdi:traffic-light-outline', t: 'Statusfärger', s: 'Bra, se upp, fel och information', n: ['statusOk', 'statusVarn', 'statusFel', 'statusInfo'], sok: 'grön gul röd blå varning', h: () => { const S0 = STIL.farger({ egna: Z.u.egna }, Z.T.id, Z.T.ljus); return '<div class="par fyra">' + [['statusOk', 'Bra', 'ok', ['#2E9E5B', '#4BAF7E', '#36A3A0', '#7FB23A']], ['statusVarn', 'Se upp', 'varn', ['#E5B53B', '#EE9A34', '#D8A31A', '#F2C76B']], ['statusFel', 'Fel', 'fel', ['#D9534F', '#E0668F', '#C43D2F', '#F08A6B']], ['statusInfo', 'Information', 'info', ['#3F97D6', '#5A78E6', '#8C6DE3', '#36A3A0']]].map(([n, t, k, L]) => `<div>${fargrad(n, t, L, S0[k])}</div>`).join('') + '</div>'; } },
+
+    { f: 'diagram', id: 'dstil', ikon: 'mdi:chart-bell-curve-cumulative', t: 'Diagramstil', s: 'Gäller varje kurva i Aura', n: ['diagram'], sok: 'kurva graf staplar linje glöd', h: () => rutor('diagram', 'Diagramstil', [['klassisk', 'Klassisk'], ['mjuk', 'Mjuk'], ['glod', 'Glöd'], ['minimal', 'Minimal'], ['steg', 'Trappsteg'], ['staplar', 'Staplar'], ['kolumner', 'Kolumner'], ['band', 'Band']].map(([v, t]) => [v, t, dia({ diagram: v }, 'd-' + v)]), { mi: 128, hj: 92, utan: 1 }) },
+    { f: 'diagram', id: 'dfarg', ikon: 'mdi:palette-swatch-outline', t: 'Diagrammens färger', s: 'När flera saker ritas i samma bild', n: ['serier', 'serieEgna'], sok: 'serie färgserie', h: () => rutor('serier', 'Färgserie', [['tema', 'Temats'], ['jord', 'Jord'], ['hav', 'Hav'], ['skog', 'Skog'], ['bar', 'Bär'], ['neon', 'Neon'], ['gra', 'Gråskala'], ['egna', 'Egna']].map(([v, t]) => [v, t, B.serie(v)]), { mi: 92, hj: 62, utan: 1 })
+      + (Z.u.serier === 'egna' ? lab('Dina sex färger') + `<div class="serieval">${[0, 1, 2, 3, 4, 5].map((i) => { const f = Z.u.serieEgna[i] || PRICKAR[i * 2]; return `<label style="--f:${f}"><input type="color" value="${f}" data-a="serie" data-v="${i}" aria-label="Färg ${i + 1}"><span></span><small>${i + 1}</small></label>`; }).join('')}</div>` : '') },
+    { f: 'diagram', id: 'dlinje', ikon: 'mdi:vector-curve', t: 'Linje & fyllning', s: 'Tjocklek, form och skugga', n: ['kurva', 'linje', 'fyll', 'fyllSort', 'diaSkugga'], sok: 'tjocklek yta skugga rak', h: () => `<div class="stor-dia" data-k="stordia">${dia({}, 'stor')}</div>` + reg('linje', 'Linjens tjocklek', (v) => sv(v) + ' px') + reg('fyll', 'Fyllning under linjen', (v) => (v ? v + ' %' : 'Ingen')) + reg('diaSkugga', 'Skugga', (v) => (v ? v + ' px' : 'Ingen'), { std: Z.u.diagram === 'mjuk' ? 5 : 0, auto: 'Stilens egen' }) + par(val('kurva', 'Linjens form', [['mjuk', 'Mjuk'], ['rak', 'Rak']]), val('fyllSort', 'Fyllningens sort', [['toning', 'Toning'], ['platt', 'Jämn']])) },
+    { f: 'diagram', id: 'drut', ikon: 'mdi:grid', t: 'Rutnät & markeringar', s: 'Linjer, punkter och slutet på kurvan', n: ['rutnat', 'punkter', 'slut', 'nuMark', 'stapelform', 'bubbla'], sok: 'rutnät punkter toppar nu linje bubbla staplar', h: () => rutor('rutnat', 'Rutnät', [['av', 'Inget'], ['harstreck', 'Hårstreck'], ['subtilt', 'Prickat'], ['tydligt', 'Tydligt']].map(([v, t]) => [v, t, dia({ rutnat: v }, 'r-' + v)]), { mi: 96, hj: 64 })
+      + rutor('punkter', 'Punkter', [['av', 'Inga'], ['toppar', 'Lägst & högst'], ['alla', 'Alla']].map(([v, t]) => [v, t, dia({ punkter: v, diagram: 'klassisk' }, 'p-' + v)]), { mi: 96, hj: 64 }) + rutor('slut', 'Kurvans ände', [['knopp', 'Knopp'], ['prick', 'Prick'], ['ingen', 'Ingen']].map(([v, t]) => [v, t, dia({ slut: v, diagram: 'klassisk' }, 's-' + v)]), { mi: 96, hj: 64 })
+      + rutor('stapelform', 'Staplarnas form', [['topp', 'Rund topp'], ['bada', 'Helt runda'], ['rak', 'Raka']].map(([v, t]) => [v, t, `<span class="mst-v ${v}">${dia({ diagram: 'staplar' }, 'f-' + v, { n: 7 })}</span>`]), { mi: 96, hj: 64 }) + val('nuMark', 'Nu i staplar och trappsteg', [['prick', 'Prick'], ['linje', 'Linje'], ['ingen', 'Ingen']]) + rutor('bubbla', 'Bubblan när du drar', [['mork', 'Mörk', B.bubb('mork')], ['ljus', 'Ljus', B.bubb('ljus')], ['serie', 'I kurvans färg', B.bubb('serie')]], { mi: 96, hj: 54 }) },
+    { f: 'diagram', id: 'matare', ikon: 'mdi:gauge', t: 'Mätare', s: 'En för varje sorts värde. Tryck för att byta.', n: ['matare', 'matarfarg', 'matarskala', 'fuktMatare', 'matarKort', 'vagor'], sok: 'mätare visare ring tank batteri termometer vätska sol puls', h: () => `<div class="rutor remsa" data-k="remsa-m" style="--kb:4;--hj:112px">${Object.keys(STIL.SORTER).filter((s) => !Z.info || Z.info.sorter[s] || Z.u.matare[s] || s === 'ovrigt').map((s) => { const t = STIL.matareFor(Z.u, s); return `<button class="ruta" data-a="blad" data-v="matare:${s}" data-k="ma-${s}"><span class="bild">${mat(t, s)}</span><span class="rn"><b>${SORTNAMN[s][0]}</b><small>${MATARNAMN[t]}</small></span></button>`; }).join('')}</div>`
+      + rad('matarKort', 'Visa mätarna direkt i korten', 'I Klimat, Energi och Servern, i stället för siffror och kurva', 'mdi:card-plus-outline') + val('matarfarg', 'Mätarnas färg', [['accent', 'Accent'], ['status', 'Grönt till rött'], ['neutral', 'Neutral']]) + rad('matarskala', 'Visa skalans ändar', 'De små siffrorna för lägst och högst', 'mdi:ruler') + val('vagor', 'Vågor i vätska', [['lag', 'Stilla'], ['medel', 'Lugna'], ['hog', 'Livliga']]) + (Z.info && !Z.info.har.fukt ? '' : val('fuktMatare', 'Fukten bredvid temperaturen', [['bage', 'Båge'], ['ring', 'Ring'], ['stapel', 'Stapel']])) },
+    { f: 'diagram', id: 'detalj', ikon: 'mdi:card-text-outline', t: 'Detaljblad', s: 'Det som öppnas när du trycker på en mätare', n: ['detalj', 'detaljDolda', 'histDolda'], sok: 'historik popup dygn vecka more info', h: () => { const L = Object.entries(SORTNAMN).filter(([s]) => !Z.info || Z.info.sorter[s]).map(([s, x]) => [s, x[0]]); return rad('detalj', 'Auras egna blad', 'Med mätare, lägst, medel, högst och kurva du kan dra i. Annars öppnas Home Assistants.', 'mdi:card-text-outline') + (Z.u.detalj ? flera('detaljDolda', 'Används för', L) + flera('histDolda', 'Visar historik för', L) + `<div class="knrad">${knapp('Visa ett exempel', 'visaDetalj', { i: 'mdi:eye-outline' })}</div>` : ''); } },
+    { f: 'diagram', id: 'dtid', ikon: 'mdi:clock-time-four-outline', t: 'Tid & rörelse', s: 'Hur långt bakåt och hur tätt', n: ['tid', 'takt', 'diaRorelse'], sok: 'timmar dygn vecka upplösning animation', h: () => val('tid', 'Visa', [[4, '4 h'], [12, '12 h'], [24, 'Dygn'], [48, '2 dygn'], [168, 'Vecka']]) + val('takt', 'En punkt var', [[0, 'Auto'], [5, '5 min'], [15, '15 min'], [30, '30 min'], [60, 'Timme']]) + rad('diaRorelse', 'Kurvor som ritas fram', 'Kurvor, staplar och vågor rör sig', 'mdi:motion-play-outline') },
+
+    { f: 'kort', id: 'lampor', ikon: 'mdi:lightbulb-group-outline', t: 'Lampor & enheter', s: 'Rutorna på Hem och Ljus', n: ['lampor', 'enhetBild', 'mobilkol', 'aktivitet', 'otillganglig'], sok: 'ljus lampa ruta brickor kolumner', h: () => rutor('lampor', 'Rutornas form', [['standard', 'Ruta', B.enh('standard')], ['slider', 'Med reglage', B.enh('slider')], ['rader', 'Rader', B.enh('rader')], ['runda', 'Runda', B.enh('runda')]], { mi: 118, hj: 84 }) + val('enhetBild', 'Bild av lampan', [['illustration', 'Ritad lampa'], ['utan', 'Bara ikon']]) + val('mobilkol', 'I bredd på telefonen', [[1, 'En'], [2, 'Två'], [3, 'Tre']])
+      + rad('aktivitet', 'Visa när något ändrades', 'Till exempel "Tänd · 12 min"', 'mdi:history') + val('otillganglig', 'När en enhet inte svarar', [['blek', 'Blek'], ['streckad', 'Streckad'], ['somav', 'Som släckt']]) },
+    { f: 'kort', id: 'tillstand', ikon: 'mdi:lightbulb-on-outline', t: 'När något är på', s: 'Hur det syns att lampan lyser', n: ['tillstandSom', 'tillstand', 'lampfarg', 'ikonVila', 'ikonNiva'], sok: 'färg på av tänd aktiv', h: () => rutor('tillstandSom', 'Visas som', [['ton', 'Skimmer', B.till('ton')], ['kant', 'Kant', B.till('kant')], ['fylld', 'Fylld', B.till('fylld')], ['knapp', 'Bara ikonen', B.till('knapp')]], { mi: 92, hj: 66 }) + val('lampfarg', 'Färgen kommer från', [['lampa', 'Lampans ljus'], ['accent', 'Accenten'], ['aldrig', 'Ingen färg']]) + val('tillstand', 'Färga rutor', [['aktiv', 'När de är på'], ['alltid', 'Alltid'], ['aldrig', 'Aldrig']]) + val('ikonVila', 'Ikoner i vila', [['neutral', 'Neutrala'], ['accent', 'I accenten']]) + rad('ikonNiva', 'Ljusstyrkan runt ikonen', 'En ring som fylls efter hur starkt det lyser', 'mdi:circle-slice-5') },
+    { f: 'kort', id: 'vaxel', ikon: 'mdi:toggle-switch-outline', t: 'Strömbrytare', s: 'Överallt i Aura', n: ['vaxel'], sok: 'knapp på av switch', h: () => rutor('vaxel', 'Strömbrytare', [['vipp', 'Vippa'], ['smal', 'Smal'], ['kontur', 'Kontur'], ['knapp', 'Knapp'], ['punkt', 'Prick'], ['varde', 'På och Av']].map(([v, t]) => [v, t, B.vx(v)]), { mi: 104, hj: 62, utan: 1 }) },
+    { f: 'kort', id: 'reglage', ikon: 'mdi:tune-variant', t: 'Reglage', s: 'Ljusstyrka, volym och gardiner', n: ['reglage', 'reglageKnopp', 'reglageOrd'], sok: 'slider dra ljusstyrka volym', h: () => rutor('reglage', 'Stil', [['tema', 'Auras', B.reg('tema')], ['linjal', 'Linjal', B.reg('linjal')], ['stapel', 'Stapel', B.reg('stapel')], ['vatska', 'Vätska', B.reg('vatska')], ['fyll', 'Fyllt', B.reg('fyll')]], { mi: 128, hj: 64, utan: 1 }) + val('reglageKnopp', 'Knoppen', [['rund', 'Rund'], ['visare', 'Visare'], ['ingen', 'Ingen']]) + val('reglageOrd', 'Ord under reglaget', [['av', 'Inga'], ['andar', 'I ändarna'], ['alla', 'Hela vägen']]) + `<div class="knrad">${knapp('Prova i förhandsvisningen', 'visaLampa', { i: 'mdi:eye-outline' })}</div>` },
+    { f: 'kort', id: 'kort', ikon: 'mdi:cards-outline', t: 'Kort för kort', s: 'Hemmets bild, termostater, scener och energi', n: ['hjalte', 'termostat', 'scener', 'energi'], sok: 'hero bild termostat element scen energi el', h: () => rutor('hjalte', 'Bilden av hemmet', [['full', 'Stor', B.hj('full')], ['kompakt', 'Låg', B.hj('kompakt')], ['dold', 'Dold', B.hj('dold')]], { mi: 92, hj: 76 }) + rutor('termostat', 'Termostater', [['standard', 'Med bild', B.term('standard')], ['kompakt', 'Kompakt', B.term('kompakt')], ['linjar', 'Linje', B.term('linjar')], ['matare', 'Mätare', B.term('matare')]], { mi: 104, hj: 88 }) + rutor('scener', 'Scener', [['brickor', 'Brickor', B.scen('brickor')], ['chips', 'Piller', B.scen('chips')], ['rader', 'Rader', B.scen('rader')]], { mi: 92, hj: 72 }) + rutor('energi', 'Förbrukning', [['kompakt', 'Låg', B.en('kompakt')], ['standard', 'Normal', B.en('standard')], ['detaljerad', 'Detaljerad', B.en('detaljerad')]], { mi: 92, hj: 72 }) },
+
+    { f: 'sidor', id: 'hem', ikon: 'mdi:view-column-outline', t: 'Hem-sidan', s: 'Dra korten dit du vill ha dem', n: ['hemKol', 'hemBredd'], sok: 'kort flytta kolumner ordning layout', h: () => { const K = hemKol(), b = hemBredder(), med = new Set(K.flat()), kvar = HEMKORT.filter((n) => !med.has(n) && finns(n));
+      const kb = (n, i) => `<div class="kb ${finns(n) ? '' : 'blek'}" data-id="${n}" data-k="kb-${n}" data-hand tabindex="0" role="button" aria-label="${esc(KORTNAMN[n])}. Dra för att flytta.">${ik(KORTIKON[n] || 'mdi:card-outline', 17)}<span>${KORTNAMN[n]}</span><button data-a="${i ? 'kortbort' : 'kortdit'}" data-v="${n}" aria-label="${i ? 'Ta bort' : 'Lägg till'}">${ik(i ? 'mdi:close' : 'mdi:plus', 15)}</button></div>`;
+      return `<div class="tavla" data-sort="hemKol"><div class="tk-rad" style="--n:${K.length}">${K.map((k, i) => `<div class="tk" data-k="tk-${i}" style="flex-grow:${b[i]}"><div class="tk-h"><button data-a="bredd" data-v="${i}:-1" aria-label="Smalare">${ik('mdi:minus', 15)}</button><span>${sv(b[i])}×</span><button data-a="bredd" data-v="${i}:1" aria-label="Bredare">${ik('mdi:plus', 15)}</button></div><div class="tk-l" data-grupp="${i}">${k.map((n) => kb(n, 1)).join('')}</div></div>`).join('')}</div>
+        <div class="tk-knr">${knapp('Kolumn', 'kolplus', { i: 'mdi:plus', av: K.length >= 4 })}${knapp('Kolumn', 'kolminus', { i: 'mdi:minus', av: K.length <= 1 })}</div>${lab('Kan läggas till')}<div class="tk-l lada" data-grupp="lada">${kvar.map((n) => kb(n, 0)).join('') || '<p class="tom">Alla kort är på plats.</p>'}</div></div>`; } },
+    { f: 'sidor', id: 'mordning', ikon: 'mdi:cellphone-text', t: 'Ordningen på telefonen', s: 'Där ligger Hem-sidans kort under varandra', n: ['ordning'], sok: 'mobil ordning kort flytta', h: () => { const O = ['hero', 'enheter', 'forslag', 'klimat', 'vaderkort', 'mediamini', 'elmini', 'hemma'], p = (n) => { const i = Z.u.ordning.indexOf(n), j = O.indexOf(n); return Z.u.ordning.length ? (i < 0 ? 100 + j : i) : j < 0 ? 50 : j; }, L = hemKol().flat().filter(finns).map((n, i) => [n, i]).sort((a, c) => p(a[0]) - p(c[0]) || a[1] - c[1]).map((x) => x[0]); return `<div class="lista sort" data-sort="ordning"><div data-grupp="0">${L.map((n) => sorterRad(n, KORTIKON[n] || 'mdi:card-outline', KORTNAMN[n], '')).join('')}</div></div>`; } },
+    { f: 'sidor', id: 'sidor', ikon: 'mdi:view-dashboard-outline', t: 'Sidor i menyn', s: 'Ordning, namn, ikon och vad som syns', n: ['sidordning', 'sidDolda', 'sidNamn', 'sidIkon', 'start'], sok: 'meny flikar dölj byt namn ikon startsida', h: () => { const L = sidLista(); return `<div class="lista sort" data-sort="sidordning"><div data-grupp="0">${L.map((x) => { const [n, i] = sidVisa(x), d = Z.u.sidDolda.includes(x[0]); return sorterRad(x[0], i, n, d ? 'Syns inte i menyn' : n !== x[1] ? `Hette ${x[1]}` : Z.u.start === x[0] ? 'Startsida' : '', { a: 'blad-sida', blek: d, h: x[0] === 'hem' ? `<span class="tagg">${ik('mdi:lock-outline', 14)}</span>` : `<button class="vxk" role="switch" aria-checked="${!d}" data-a="flera" data-n="sidDolda" data-v="${x[0]}" aria-label="Visa ${esc(n)}">${vx(!d)}</button>` }); }).join('')}</div></div>` + val('start', 'Öppna alltid på', [['senaste', 'Senaste sidan']].concat(L.filter((x) => !Z.u.sidDolda.includes(x[0])).map((x) => [x[0], esc(sidVisa(x)[0])])), { k: [3, 5] }); } },
+    { f: 'sidor', id: 'sidkort', ikon: 'mdi:eye-outline', t: 'Kort på de andra sidorna', s: 'Dölj det du inte använder', n: ['dolda'], sok: 'dölj kort energi väder hushåll system', h: () => sidLista().filter(([id]) => id !== 'hem').map((x) => { const L = (KORT[x[0]] || []).filter(([n]) => finns(n)); if (!L.length) return ''; const d = L.filter(([n]) => Z.u.dolda.includes(`${x[0]}/${n}`)).length, [n, i] = sidVisa(x), op = Z.oppen === x[0];
+      return `<div class="drag" data-k="sk-${x[0]}"><button class="rad" data-a="oppna" data-v="${x[0]}" aria-expanded="${op}"><span class="ik l">${ik(i, 19)}</span><span class="rt"><b>${esc(n)}</b><small>${L.length - d} av ${L.length} kort visas</small></span>${ik(op ? 'mdi:chevron-up' : 'mdi:chevron-down', 20)}</button>${op ? `<div class="drag-i">${L.map(([m, t]) => { const g = Z.u.dolda.includes(`${x[0]}/${m}`); return `<button class="rad smal" role="switch" aria-checked="${!g}" data-a="dolj" data-v="${x[0]}/${m}" data-k="dk-${m}"><span class="rt"><b>${t}</b></span>${vx(!g)}</button>`; }).join('')}</div>` : ''}</div>`; }).join('') },
+    { f: 'sidor', id: 'rum', ikon: 'mdi:floor-plan', t: 'Rum', s: 'Ordningen i flikarna och vilka som syns', n: ['rumOrdning', 'rumLista', 'rumDolda'], sok: 'rum flikar ordning sortera', h: () => val('rumOrdning', 'Ordning', [['installd', 'Som i Aura'], ['az', 'A till Ö'], ['egen', 'Min egen']]) + (Z.info ? `<div class="lista sort" data-sort="rumLista"><div data-grupp="0">${rumLista().map((r) => { const d = Z.u.rumDolda.includes(r.namn); return sorterRad(r.namn, r.ikon || 'mdi:home-outline', r.namn, d ? 'Syns inte bland flikarna' : '', { blek: d, h: `<button class="vxk" role="switch" aria-checked="${!d}" data-a="flera" data-n="rumDolda" data-v="${esc(r.namn)}" aria-label="Visa ${esc(r.namn)}">${vx(!d)}</button>` }); }).join('')}</div></div>` : '<p class="tom">Rummen visas när förhandsvisningen har laddat.</p>') },
+    { f: 'sidor', id: 'genvagar', ikon: 'mdi:link-variant', t: 'Egna genvägar', s: 'Andra dashboards eller webbsidor i menyn', n: ['genvagar'], sok: 'länk dashboard 3d karta automationer', h: () => (Z.u.genvagar.length ? `<div class="lista sort" data-sort="genvagar"><div data-grupp="0">${Z.u.genvagar.map((g, i) => sorterRad(String(i), g.ikon, g.namn, g.url, { a: 'blad-genvag' })).join('')}</div></div>` : '<p class="tom">Lägg till 3D-kartan, automationerna eller en webbsida, så hamnar den sist i menyn.</p>') + `<div class="knrad">${knapp('Lägg till', 'blad', { v: 'genvag:ny', i: 'mdi:plus', k: 'acc', av: Z.u.genvagar.length >= 8 })}</div>` },
+
+    { f: 'skarm', id: 'egen', ikon: 'mdi:tablet-dashboard', t: 'Den här skärmen', s: 'Gäller bara enheten du håller i', en: ['eget', 'storlek', 'hemEfter', 'blad'], sok: 'storlek zoom enhet platta telefon eget', h: () => rad('eget', 'Eget utseende på den här skärmen', Z.e.eget ? 'Det du väljer här stannar på den här skärmen' : 'Annars delar alla skärmar utseende', 'mdi:monitor-cellphone', { e: 1 }) + reg('storlek', 'Storlek på allt', (v) => v + ' %', { e: 1, ord: ['Mindre', 'Större'] }) + val('hemEfter', 'Gå tillbaka till Hem efter', [[0, 'Aldrig'], [1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min']], { e: 1 }) + val('blad', 'Fönster på telefonen', [['standard', 'Nerifrån'], ['full', 'Hela skärmen']], { e: 1 }) },
+    { f: 'skarm', id: 'rorelse', ikon: 'mdi:motion-outline', t: 'Rörelse & känsla', s: 'Animationer, vibration och fart', en: ['rorelse', 'prestanda', 'haptik', 'hall'], sok: 'animation vibration prestanda långsam batteri', h: () => val('rorelse', 'Rörelse', [['full', 'Full'], ['lugn', 'Lugn'], ['av', 'Av']], { e: 1 }) + val('prestanda', 'Prestanda', [['auto', 'Auto'], ['full', 'Finast'], ['latt', 'Snabbast']], { e: 1 }) + not('Snabbast stänger av frost och rörliga bakgrunder. Bra på äldre plattor.') + rad('haptik', 'Vibrera vid tryck', 'På telefoner som kan', 'mdi:vibrate', { e: 1 }) + rad('hall', 'Håll in innan en lampa dras', 'Så att inget ändras när du rullar sidan', 'mdi:gesture-tap-hold', { e: 1 }) },
+    { f: 'skarm', id: 'vagg', ikon: 'mdi:wall', t: 'Väggpanel', s: 'För en platta som sitter uppe', en: ['vagg'], sok: 'kiosk sidomeny platta vägg', h: () => rad('vagg', 'Den här skärmen sitter på väggen', 'Döljer Home Assistants sidomeny och menyknappen', 'mdi:tablet', { e: 1 }) + (Z.e.vagg ? not('Behöver du menyn igen: stäng av det här, eller öppna Home Assistant på en annan enhet.') : '') },
+    { f: 'skarm', id: 'vilo', ikon: 'mdi:sleep', t: 'Viloskärm', s: 'Klocka och väder när ingen rör skärmen', en: ['vilo', 'viloKlocka', 'viloBg', 'viloDampa', 'viloDolda', 'viloUt'], sok: 'skärmsläckare screensaver klocka', h: () => val('vilo', 'Visas efter', [[-1, 'Som i Aura'], [0, 'Aldrig'], [1, '1 min'], [2, '2 min'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']], { e: 1, k: [4, 8] }) + rutor('viloKlocka', 'Klocka', [['tunn', 'Tunn', B.klocka('tunn')], ['fet', 'Fet', B.klocka('fet')], ['analog', 'Visare', B.klocka('analog')], ['ingen', 'Ingen', B.klocka('ingen')]], { e: 1, mi: 92, hj: 66 }) + rutor('viloBg', 'Bakgrund', [['landskap', 'Landskapet', B.vbg('landskap')], ['foto', 'Hemmets bilder', B.vbg('foto')], ['aura', 'Aura', B.vbg('aura')], ['svart', 'Svart', B.vbg('svart')]], { e: 1, mi: 104, hj: 70 }) + reg('viloDampa', 'Dämpa', (v) => (v ? v + ' %' : 'Inget'), { e: 1 }) + flera('viloDolda', 'Visas på skärmen', [['datum', 'Datum'], ['vader', 'Väder'], ['el', 'Elpris'], ['buss', 'Bussen']], { e: 1 }) + val('viloUt', 'Vakna med', [['tryck', 'Ett tryck'], ['dubbel', 'Dubbeltryck'], ['hall', 'Håll in']], { e: 1 }) + `<div class="knrad">${knapp('Visa den nu', 'visaVila', { i: 'mdi:play' })}</div>` },
+    { f: 'skarm', id: 'natt', ikon: 'mdi:weather-night', t: 'Natt', s: 'Dämpar skärmen när huset sover', en: ['natt', 'nattFran', 'nattTill', 'nattDim'], sok: 'mörkare dimma sova', h: () => val('natt', 'Dämpa', [['av', 'Aldrig'], ['sol', 'När solen är nere'], ['tid', 'Klockslag']], { e: 1 }) + (Z.e.natt === 'tid' ? par(klocka('nattFran', 'Från', { e: 1 }), klocka('nattTill', 'Till', { e: 1 })) : '') + (Z.e.natt === 'av' ? '' : val('nattDim', 'Så mycket', [[20, '20 %'], [40, '40 %'], [60, '60 %'], [80, '80 %']], { e: 1 })) },
+
+    { f: 'mer', id: 'galler', ikon: 'mdi:home-account', t: 'Vem får det här utseendet?', s: 'Var dina val sparas', sok: 'alla skärmar spara administratör användare', h: () => { const adm = !Z.hass || !Z.hass.user || Z.hass.user.is_admin !== false, k = Z.e.eget ? 2 : adm ? 0 : 1; return [['mdi:home-group', 'Hela hemmet', 'Alla telefoner och plattor får samma utseende'], ['mdi:account-outline', 'Din inloggning', 'Används när du inte är administratör i Home Assistant'], ['mdi:cellphone', 'Bara den här skärmen', 'Slå på "Eget utseende" under Skärmen']].map(([i, t, s], n) => `<div class="rad ro ${n === k ? 'vald' : ''}"><span class="ik l">${ik(i, 19)}</span><span class="rt"><b>${t}</b><small>${s}</small></span>${n === k ? '<span class="tagg">Nu</span>' : ''}</div>`).join(''); } },
+    { f: 'mer', id: 'ha', ikon: 'mdi:home-assistant', t: 'Home Assistants egna sidor', s: 'Ge dem samma färger som Aura', n: ['haFarger'], sok: 'tema sidomeny more info', h: () => val('haFarger', 'Auras färger i Home Assistant', [['av', 'Av'], ['aura', 'När Aura visas'], ['alltid', 'Överallt']], { utan: 1 }) + not('Överallt börjar gälla när Aura har öppnats en gång på enheten, och tills appen startas om.') },
+    { f: 'mer', id: 'kopia', ikon: 'mdi:content-save-outline', t: 'Spara undan & återställ', s: 'Ta med dig utseendet eller börja om', sok: 'export import säkerhetskopia backup dela återställ', h: () => ga('Spara en kopia', 'Som text eller fil', 'mdi:export-variant', 'blad', { v: 'export' }) + ga('Läs in en kopia', 'Också färgteman som någon delat', 'mdi:import', 'blad', { v: 'lasin' }) + ga('Börja om från början', 'Tar bort alla val, men sparar inget förrän du säger till', 'mdi:restore', 'blad', { v: 'nolla' }) },
+    { f: 'mer', id: 'halsa', ikon: 'mdi:information-outline', t: 'Version & hälsa', s: 'Så att allt hänger ihop', sok: 'version fel problem', h: () => { const ant = Object.keys(bara(Z.su)).length, hv = Z.hemVer, me = Z.info && Z.info.ver, r = (i, t, s, ok) => `<div class="rad ro"><span class="ik l ${ok === false ? 'varn' : ''}">${ik(i, 19)}</span><span class="rt"><b>${t}</b><small>${s}</small></span>${ok == null ? '' : ik(ok ? 'mdi:check-circle-outline' : 'mdi:alert-circle-outline', 20)}</div>`;
+      return r('mdi:palette-outline', `Anpassa Aura ${AC_VER}`, `${ant ? `${ant} egna val sparade` : 'Inga egna val sparade än'}`, true) + r('mdi:home-outline', 'Hem-dashboarden', hv === undefined ? (Z.fvFel ? 'Gick inte att läsa' : 'Kontrollerar …') : hv ? 'Använder samma version av Aura' : 'Använder en annan version av Aura. Nya val syns där först när den uppdaterats.', hv === undefined ? (Z.fvFel ? false : null) : hv) + (me ? r('mdi:engine-outline', `Aura ${esc(me)}`, 'Visas i förhandsvisningen', true) : ''); } },
+    { f: 'mer', id: 'hjalp', ikon: 'mdi:lifebuoy', t: 'Bra att veta', s: 'Tre korta saker', sok: 'hjälp ångra spara prova', h: () => `<ol class="hjalp"><li><b>Inget ändras förrän du trycker Spara.</b> Förhandsvisningen är din riktiga Aura, men trycken där styr inget i hemmet.</li><li><b>Prova på hela appen</b> visar utkastet i Hem-dashboarden, med knapparna Behåll och Ångra.</li><li><b>Ångra</b> backar ett steg i taget, och pilen bredvid varje rubrik tar tillbaka just den delen till början.</li></ol>` },
+  ];
+
+  // ───────────── Blad: fönster som öppnas ovanpå ─────────────
+  const IKONER = 'home-variant-outline home-heart sofa-outline bed-outline silverware-fork-knife shower toilet desk garage-variant stairs door tree-outline flower-outline pool hot-tub grill-outline lightbulb-outline lamp ceiling-light lightning-bolt-outline solar-power-variant-outline battery-outline ev-station car-outline bus bike thermometer water-outline fire radiator air-filter weather-partly-cloudy weather-night shield-home-outline lock-outline cctv bell-outline motion-sensor account-group-outline baby-face-outline dog cat music speaker television-classic gamepad-variant-outline calendar-blank-outline cart-outline coffee-outline robot-vacuum washing-machine tools server tune-variant cog-outline palette-outline creation-outline star-outline heart-outline map-outline cube-outline rotate-3d-variant floor-plan chart-line view-dashboard-outline web link-variant'.split(' ').map((x) => 'mdi:' + x);
+  const ikonval = (nu, a) => `<label class="inm">${ik('mdi:magnify', 18)}<input type="text" placeholder="Sök, eller skriv mdi:namn" value="${esc(Z.ikonSok || '')}" data-a="ikonsok" spellcheck="false" autocapitalize="off"></label><div class="ikoner">${(() => { const q = (Z.ikonSok || '').trim().toLowerCase(), egen = /^[a-z]+:[a-z0-9-]{2,}$/.test(q) ? [q] : [], L = IKONER.filter((x) => !q || x.includes(q.replace(/^mdi:/, ''))); return [...new Set([...(nu && !q ? [nu] : []), ...egen, ...L])].map((x) => `<button data-a="${a}" data-v="${x}" aria-pressed="${x === nu}" aria-label="${x.slice(4)}">${ik(x, 22)}</button>`).join('') || '<p class="tom">Ingen träff. Skriv hela namnet, till exempel mdi:sauna.</p>'; })()}</div>`;
+  const egenVisa = (p) => { const s = { egna: [p] }, kort = (l) => { const T = STIL.farger(s, 'egen:' + p.id, l); return `<div class="prov-k" style="${STIL.tokCss(T)}"><small>${l ? 'Ljust' : 'Mörkt'}</small><div class="pk"><span class="ik">${ik('mdi:lightbulb-outline', 18)}</span><b>Vardagsrum</b>${vx(1)}<span class="dm">${STIL.diagram({ s: { ...Z.u, diaRorelse: false }, p: KURVA, t0: 0, t1: 32, lo: 17, hi: 25, id: 'eg' + (l ? 'l' : 'm'), stilla: true, staplar: 16, farg: T.acc })}</span><span class="mkn">Spara</span><span class="mkn t">Avbryt</span></div></div>`; }; return `<div class="prov-2">${kort(true)}${kort(false)}</div>`; };
+  // Vad bilden ska användas till: @hem, @rum:<namn>, en sidas bakgrund, eller bakgrunden i hela Aura
+  const bildMal = (m) => { if (m === '@hem') return { ikon: 'mdi:home-variant-outline', t: 'Hem', s: 'Bilden högst upp på Hem', nu: Z.u.hemBild, satt: (u, v) => { u.hemBild = v; }, visa: () => fvVisa('hem/hero') };
+    if (m.startsWith('@rum:')) { const n = m.slice(5), r = (Z.info ? Z.info.rum : []).find((x) => x.namn === n) || {}; return { ikon: r.ikon || 'mdi:sofa-outline', t: n, s: 'Rummets bild', nu: Z.u.rumBild[n] || '', satt: (u, v) => { const o = { ...u.rumBild }; if (v) o[n] = v; else delete o[n]; u.rumBild = o; }, visa: () => fvRum(n) }; }
+    if (m) { const [n, i] = sidVisa(sidLista().find((x) => x[0] === m) || [m, m, 'mdi:image-outline']); return { ikon: i, t: n, s: 'Bakgrund på den här sidan', nu: (Z.u.bgSidor[m] || {}).bild || '', satt: (u, v) => { const o = { ...u.bgSidor }; if (v) o[m] = { bild: v }; else delete o[m]; u.bgSidor = o; }, visa: () => fvPekar('sida:' + m) }; }
+    return { ikon: 'mdi:image-outline', t: 'Välj bild', s: 'Bakgrund i hela Aura', nu: Z.u.bgBild, satt: (u, v) => { u.bgBild = v; if (v) u.bg = 'bild'; }, visa: () => {} }; };
+  // Bilder som redan laddats upp till Home Assistant, de senaste först: [adress, liten bild]
+  const arkivet = () => { if (!Z.arkiv) { Z.arkiv = []; if (Z.hass && Z.hass.callWS) Promise.resolve(Z.hass.callWS({ type: 'image/list' })).then((L) => { Z.arkiv = (Array.isArray(L) ? L : []).slice().sort((a, b) => (a.uploaded_at < b.uploaded_at ? 1 : -1)).slice(0, 17).map((x) => [`/api/image/serve/${x.id}/original`, `/api/image/serve/${x.id}/512x512`]); rita(); }).catch(() => {}); } return Z.arkiv; };
+  // Krymper bilden i webbläsaren och lägger den i Home Assistant
+  const laddaUpp = async (fil) => { const adr = URL.createObjectURL(fil); try {
+      const im = await new Promise((ok, nej) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => nej(new Error('Bilden går inte att läsa. Prova en JPG eller PNG.')); x.src = adr; }), k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = DOK.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .86)), f = new FormData(); f.append('file', new File([b], `aura-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+      const r = await Z.hass.fetchWithAuth('/api/image/upload', { method: 'POST', body: f }); if (!r.ok) throw new Error(r.status === 413 ? 'Bilden är för stor.' : 'Home Assistant tog inte emot bilden. Försök igen.'); const x = await r.json(); return [`/api/image/serve/${x.id}/original`, `/api/image/serve/${x.id}/512x512`]; } finally { URL.revokeObjectURL(adr); } };
+  const BLAD = {
+    egen: (id) => { const p = Z.u.egna.find((x) => x.id === id); if (!p) return null; return { ikon: 'mdi:brush-variant', t: p.namn, s: 'Eget färgtema', h: egenVisa(p) + `<label class="inm">${ik('mdi:pencil-outline', 18)}<input type="text" value="${esc(p.namn)}" maxlength="24" data-a="egenNamn" aria-label="Namn"></label>`
+      + lab('Grundton') + `<div class="seg" role="radiogroup">${[['varm', 'Varm'], ['neutral', 'Neutral'], ['sval', 'Sval']].map(([v, t]) => `<button role="radio" aria-checked="${p.bas === v}" data-a="egenBas" data-v="${v}"><span>${t}</span></button>`).join('')}</div>`
+      + `<div class="regl"><div class="regl-t"><span>Hur mycket av färgen som syns i ytorna</span><span class="regl-v">${p.ton ?? 30} %</span></div><input type="range" min="0" max="100" step="5" value="${p.ton ?? 30}" data-a="egenTon" style="--v:${p.ton ?? 30}%" aria-label="Ton"></div>`
+      + farg('accent', 'Accent', { v: p.acc, a: 'egenAcc', auto: false }) + farg('accent2', 'Glansen i knapparna', { v: p.acc2, a: 'egenAcc2', auto: 'Räknas ut', autoF: STIL.farger({ egna: [{ ...p, acc2: null }] }, 'egen:' + p.id, true).acc2, L: ['#FFE3A8', '#FFD1B0', '#F6BFD5', '#D9C7FA', '#BCD7FA', '#B5EFE0', '#D9EFB0', '#FFFFFF'] }),
+      fot: knapp('Ta bort', 'egenBort', { i: 'mdi:trash-can-outline', k: 'fara', v: id }) + knapp('Dela', 'egenDela', { i: 'mdi:share-variant-outline', v: id }) + knapp(Z.u.palett === 'egen:' + id ? 'Klar' : 'Använd temat', 'egenKlar', { k: 'acc', v: id }) }; },
+    matare: (sort) => ({ ikon: SORTNAMN[sort] ? SORTNAMN[sort][1] : 'mdi:gauge', t: SORTNAMN[sort] ? SORTNAMN[sort][0] : 'Mätare', s: 'Välj hur värdet visas', h: `<div class="rutor" style="--mi:104px;--hj:112px">${Object.keys(MATARNAMN).map((t) => `<button class="ruta" role="radio" aria-checked="${STIL.matareFor(Z.u, sort) === t}" data-a="matare" data-v="${sort}:${t}" data-k="mv-${t}"><span class="bild">${mat(t, sort, {}, 'v')}</span><span class="rn"><b>${MATARNAMN[t]}</b>${STIL.SORTER[sort] === t ? '<small>Auras val</small>' : ''}</span></button>`).join('')}</div>`, fot: knapp('Klar', 'stang', { k: 'acc' }) }),
+    bild: (mal) => { const M = bildMal(mal), B0 = Z.info ? Z.info.bilder : [], A0 = arkivet(), rutor0 = (L) => L.map(([u, tum]) => `<button data-a="bildval" data-v="${esc(u)}" data-s="${esc(mal)}" aria-pressed="${u === M.nu}" style="background-image:url('${esc(tum || u)}')" aria-label="Bild">${ik('mdi:check', 18)}</button>`).join(''), kand = B0.concat(A0.map((x) => x[0]));
+      return { ikon: M.ikon, t: M.t, s: M.s, h: `<div class="bilder"><label class="bild-ny ${Z.laddar ? 'pa' : ''}">${Z.laddar ? '<i class="snurr"></i>' : ik('mdi:camera-plus-outline', 26)}<span>${Z.laddar ? 'Laddar upp …' : 'Ladda upp'}</span><input type="file" accept="image/*" data-a="bildfil" data-s="${esc(mal)}" ${Z.laddar ? 'disabled' : ''} hidden></label>${M.nu && !kand.includes(M.nu) ? rutor0([[M.nu]]) : ''}${rutor0(A0)}</div>${Z.bildFel ? `<p class="fel" role="alert">${esc(Z.bildFel)}</p>` : ''}`
+        + (B0.length ? lab('Redan i Hem-dashboarden') + `<div class="bilder">${rutor0(B0.map((u) => [u]))}</div>` : '') + lab('Eller en adress') + `<label class="inm">${ik('mdi:link-variant', 18)}<input type="text" value="${esc(M.nu && !kand.includes(M.nu) ? M.nu : '')}" placeholder="/local/min-bild.jpg eller https://…" data-a="bildurl" data-s="${esc(mal)}" spellcheck="false" autocapitalize="off"></label>`, fot: (M.nu ? knapp('Ta bort bilden', 'bildbort', { i: 'mdi:image-off-outline', v: esc(mal) }) : '') + knapp('Klar', 'stang', { k: 'acc' }) }; },
+    sidbg: (sida) => { const x = sidLista().find((y) => y[0] === sida) || [sida, sida, 'mdi:image-outline'], b = Z.u.bgSidor[sida] || {}, [n, i] = sidVisa(x); return { ikon: i, t: n, s: 'Egen bakgrund på den här sidan', h: `<div class="seg" role="radiogroup">${[['', 'Som resten'], ['farg', 'En färg'], ['bild', 'En bild']].map(([v, t]) => `<button role="radio" aria-checked="${(b.farg ? 'farg' : b.bild ? 'bild' : '') === v}" data-a="sidbgSort" data-v="${v}" data-s="${sida}"><span>${t}</span></button>`).join('')}</div>` + (b.farg ? farg('bgFarg', 'Färg', { v: b.farg, a: 'sidbgFarg', auto: false, L: ['#F3EEE6', '#E7EDF2', '#E9F0E8', '#F3E7EA', '#1B2A41', '#16241E', '#241A2E', '#0B0C0F'] }) : '') + (b.bild ? `<div class="bredbild" style="background-image:url('${esc(b.bild)}')"></div><div class="knrad">${knapp('Byt bild', 'blad', { v: 'bild:' + sida, i: 'mdi:image-plus-outline' })}</div>` : ''), fot: knapp('Klar', 'stang', { k: 'acc' }) }; },
+    sida: (id) => { const x = sidLista().find((y) => y[0] === id) || [id, id, 'mdi:home-outline'], [n, i] = sidVisa(x); return { ikon: i, t: n, s: 'Namn och ikon i menyn', h: lab('Namn') + `<label class="inm"><input type="text" value="${esc(Z.u.sidNamn[id] || '')}" placeholder="${esc(x[1])}" maxlength="18" data-a="sidnamn" data-v="${id}"></label>` + lab('Ikon') + ikonval(i, 'sidikon'), fot: (Z.u.sidNamn[id] || Z.u.sidIkon[id] ? knapp('Ta tillbaka', 'sidnolla', { i: 'mdi:restore', v: id }) : '') + knapp('Klar', 'stang', { k: 'acc' }) }; },
+    genvag: (nr) => { const ny = nr === 'ny', g = ny ? (Z.nyG = Z.nyG || { namn: '', ikon: 'mdi:link-variant', url: '' }) : Z.u.genvagar[+nr]; if (!g) return null; const P = Object.values((Z.hass && Z.hass.panels) || {}).filter((p) => p && p.url_path && p.title && !['hem-aura2', 'hem-anpassa'].includes(p.url_path) && (p.component_name === 'lovelace' || p.component_name === 'iframe')).slice(0, 24);
+      return { ikon: g.ikon || 'mdi:link-variant', t: ny ? 'Ny genväg' : g.namn, s: 'Visas sist i menyn', h: lab('Namn') + `<label class="inm"><input type="text" value="${esc(g.namn)}" placeholder="3D-karta" maxlength="18" data-a="gnamn" data-v="${nr}"></label>` + lab('Öppnar') + (P.length ? `<div class="flera ett">${P.map((p) => `<button aria-pressed="${g.url === '/' + p.url_path}" data-a="gurlval" data-v="${nr}:${esc(p.url_path)}" data-n="${esc(p.title)}" data-i="${esc(p.icon || '')}">${ik(p.icon || 'mdi:view-dashboard-outline', 15)}<span>${esc(p.title)}</span></button>`).join('')}</div>` : '') + `<label class="inm">${ik('mdi:link-variant', 18)}<input type="text" value="${esc(g.url)}" placeholder="/hem-3d eller https://…" data-a="gurl" data-v="${nr}" spellcheck="false" autocapitalize="off"></label>` + lab('Ikon') + ikonval(g.ikon, 'gikon'),
+        fot: ny ? knapp('Lägg till', 'gklar', { k: 'acc', av: !g.namn.trim() || !g.url.trim() }) : knapp('Ta bort', 'gbort', { i: 'mdi:trash-can-outline', k: 'fara', v: nr }) + knapp('Klar', 'stang', { k: 'acc' }) }; },
+    export: () => { const t = Z.exp || exportText(); return { ikon: 'mdi:export-variant', t: Z.exp ? 'Dela temat' : 'Spara en kopia', s: Z.exp ? 'Klistra in texten under Läs in' : 'Allt du valt, samlat i en text', h: `<textarea readonly rows="7" data-a="ingen" aria-label="Kopia">${esc(t)}</textarea>`, fot: knapp('Spara som fil', 'fil', { i: 'mdi:download-outline' }) + knapp('Kopiera', 'kopiera', { i: 'mdi:content-copy', k: 'acc' }) }; },
+    lasin: () => ({ ikon: 'mdi:tray-arrow-down', t: 'Läs in', s: 'En kopia eller ett delat färgtema', h: `<textarea rows="7" placeholder="Klistra in texten här" data-a="lasinText" aria-label="Text att läsa in" spellcheck="false">${esc(Z.lasin || '')}</textarea><label class="kn bred">${ik('mdi:file-outline', 18)}<span>Välj en fil</span><input type="file" accept=".json,application/json,text/plain" data-a="lasinFil" hidden></label>${Z.lasinFel ? `<p class="fel" role="alert">${esc(Z.lasinFel)}</p>` : ''}`, fot: knapp('Läs in', 'lasinNu', { k: 'acc', av: !(Z.lasin || '').trim() }) }),
+    nolla: () => ({ ikon: 'mdi:restore', t: 'Börja om från början?', s: 'Inget ändras i hemmet förrän du sparar', h: '<p class="stycke">Allt du valt tas bort ur utkastet: färger, former, diagram, sidornas ordning och genvägar. Dina egna färgteman kan du behålla.</p>', fot: knapp('Behåll mina teman', 'nollaNu', { v: 'egna' }) + knapp('Ta bort allt', 'nollaNu', { k: 'fara', v: '' }) }),
+    andringar: () => { const A0 = andringar(); return { ikon: 'mdi:playlist-edit', t: A0.length === 1 ? 'En ändring' : `${A0.length} ändringar`, s: 'Inte sparade än', h: `<div class="lista">${A0.map((x) => `<div class="sr" data-k="an-${x.e ? 'e' : 'u'}-${x.n}"><span class="sr-m ro"><span class="rt"><b>${esc(x.t)}</b><small>${esc(x.v)}</small></span></span><button class="lk" data-a="enAngra" data-n="${x.n}" ${x.e ? 'data-e="1"' : ''}>Ångra</button></div>`).join('')}</div>`, fot: knapp('Ångra alla', 'angraAlla', { i: 'mdi:undo-variant' }) + knapp('Spara', 'spara', { i: 'mdi:check', k: 'acc' }) }; },
+  };
+  const exportText = () => JSON.stringify({ aura: STIL.VERSION, utseende: bara(Z.u), skarm: baraEnhet(Z.e) }, null, 1);
+  // Tar emot en kopia, ett delat tema eller en kopia från den äldre studion
+  const lasIn = (txt) => { let x; try { x = JSON.parse(txt); } catch (e) { return 'Texten går inte att läsa. Kontrollera att allt kom med, från första { till sista }.'; }
+    if (!x || typeof x !== 'object') return 'Det här är ingen kopia från Anpassa Aura.';
+    if (x.auraTema) { const p = norm({ egna: [x.auraTema] }).egna[0]; if (!p) return 'Temat saknar en giltig accentfärg.'; if (Z.u.egna.length >= 12) return 'Du har redan tolv egna teman. Ta bort ett först.'; const id = nyttId(); andra((u) => { u.egna = u.egna.concat({ ...p, id }); u.palett = 'egen:' + id; }); Z.blad = null; brod(`Temat ${p.namn} är inläst`); return ''; }
+    if (x.utseende) { andra((u, e) => { NYCKLAR.forEach((n) => { delete u[n]; }); Object.assign(u, norm(x.utseende)); if (x.skarm) Object.assign(e, normEnhet({ ...x.skarm, eget: e.eget })); }); Z.blad = null; brod('Kopian är inläst. Titta och spara.'); return ''; }
+    const g = STIL.franGammal(x, ''); if (Object.keys(bara(g)).length) { andra((u) => Object.assign(u, norm({ ...STD, ...g }))); Z.blad = null; brod('Den äldre kopian är inläst'); return ''; }
+    return 'Det här är ingen kopia från Anpassa Aura.'; };
+  const nyttId = () => { let n; do n = Math.random().toString(36).slice(2, 8); while (Z.u.egna.some((p) => p.id === n)); return n; };
+
+  // ───────────── Förhandsvisningen: den riktiga dashboarden i en egen ruta, med utkastet inlagt ─────────────
+  // Motorn körs i en iframe med en kopia av Home Assistant som får läsa men inte styra. Tryck ändrar bara på låtsas.
+  const MATT = { telefon: [390, 844], platta: [1280, 800] };
+  const fvEnhet = () => Z.fv.enhet || (Z.lay === 'smal' ? 'telefon' : 'platta');
+  const LASER = new Set(['config_entries/get', 'frigate/events/get', 'history/history_during_period', 'logbook/get_events', 'media_player/browse_media', 'recorder/statistics_during_period', 'repairs/list_issues', 'todo/item/list', 'todo/item/subscribe', 'weather/subscribe_forecast']);
+  const far = (m) => !!m && (LASER.has(m.type) || (m.type === 'call_service' && m.domain === 'calendar' && m.service === 'get_events'));
+  const motorAdress = () => { const v = Z.vars || {}; return v._motor_url || String(v._customize_url || '').replace(/customize\.js/, 'motor.js'); };
+  const sha = (u) => (String(u || '').match(/@([0-9a-f]{7,40})/) || [])[1] || '';
+  const motorText = (u) => { const M = Z.motor = Z.motor || {}; return M[u] = M[u] || fetch(u).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).catch((e) => { delete M[u]; throw e; }); };
+  // Inställningarna i Hem-dashboarden: rum, lampor, sensorer och allt annat som står i mallen mitt_hem
+  const hemVariabler = async () => {
+    const vag = String((Z.vars || {})._hem_url || '/hem-aura2').split('?')[0].split('/').filter(Boolean)[0] || null;
+    const c = await Z.hass.callWS({ type: 'lovelace/config', url_path: vag }), M = (c && c.button_card_templates) || {};
+    const mall = (n, d = 0) => { const t = M[n]; if (!t || d > 6) return {}; return { ...[].concat(t.template || []).reduce((o, x) => ({ ...o, ...mall(x, d + 1) }), {}), ...(t.variables || {}) }; };
+    const sok = (x, d = 0) => { if (!x || typeof x !== 'object' || d > 12) return null; if (x.type === 'custom:button-card' && [].concat(x.template || []).includes('aura_app')) return x; for (const k of Object.keys(x)) { if (k === 'button_card_templates') continue; const r = sok(x[k], d + 1); if (r) return r; } return null; };
+    const kort = sok(c), v = { ...(kort ? [].concat(kort.template).reduce((o, n) => ({ ...o, ...mall(n) }), {}) : mall(M.aura_app ? 'aura_app' : 'mitt_hem')), ...((kort && kort.variables) || {}) };
+    Object.keys(v).forEach((n) => { if (typeof v[n] === 'string' && /^\s*\[\[\[/.test(v[n])) delete v[n]; }); return v;
+  };
+  const temaNamn = (x) => { const t = String(x || 'ljus').toLowerCase(); return t.startsWith('a') ? 'aurora' : t.startsWith('li') ? 'linne' : t.startsWith('g') ? 'glas' : t.startsWith('n') ? 'noir' : t.startsWith('m') ? 'mork' : 'ljus'; };
+  // Home Assistants ikoner lånas från sidan runt om, så att förhandsvisningen kan samma ikoner
+  const ikonMinne = new Map();
+  const ikonVag = (n) => { if (!ikonMinne.has(n)) ikonMinne.set(n, new Promise((ok) => { const e = DOK.createElement('ha-icon'); e.setAttribute('icon', n); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden'; Z.rot.querySelector('.ikonlada').appendChild(e); let i = 0;
+    const kolla = () => { const r = e.shadowRoot, s = r && r.querySelector('ha-svg-icon'), p = s && s.path ? [s.path, s.secondaryPath || '', s.viewBox || ''] : r && r.querySelector('svg path') ? [r.querySelector('svg path').getAttribute('d'), '', r.querySelector('svg').getAttribute('viewBox') || ''] : null; if (p || ++i > 60) { e.remove(); if (!p) ikonMinne.delete(n); ok(p); } else setTimeout(kolla, i < 10 ? 16 : 80); }; kolla(); })); return ikonMinne.get(n); };
+  const ikonKlass = (w) => class extends w.HTMLElement {
+    static get observedAttributes() { return ['icon']; }
+    get icon() { return this.getAttribute('icon'); } set icon(v) { this.setAttribute('icon', v); }
+    connectedCallback() { this.rita(); } attributeChangedCallback() { this.rita(); }
+    rita() { const n = this.getAttribute('icon') || ''; if (!this.isConnected || this.visad === n) return; this.visad = n; if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:inline-flex;align-items:center;justify-content:center;position:relative;vertical-align:middle;fill:currentcolor;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}svg{width:100%;height:100%;display:block;pointer-events:none}</style><span style="display:contents"></span>';
+      const plats = this.shadowRoot.lastElementChild; if (!n) { plats.innerHTML = ''; return; } ikonVag(n).then((p) => { if (this.visad === n && p) plats.innerHTML = `<svg viewBox="${esc(p[2] || '0 0 24 24')}"><path d="${esc(p[0])}"/>${p[1] ? `<path d="${esc(p[1])}" opacity=".4"/>` : ''}</svg>`; }); }
+  };
+  // Tryck i förhandsvisningen ändrar en låtsaskopia av enheten, aldrig den riktiga
+  const latsas = (d, t, data = {}, mal) => { const L = Z.latsas = Z.latsas || {}; [].concat(data.entity_id || (mal || {}).entity_id || []).forEach((id) => { const s = { ...(Z.hass.states[id] || {}), ...(L[id] || {}) }; if (!s.entity_id) return; const a = { ...s.attributes }, n = { entity_id: id, state: s.state, attributes: a, last_changed: new Date().toISOString(), last_updated: new Date().toISOString(), context: s.context || {} };
+      if (['turn_on', 'turn_off', 'toggle'].includes(t)) { const pa = t === 'turn_on' || (t === 'toggle' && s.state !== 'on'); n.state = pa ? 'on' : 'off'; if (d === 'light') { a.brightness = pa ? data.brightness ?? (data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : a.brightness || 178) : null; if (pa && data.rgb_color) { a.rgb_color = data.rgb_color; a.color_mode = 'rgb'; } if (pa && data.color_temp_kelvin) { a.color_temp_kelvin = data.color_temp_kelvin; a.color_mode = 'color_temp'; } } }
+      else if (t === 'set_temperature') a.temperature = data.temperature; else if (t === 'set_hvac_mode') n.state = data.hvac_mode; else if (t === 'volume_set') a.volume_level = data.volume_level; else if (t === 'media_play_pause') n.state = s.state === 'playing' ? 'paused' : 'playing';
+      else if (t === 'open_cover' || t === 'close_cover') { n.state = t === 'open_cover' ? 'open' : 'closed'; if (a.current_position != null) a.current_position = t === 'open_cover' ? 100 : 0; } else if (t === 'set_cover_position') { a.current_position = data.position; n.state = data.position ? 'open' : 'closed'; } else return;
+      L[id] = n; }); setTimeout(fvHassNu, 0); };
+  const skydda = (h) => { const nej = () => Promise.reject(new Error('Förhandsvisningen styr inget')), x = Object.create(h), c = h.connection || {}, satt = (n, v) => Object.defineProperty(x, n, { value: v, configurable: true, writable: true });
+    satt('states', Z.latsas ? { ...h.states, ...Z.latsas } : h.states); satt('callService', async (d, t, data, mal) => { latsas(d, t, data, mal); return {}; }); satt('callWS', (m) => (far(m) ? h.callWS(m) : nej())); satt('callApi', (m, ...r) => (m === 'GET' && h.callApi ? h.callApi(m, ...r) : nej()));
+    satt('connection', { subscribeMessage: (f, m, o) => (far(m) && c.subscribeMessage ? c.subscribeMessage(f, m, o) : Promise.resolve(() => {})), sendMessagePromise: (m) => (far(m) && c.sendMessagePromise ? c.sendMessagePromise(m) : nej()), subscribeEvents: () => Promise.resolve(() => {}), addEventListener() {}, removeEventListener() {} }); return x; };
+  const FVSIDAN = '<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;min-height:100%;background:#0B0C10;-webkit-tap-highlight-color:transparent}html{overflow:hidden auto;scrollbar-width:none}::-webkit-scrollbar{display:none}#kort{min-height:100vh}</style></head><body><div id="kort"></div></body></html>';
+  const fvStarta = async () => {
+    if (Z.fvIgang || !Z.rot || !Z.hass) return; const nr = Z.fvNr = (Z.fvNr || 0) + 1; Z.fvIgang = true; Z.fvFel = ''; Z.A = null; rita();
     try {
-      let t = localStorage.getItem(CU_TAB_KEY) || 'utseende';
-      if (t === 'backup') t = 'flikar';
-      AC.tab = t;
-      AC.previewOpen = localStorage.getItem(CU_PREV_KEY) !== '0';
-    } catch (e) {}
-    AC.mount(el);
-    const app = AC.rot(el);
-    if (!app) return;
-    AC.syncControls(el);
+      const adr = motorAdress(); if (!adr) throw new Error('adressen till Aura saknas');
+      const [kod, v] = await Promise.all([motorText(adr), hemVariabler()]); if (nr !== Z.fvNr || !Z.rot) return;
+      Z.hemVer = !!sha(v._motor_url) && sha(v._motor_url) === sha(adr); if (!sha(adr)) Z.hemVer = true; Z.dash = temaNamn(v._tema); Z.dashAcc = /^#[0-9a-f]{6}$/i.test(v._accent || '') ? v._accent : '';
+      const plats = Z.rot.querySelector('.skarm'), f = DOK.createElement('iframe'); f.title = 'Förhandsvisning av Hem'; f.setAttribute('tabindex', '-1'); f.srcdoc = FVSIDAN; plats.querySelectorAll('iframe').forEach((x) => x.remove());
+      await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); plats.prepend(f); }); if (nr !== Z.fvNr) return;
+      const w = f.contentWindow, minnet = new Map(), ls = { getItem: (k) => (minnet.has(k) ? minnet.get(k) : null), setItem: (k, x) => { minnet.set(k, String(x)); }, removeItem: (k) => { minnet.delete(k); } };
+      w.customElements.define('ha-icon', ikonKlass(w)); w.open = () => null; try { w.history.pushState = () => {}; w.history.replaceState = () => {}; } catch (e) {} try { Object.defineProperty(w.navigator, 'wakeLock', { value: undefined, configurable: true }); } catch (e) {}
+      new w.Function('hass', 'localStorage', kod)(skydda(Z.hass), ls);
+      const A = w.Aura, el = w.document.createElement('div'); el.attachShadow({ mode: 'open' }); w.document.getElementById('kort').appendChild(el); if (!A || !A.render || !A.stilProv) throw new Error('motorn är för gammal');
+      Z.A = A; Z.fvEl = el; Z.fvV = v; A.stilProv(fvUtkast(), fvSkarm()); el.shadowRoot.innerHTML = `<div id="container"><div id="app">${A.render(el, v)}</div></div>`;
+      for (let i = 0; !(A.rot(el) && A.rot(el).querySelector('.kort')); i++) { if (i > 80) throw new Error('sidan blev tom'); await new Promise((ok) => setTimeout(ok, 50)); if (nr !== Z.fvNr) return; }
+      Z.info = A.studioInfo ? A.studioInfo() : null; Z.fvKlar = true; rita(); fvMatt(); if (Z.fvSen) { const x = Z.fvSen; Z.fvSen = null; fvVisa(x); }
+    } catch (e) { if (nr !== Z.fvNr) return; console.warn('Anpassa Aura: förhandsvisningen', e); Z.fvFel = String((e && e.message) || e); Z.fvIgang = false; Z.A = null; rita(); }
   };
+  // Nya värden från Home Assistant: högst varannan sekund, förhandsvisningen är ingen kontrollpanel
+  const fvHassNu = () => { if (!Z.A || !Z.hass) return; Z.fvT = Date.now(); Z.A.hass = skydda(Z.hass); try { Z.A.render(Z.fvEl, Z.fvV); } catch (e) { console.warn('Anpassa Aura: förhandsvisningen', e); } };
+  const fvHass = () => { if (!Z.A || Z.fvTimer) return; Z.fvTimer = setTimeout(() => { Z.fvTimer = 0; fvHassNu(); }, Math.max(60, 2000 - (Date.now() - (Z.fvT || 0)))); };
+  const fvUtkast = () => { const l = Z.fv.ljus, u = Z.u; return l == null ? u : { ...u, lage: l ? 'ljus' : 'mork', ...(!l && u.nattPalett && ['auto', 'sol', 'tid'].includes(u.lage) ? { palett: u.nattPalett } : {}) }; };
+  // Natten visas när förhandsvisningen står på mörkt, oavsett vad klockan är
+  const fvSkarm = () => { const e = { ...Z.e, hemEfter: 0, vilo: 0, haptik: false }; if (e.natt !== 'av' && Z.fv.ljus != null) { if (Z.fv.ljus) e.natt = 'av'; else Object.assign(e, { natt: 'tid', nattFran: '00:00', nattTill: '23:59' }); } return e; };
+  let visTid = 0; const visaSnart = () => { if (visTid) return; visTid = setTimeout(() => { visTid = 0; if (Z.A) try { Z.A.stilProv(fvUtkast(), fvSkarm()); } catch (e) { console.warn('Anpassa Aura: förhandsvisningen', e); } }, 40); };
+  // Vilken sida och vilket kort som visar det man ändrar. Förhandsvisningen går dit av sig själv
+  const SYNS = Object.entries({ 'hem ljus/enheter ljusrum': 'enhetBild tillstandSom tillstand lampfarg ikonVila vaxel', 'ljus/ljusrum': 'lampor ikonNiva otillganglig aktivitet', 'hem/enheter': 'mobilkol', 'varme/varmekort': 'termostat', 'ljus/scener': 'scener', 'energi/elhist topplaster': 'energi', 'hem/hero': 'hjalte hemBild', 'hem/': 'hemKol hemBredd ordning rumStil rumInne rumOrdning rumLista rumDolda bgRum toppDolda toppSamla', 'hem/klimat': 'fuktMatare' })
+    .reduce((o, [v, n]) => { n.split(' ').forEach((x) => { o[x] = v; }); return o; }, {});
+  const fvVisa = (v, tand) => { const A = Z.A; if (!A || !Z.fvKlar) { Z.fvSen = v; return; } const [sid, kort] = v.split('/'), sidor = sid.split(' ').filter((x) => !Z.info || Z.info.sidor.some((y) => y[0] === x)); if (!sidor.length) return; const dok = Z.fvEl.ownerDocument;
+    dok.querySelectorAll('body > [id^="aura-"]').forEach((x) => { if (x.tagName === 'DIV') x.remove(); }); if (A.vilo && A.vilo.pa && A.viloAv) A.viloAv();
+    if (A.rum !== 'oversikt' && /^hem/.test(v)) { A.rum = 'oversikt'; A._tvinga = true; A.patchaAlla(); }
+    if (tand) fvTand(); if (!sidor.includes(A.sida)) { A.dir = 'fram'; A.sida = sidor[0]; A._tvinga = true; A.patchaAlla(); }
+    if (kort) setTimeout(() => { const r = A.rot(Z.fvEl), s = r && r.querySelector(`.sida[data-p="${A.sida}"]`), n = s && kort.split(' ').map((x) => s.querySelector(`[data-s="${x}"]`)).find((x) => x && x.offsetHeight); if (!n) return; const b = n.getBoundingClientRect(), W0 = dok.defaultView; if (b.top < 40 || b.bottom > W0.innerHeight - 90) W0.scrollTo({ top: Math.max(0, W0.scrollY + b.top - Math.max(70, (W0.innerHeight - b.height) / 2)), behavior: 'smooth' }); }, 260); };
+  // Några lampor tänds på låtsas, så att man ser hur "på" ser ut även när allt är släckt hemma
+  const fvTand = () => { if (!Z.A || !Z.A.k) return; const L = Z.A.allaLampor(Z.A.k).filter((id) => id.startsWith('light.')), pa = L.filter((id) => ((Z.latsas || {})[id] || Z.hass.states[id] || {}).state === 'on'); if (pa.length > 1) return; L.filter((id) => Z.hass.states[id].state === 'off').slice(0, 3).forEach((id, i) => latsas('light', 'turn_on', { entity_id: id, brightness: [178, 90, 230][i] })); };
+  // Ett rum på Hem-sidan
+  const fvRum = (n) => { const A = Z.A, i = Z.info ? Z.info.rum.findIndex((r) => r.namn === n) : -1; if (!A || !Z.fvKlar || i < 0) return; A.sida = 'hem'; A.rum = String(i); A._tvinga = true; A.patchaAlla(); };
+  // Lampans blad: där syns reglagen bäst
+  const fvLampa = () => { if (!Z.A || !Z.info) return; if (Z.info.lampa) { latsas('light', 'turn_on', { entity_id: Z.info.lampa, brightness: 158 }); setTimeout(() => Z.A && Z.A.ljuspanel(Z.info.lampa), 120); } else fvVisa('ljus/ljusrum'); };
+  const fvPekar = (n, e) => { if (!e && n.startsWith('reglage')) { clearTimeout(Z.lampTid); Z.lampTid = setTimeout(fvLampa, 90); return; } const v = e ? '' : n.startsWith('dolda:') ? n.slice(6).split('/')[0] + '/' : n.startsWith('sida:') ? n.slice(5) + '/' : SYNS[n]; if (v) fvVisa(v, /enheter/.test(v)); };
+  // Skalan räknas ut så att hela skärmen får plats
+  const fvMatt = () => { const R = Z.rot, ram = R && R.querySelector('.ram'); if (!ram) return; const e = fvEnhet(), [b, h] = MATT[e], duk = R.querySelector('.fv-duk'), mini = Z.lay === 'smal' && !Z.fv.stor; let s;
+    if (mini) s = e === 'telefon' ? 104 / 390 : 190 / 1280; else { const B0 = duk.clientWidth - 24, H0 = Z.fv.stor ? duk.clientHeight - 24 : Math.max(320, W.innerHeight - 190); s = Math.min(B0 / (b + 24), H0 / (h + 24), 1); }
+    ram.style.setProperty('--b', b); ram.style.setProperty('--h', h); ram.style.setProperty('--s', Math.round(s * 1e4) / 1e4); ram.className = 'ram ' + e; };
 
-  AC.patchAll = () => AC.kort.forEach((el) => AC.patch(el));
+  // ───────────── Utseendet på studion ─────────────
+  const BOCK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.4 4.4L19 7.6'/%3E%3C/svg%3E")`;
+  // Strömbrytaren ser ut som i Aura (grunden här, varianterna räknas ut av stil.js)
+  const VXL = 'position:relative; display:block; flex:none; width:44px; height:26px; border-radius:999px; background:var(--tog); box-shadow:inset 0 1px 3px rgba(0,0,0,.28);', VXLK = "content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:999px; background:radial-gradient(circle at 35% 28%, #fff 0 30%, #F3EEE6 62%, #DCD3C6); box-shadow:0 2px 6px rgba(0,0,0,.3);";
+  const ALTFONT = "'Manrope',ui-sans-serif,system-ui,-apple-system,sans-serif";
+  const CSS = `
+    :host { display:block; } *, *::before, *::after { box-sizing:border-box; } button, input, textarea { font:inherit; color:inherit; letter-spacing:inherit; } button { border:0; background:none; padding:0; cursor:pointer; text-align:inherit; -webkit-tap-highlight-color:transparent; touch-action:manipulation; } h1, h2, p, ol { margin:0; padding:0; } i, u, s, em { font-style:normal; text-decoration:none; } [hidden] { display:none !important; }
+    .st { --luft:16px; --mjuk:cubic-bezier(.22,1,.36,1); --blek:color-mix(in srgb, var(--acc) 17%, var(--yta)); --djupacc:color-mix(in srgb, var(--acc) 62%, var(--text)); position:relative; isolation:isolate; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--text); font-family:${ALTFONT}; font-size:15px; line-height:1.4; letter-spacing:-.006em; -webkit-font-smoothing:antialiased; padding:0 max(var(--luft), env(safe-area-inset-right, 0px)) 0 max(var(--luft), env(safe-area-inset-left, 0px)); transition:background .5s, color .3s; text-align:left; }
+    .st :focus { outline:none; } .st :focus-visible { outline:2.5px solid var(--acc); outline-offset:2px; }
+    .ikonlada { position:absolute; width:0; height:0; overflow:hidden; } ha-icon { flex:none; display:inline-flex; }
+    .plan { max-width:1480px; margin:0 auto; } .kol { min-width:0; } .st.bred .plan { display:grid; grid-template-columns:minmax(0, 1fr) minmax(330px, 43%); gap:0 28px; align-items:start; } .st.bred .topp { grid-column:1 / -1; } .st.bred { --luft:28px; }
 
-  AC.klick = (ev, el) => {
-    const t = ev.target.closest('[data-a]');
-    if (!t) return;
-    const a = t.dataset.a;
-    if (a === 'meny') return AC.hameny(el);
-    if (a === 'hem') return AC.hemNav();
-    if (a === 'prev-light') {
-      const i = +t.dataset.i;
-      if (!Number.isNaN(i)) {
-        AC.prev.lights[i] = !AC.prev.lights[i];
-        if (AC.prev.lights[i] && !AC.prev.bri[i]) AC.prev.bri[i] = 78;
-        AC.patchPreview(el);
-      }
-      return;
-    }
-    if (a === 'prev-toggle') {
-      AC.previewOpen = !AC.previewOpen;
-      try { localStorage.setItem(CU_PREV_KEY, AC.previewOpen ? '1' : '0'); } catch (e) {}
-      AC.patchPreview(el);
-      return;
-    }
-    if (a === 'tab') {
-      AC.tab = t.dataset.v || 'utseende';
-      try { localStorage.setItem(CU_TAB_KEY, AC.tab); } catch (e) {}
-      el._cuVer = '';
-      AC.mount(el);
-      AC.patch(el);
-      return;
-    }
-    if (a === 'reset-all') {
-      if (!confirm('Återställa allt till standard?')) return;
-      AC.cfg = ACNorm.write(ACNorm.defaults());
-      AC.prev = { lights: [true, false], bri: [78, 0] };
-      AC.toast('Återställt till standard');
-      el._cuVer = '';
-      AC.mount(el);
-      AC.patch(el);
-      return;
-    }
-    if (a === 'set') {
-      const k = t.dataset.k;
-      let v = t.dataset.v;
-      if (k === 'motorMode') {
-        AC.sharedThemeWrite(v);
-        AC.patch(el);
-        AC.persist();
-        return;
-      }
-      if (k === 'mobileCols') v = +v;
-      if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) {
-        AC.cfg[k] = k === 'mobileCols' ? +v : v;
-        AC.persist();
-      }
-      return;
-    }
-    if (a === 'toggleTab') {
-      const id = t.dataset.v;
-      const set = new Set(AC.cfg.hiddenTabs || []);
-      if (set.has(id)) set.delete(id);
-      else set.add(id);
-      AC.cfg.hiddenTabs = [...set];
-      AC.persist();
-      return;
-    }
-    if (a === 'accent') { AC.cfg.accent = t.dataset.v || null; AC.persist(); return; }
-    if (a === 'accent-pick') { AC.rot(el).querySelector('[data-a="accent-custom"]')?.click(); return; }
-    if (a === 'copy') {
-      const txt = JSON.stringify(AC.cfg, null, 2);
-      navigator.clipboard?.writeText(txt).then(() => AC.toast('JSON kopierad')).catch(() => AC.toast(txt.slice(0, 80) + '…'));
-      return;
-    }
-    if (a === 'import-open') { AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.add('syns'); return; }
-    if (a === 'import-cancel') { AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.remove('syns'); return; }
-    if (a === 'import-do') {
-      const ta = AC.rot(el).querySelector('[data-cu="import-txt"]');
-      try {
-        AC.cfg = ACNorm.normalize(JSON.parse(ta.value || '{}'));
-        AC.persist();
-        AC.toast('Importerat');
-        AC.rot(el).querySelector('[data-cu="import-modal"]')?.classList.remove('syns');
-        el._cuVer = '';
-        AC.mount(el);
-        AC.patch(el);
-      } catch (e) { AC.toast('Ogiltig JSON'); }
-      return;
-    }
+    .topp { display:flex; align-items:center; gap:14px; padding:calc(18px + env(safe-area-inset-top, 0px)) 0 14px; } .topp-t { flex:1; min-width:0; } .topp h1 { font-size:27px; line-height:1.12; font-weight:800; letter-spacing:-.035em; } .topp p { color:var(--dim); font-size:13.5px; font-weight:500; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .st.smal .topp { gap:10px; } .st.smal .topp h1 { font-size:23px; white-space:nowrap; } .st.smal .topp p { font-size:13px; } .st.smal .topp [data-a=angra] { display:none; } .st:not(.smal) .spar [data-a=angra] { display:none; } .st.bred .topp { padding-top:26px; } .st.bred .topp h1 { font-size:32px; }
+    .rk { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:50%; background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); color:var(--text); transition:transform .3s var(--mjuk), background .2s; } .rk:active { transform:scale(.9); } .rk:disabled { opacity:.36; pointer-events:none; } .rk.pa { background:var(--text); color:var(--bg); }
+    .fast { position:sticky; top:0; z-index:5; margin:0 calc(var(--luft) * -1); padding:calc(8px + env(safe-area-inset-top, 0px)) var(--luft) 10px; background:linear-gradient(var(--bg) 78%, color-mix(in srgb, var(--bg) 0%, transparent)); } .st.bred .fast { margin:0 -12px; padding-inline:12px; }
+    .flikar { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 calc(var(--luft) * -1); padding:2px var(--luft); scroll-padding:0 40px; } .st.bred .flikar { margin:0; padding:2px 0; } .flikar::-webkit-scrollbar, .hopp::-webkit-scrollbar, .remsa::-webkit-scrollbar { display:none; }
+    .flik { flex:none; display:flex; align-items:center; gap:8px; height:44px; padding:0 17px 0 13px; border-radius:99px; background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); font-weight:650; font-size:14.5px; color:var(--dim); white-space:nowrap; transition:background .25s, color .25s; } .flik[aria-selected=true] { background:var(--text); color:var(--bg); box-shadow:none; } .flik .pkt { width:7px; height:7px; border-radius:50%; background:var(--acc); margin-left:-1px; }
+    .hopp { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; margin:10px calc(var(--luft) * -1) 0; padding:0 calc(var(--luft) - 8px); } .st.bred .hopp { margin-inline:-8px; padding:0 28px 0 0; -webkit-mask:linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask:linear-gradient(90deg, #000 calc(100% - 44px), transparent); } .hopp button { flex:none; height:30px; padding:0 10px; border-radius:99px; font-size:13px; font-weight:600; color:var(--dim); white-space:nowrap; transition:color .2s, background .2s; } .hopp button.pa { color:var(--djupacc); background:var(--blek); }
+    .sokf { display:flex; align-items:center; gap:10px; height:48px; padding:0 8px 0 16px; border-radius:99px; background:var(--yta); box-shadow:inset 0 0 0 1.5px var(--acc); } .sokf input:focus-visible { outline:none; } .sokf input { flex:1; min-width:0; border:0; background:none; font-size:16px; font-weight:500; height:100%; } .sokf input::placeholder, .inm input::placeholder, .hex input::placeholder, textarea::placeholder { color:var(--svag); opacity:1; } .sokf button { width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:var(--yta2); }
+
+    .sek { background:var(--yta); border-radius:26px; box-shadow:inset 0 0 0 1px var(--kant), 0 18px 40px -34px rgba(0,0,0,.4); padding:20px 18px 20px; margin:0 0 14px; scroll-margin-top:calc(116px + env(safe-area-inset-top, 0px)); transition:background .5s; } .st.bred .sek { padding:24px; margin-bottom:18px; } .sekar.in .sek { animation:sekIn .5s var(--mjuk) backwards; animation-delay:calc(var(--i, 0) * 38ms); } @keyframes sekIn { from { opacity:0; transform:translateY(14px); } }
+    .sek-h { display:flex; align-items:center; gap:14px; margin-bottom:16px; min-height:46px; } .sek-t { flex:1; min-width:0; } .sek h2 { font-size:17.5px; line-height:1.25; font-weight:720; letter-spacing:-.02em; } .sek-t p { color:var(--dim); font-size:13.5px; line-height:1.35; margin-top:1px; font-weight:500; }
+    .ik { width:46px; height:46px; flex:none; display:grid; place-items:center; border-radius:50%; background:var(--blek); color:var(--djupacc); } .ik.l { width:42px; height:42px; background:var(--yta2); color:var(--dim); overflow:hidden; } .ik.varn { background:color-mix(in srgb, var(--varn) 22%, var(--yta)); color:color-mix(in srgb, var(--varn) 70%, var(--text)); }
+    .ater { flex:none; display:flex; align-items:center; gap:6px; height:34px; padding:0 13px 0 10px; border-radius:99px; background:var(--yta2); color:var(--dim); font-size:12.5px; font-weight:650; } .fl { flex:none; font-size:11.5px; font-weight:700; color:var(--dim); background:var(--yta2); border-radius:99px; padding:5px 11px; }
+    .lab { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:22px 2px 10px; font-size:11.5px; font-weight:750; letter-spacing:.075em; text-transform:uppercase; color:var(--dim); } .sek-i > .lab:first-child, .blad-i > .lab:first-child { margin-top:2px; } .lab em { text-transform:none; letter-spacing:-.005em; font-size:12.8px; font-weight:550; text-align:right; }
+
+    .rutor { --k:var(--kt, 2); display:flex; flex-wrap:wrap; gap:10px; } .st.bred .rutor { --k:var(--kb, 4); } .rutor > .ruta { flex:1 1 calc((100% - (var(--k) - 1) * 10px) / var(--k) - .5px); } .st.smal .rutor.tat { gap:8px; } .st.smal .rutor.tat > .ruta { padding:5px 5px 0; border-radius:16px; } .st.smal .rutor.tat .bild { border-radius:12px; } .st.smal .rutor.tat .rn { padding:7px 2px 9px; text-align:center; } .st.smal .rutor.tat .rn b { font-size:12px; letter-spacing:-.02em; } .st.smal .rutor.tat .rn small, .st.smal .rutor.tat .ruta::after { display:none; } .st.smal .rutor.pal .rn b { font-size:11.4px; } .st.smal .rutor.pal .msc i { padding:8px 6px 0; width:78%; height:42px; } .st.smal .rutor.pal .msc u { width:13px; height:13px; } .st.smal .rutor.pal .msc b { width:20px; height:12px; background:radial-gradient(circle at calc(100% - 6px) 50%, #fff 0 4px, transparent 4.6px), var(--acc); } .st.smal .mvx { transform:scale(.8); } .st.smal .rutor.tat .mti i { width:54px; height:32px; padding:0 8px; gap:5px; } .st.smal .mre { inset:0 10px; } .st.smal .rutor.tat .mfo { font-size:21px; } .st.smal .rutor.tat .mfo:not(.s) small { display:none; } .st.smal .rutor.tat .mse { gap:3px; } .st.smal .rutor.tat .mse i { width:7px; } .st.smal .rutor.tat .mkn { padding:7px 10px; font-size:11.5px; } .rutor.pal .rn { padding:7px 5px 9px; } .rutor.pal .rn b { font-size:12.8px; } .st.bred .rutor.pal .ruta::after { bottom:8px; right:8px; width:15px; height:15px; } .ruta, .stil { position:relative; display:flex; flex-direction:column; min-width:0; padding:6px 6px 0; border-radius:18px; background:var(--yta2); color:var(--text); transition:background .25s, transform .3s var(--mjuk), box-shadow .25s; } .ruta:active, .stil:active { transform:scale(.97); } @media (hover:hover) { .ruta:hover, .stil:hover { background:color-mix(in srgb, var(--text) 5%, var(--yta2)); } }
+    .ruta[aria-checked=true], .stil[aria-pressed=true] { background:color-mix(in srgb, var(--acc) 24%, var(--yta)); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 40%, transparent); } .ruta[aria-checked=true]::after, .stil[aria-pressed=true]::after { content:''; position:absolute; right:10px; bottom:12px; width:17px; height:17px; background:var(--djupacc); -webkit-mask:${BOCK} center/contain no-repeat; mask:${BOCK} center/contain no-repeat; }
+    .bild { position:relative; display:grid; grid-template-columns:100%; place-items:center; height:var(--hj, 78px); border-radius:13px; background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); overflow:hidden; } .rn { display:block; padding:9px 6px 11px; min-width:0; } .rn b { display:block; font-size:13.5px; line-height:1.25; font-weight:650; letter-spacing:-.012em; overflow:hidden; text-overflow:ellipsis; } .rn small { display:block; font-size:11.5px; line-height:1.3; color:var(--dim); font-weight:500; margin-top:1px; overflow:hidden; text-overflow:ellipsis; } .ruta[aria-checked=true] .rn, .stil[aria-pressed=true] .rn { padding-right:24px; }
+    .seg { display:flex; gap:8px; } .seg.kol { --k:var(--kt); flex-wrap:wrap; } .st.bred .seg.kol { --k:var(--kb); } .seg button { flex:1 1 0; min-width:0; min-height:44px; padding:6px 10px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:99px; background:var(--yta2); font-size:13.5px; line-height:1.15; font-weight:620; color:var(--dim); text-align:center; transition:background .25s, color .25s, box-shadow .25s; } .seg.kol button { flex:1 1 calc((100% - (var(--k) - 1) * 8px) / var(--k) - .5px); } .st.smal .seg.tat { gap:6px; } .st.smal .seg:is(.tat, .kol) button { padding-inline:5px; } .st.smal .seg.tat button { font-size:12.8px; } .seg button:active { transform:scale(.97); } .seg button[aria-checked=true] { background:color-mix(in srgb, var(--acc) 22%, var(--yta)); color:var(--text); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 50%, transparent); } .seg button[aria-checked=true] ha-icon { color:var(--djupacc); } .seg button span { overflow:hidden; text-overflow:ellipsis; }
+    .regl { margin:20px 2px 4px; } .sek-i > .regl:first-child { margin-top:2px; } .regl-t { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:26px; font-size:14.5px; font-weight:620; margin-bottom:6px; } .regl-v { display:flex; align-items:center; gap:6px; color:var(--dim); font-weight:600; font-variant-numeric:tabular-nums; } .regl-v button { width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:var(--yta2); } .regl-o { display:flex; justify-content:space-between; color:var(--svag); font-size:12px; font-weight:600; margin-top:2px; }
+    input[type=range] { -webkit-appearance:none; appearance:none; display:block; width:100%; height:34px; margin:0; background:none; cursor:pointer; touch-action:pan-y; } .regl input[type=range] { background:linear-gradient(90deg, var(--acc) var(--v), var(--yta3) var(--v)) center / 100% 6px no-repeat; border-radius:0; } .regl.tomt input[type=range] { background:linear-gradient(var(--yta3), var(--yta3)) center / 100% 6px no-repeat; } .regl.tomt input[type=range]::-webkit-slider-thumb { opacity:.55; }
+    .regl input::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; border-radius:50%; border:0; background:radial-gradient(circle, var(--acc) 0 4.5px, #fff 5.2px); box-shadow:0 0 0 1px rgba(0,0,0,.07), 0 3px 10px rgba(0,0,0,.26); transition:transform .2s var(--mjuk); } .regl input:active::-webkit-slider-thumb { transform:scale(1.14); } .regl input::-moz-range-thumb { width:28px; height:28px; border-radius:50%; border:0; background:radial-gradient(circle, var(--acc) 0 4.5px, #fff 5.2px); box-shadow:0 3px 10px rgba(0,0,0,.26); }
+    .rad { position:relative; display:flex; align-items:center; gap:14px; width:100%; min-height:66px; padding:11px 2px; text-align:left; } .rad + .rad::before, .drag + .drag::before { content:''; position:absolute; top:0; left:58px; right:2px; height:1px; background:var(--rad); } .rt { flex:1; min-width:0; } .rt b { display:block; font-size:15px; line-height:1.3; font-weight:640; letter-spacing:-.012em; } .rt small { display:block; color:var(--dim); font-size:12.8px; line-height:1.35; font-weight:500; margin-top:1px; } .rad > ha-icon:last-child { color:var(--svag); } .rad.ro { cursor:default; } .rad.smal { min-height:50px; padding-block:6px; } .seg + .rad, .rutor + .rad, .regl + .rad, .not + .rad, .farg + .rad, .stor-dia + .rad { margin-top:12px; } .rad.vald .ik { background:var(--blek); color:var(--djupacc); } .tagg { flex:none; display:grid; place-items:center; min-height:24px; font-size:11.5px; font-weight:700; color:var(--djupacc); background:var(--blek); border-radius:99px; padding:4px 11px; }
+    .vx { position:relative; flex:none; width:48px; height:29px; border-radius:99px; background:var(--tog); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); transition:background .3s; } .vx::after { content:''; position:absolute; top:3px; left:3px; width:23px; height:23px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.28); transition:transform .4s var(--mjuk); } .vx.pa { background:var(--acc); box-shadow:none; } .vx.pa::after { transform:translateX(19px); } .vxk { flex:none; display:grid; place-items:center; padding:10px 2px; }
+    .flera { display:flex; flex-wrap:wrap; gap:8px; } .flera button { display:flex; align-items:center; gap:7px; min-height:40px; padding:0 15px 0 12px; border-radius:99px; font-size:13.5px; font-weight:620; color:var(--dim); background:none; box-shadow:inset 0 0 0 1.5px var(--rad); transition:background .2s, color .2s; } .flera button[aria-checked=true], .flera button[aria-pressed=true] { background:color-mix(in srgb, var(--acc) 20%, var(--yta)); color:var(--text); box-shadow:none; } .flera button[aria-checked=true] ha-icon { color:var(--djupacc); } .flera.ett { margin-bottom:10px; max-height:150px; overflow-y:auto; }
+    .farg { display:grid; gap:14px; } .auto { justify-self:start; display:flex; align-items:center; gap:9px; height:40px; padding:0 16px 0 9px; border-radius:99px; background:var(--yta2); font-size:13.5px; font-weight:620; color:var(--dim); } .auto > i { width:23px; height:23px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.1); } .auto.pa { background:color-mix(in srgb, var(--acc) 20%, var(--yta)); color:var(--text); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 48%, transparent); } .prickrad > .auto { padding-left:16px; }
+    .prickar { display:grid; grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); gap:8px 4px; justify-items:center; } .prickrad { display:flex; flex-wrap:wrap; align-items:center; gap:10px; } .prick { width:38px; height:38px; border-radius:50%; background:var(--f); display:grid; place-items:center; color:var(--fi); box-shadow:inset 0 0 0 1px rgba(127,127,127,.24); transition:transform .25s var(--mjuk), box-shadow .2s; } .prick ha-icon { opacity:0; transform:scale(.5); transition:.2s; } .prick:active { transform:scale(.88); } .prick.pa { box-shadow:0 0 0 3px var(--yta), 0 0 0 5px color-mix(in srgb, var(--acc) 80%, var(--text)); } .prick.pa ha-icon { opacity:1; transform:none; }
+    .hex, .inm { display:flex; align-items:center; gap:10px; min-height:48px; padding:0 8px 0 16px; border-radius:16px; background:var(--yta2); box-shadow:inset 0 0 0 1px var(--kant); } .hex:focus-within, .inm:focus-within { box-shadow:inset 0 0 0 2px var(--acc); } .hex input[type=text], .inm input { flex:1; min-width:0; height:48px; border:0; background:none; font-size:16px; font-weight:550; } .inm + .ikoner { margin-top:12px; } .inm ha-icon { color:var(--svag); } .hex > span { position:relative; width:32px; height:32px; border-radius:50%; background:var(--f); box-shadow:inset 0 0 0 1px rgba(127,127,127,.3); overflow:hidden; flex:none; } .hex input[type=color], .serieval input { position:absolute; inset:-8px; width:60px; height:60px; opacity:0; cursor:pointer; border:0; padding:0; }
+    .fargrad { display:flex; align-items:center; gap:9px; flex-wrap:wrap; } .fargrad .auto { padding-right:14px; } .prick.fri { position:relative; overflow:hidden; background:conic-gradient(from 20deg, #EE8434, #E5B53B, #4BAF7E, #3F97D6, #8C6DE3, #E0668F, #EE8434); color:#fff; cursor:pointer; } .prick.fri ha-icon { opacity:1; transform:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.4)); } .prick.fri.pa { background:var(--f); color:var(--fi); overflow:visible; } .prick.fri.pa ha-icon { filter:none; } .prick.fri input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:0; padding:0; }
+    .serieval { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; max-width:420px; } .serieval label { position:relative; overflow:hidden; display:grid; justify-items:center; gap:4px; cursor:pointer; } .serieval span { width:100%; max-width:46px; aspect-ratio:1; border-radius:50%; background:var(--f); box-shadow:inset 0 0 0 1px rgba(127,127,127,.25); } .serieval small { font-size:11.5px; font-weight:650; color:var(--dim); }
+    .par { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0 18px; } .par.fyra { row-gap:0; } .par.fyra > div:first-child > .lab { margin-top:2px; } .st.bred .par.fyra > div:nth-child(2) > .lab { margin-top:2px; } .st.bred .fyra .prickrad { gap:7px; } .st.bred .fyra .prick { width:32px; height:32px; } .par:has(.tid) { grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; } .tid { display:grid; gap:2px; padding:10px 16px; border-radius:16px; background:var(--yta2); } .tid span { font-size:12px; font-weight:650; color:var(--dim); } .tid input { border:0; background:none; font-size:18px; font-weight:650; padding:0; width:100%; min-height:28px; }
+    .kn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:14px; background:var(--yta2); font-size:14px; font-weight:670; white-space:nowrap; transition:transform .25s var(--mjuk), opacity .2s; cursor:pointer; } .kn:active { transform:scale(.97); } .kn:disabled { opacity:.42; pointer-events:none; } .kn.acc { background:var(--acc); color:var(--acc-ink); } .kn.fara { color:color-mix(in srgb, var(--fel) 76%, var(--text)); } .kn.bred { width:100%; margin-top:10px; } .knrad { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; } .lk { flex:none; height:36px; padding:0 13px; border-radius:99px; background:var(--yta2); font-size:13px; font-weight:670; }
+    .not { display:flex; gap:10px; align-items:flex-start; margin:14px 2px 0; color:var(--dim); font-size:13px; line-height:1.45; font-weight:500; } .not ha-icon { margin-top:1px; } .tom { color:var(--dim); font-size:13.8px; line-height:1.5; padding:4px 2px; } .stycke { font-size:14.5px; line-height:1.55; color:var(--dim); } .fel { color:color-mix(in srgb, var(--fel) 76%, var(--text)); font-size:13.5px; font-weight:600; margin-top:12px; } .hjalp { list-style:none; display:grid; gap:14px; counter-reset:n; } .hjalp li { counter-increment:n; display:block; position:relative; padding-left:44px; font-size:14px; line-height:1.5; color:var(--dim); } .hjalp li::before { content:counter(n); position:absolute; left:0; top:0; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:var(--blek); color:var(--djupacc); font-weight:750; font-size:13px; } .hjalp b { color:var(--text); font-weight:670; }
+    .remsa { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none; margin:0 -18px; padding:2px 18px; scroll-padding:0 18px; } .st.bred .remsa:not(.rutor) { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:0; padding:0; } .st.bred .rutor.remsa { margin:0; padding:0; } .st.smal .rutor.remsa { flex-wrap:nowrap; gap:10px; } .st.smal .rutor.remsa > .ruta { flex:0 0 124px; scroll-snap-align:start; } .stil { flex:0 0 172px; scroll-snap-align:start; text-align:left; } .stil .bild { height:128px; } .stor-dia { position:relative; height:150px; border-radius:18px; background:var(--yta2); margin-bottom:10px; } .stor-dia .dm { inset:26px 22px 22px; }
+
+    .lista { display:grid; } .sr { position:relative; display:flex; align-items:center; gap:4px; min-height:62px; background:var(--yta); border-radius:16px; } .sr + .sr::before { content:''; position:absolute; top:0; left:96px; right:2px; height:1px; background:var(--rad); } .lista:not(.sort) .sr + .sr::before { left:58px; } .sr-m { flex:1; min-width:0; display:flex; align-items:center; gap:14px; padding:9px 4px; text-align:left; } .sr-m > ha-icon { color:var(--svag); } .sr-m.ro { cursor:default; } .hand { flex:none; width:34px; height:46px; display:grid; place-items:center; color:var(--svag); cursor:grab; touch-action:none; border-radius:10px; } .sr .lk, .sr .tagg, .sr .vxk { margin-left:6px; } .blek .sr-m { opacity:.5; }
+    .svav { position:fixed !important; z-index:60; pointer-events:none; margin:0 !important; box-shadow:0 22px 50px -12px rgba(0,0,0,.45), inset 0 0 0 1.5px var(--acc) !important; background:var(--yta) !important; transform:scale(1.03); transition:transform .2s var(--mjuk); } .svav::before { display:none; } .lyft { opacity:.28; } .drar, .drar * { cursor:grabbing !important; user-select:none !important; -webkit-user-select:none !important; }
+    .tk-rad { display:flex; gap:10px; align-items:stretch; } .tk { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:8px; transition:flex-grow .4s var(--mjuk); } .tk-h { display:flex; align-items:center; justify-content:space-between; color:var(--dim); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; } .tk-h button { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:var(--yta2); } .tk-l { flex:1; display:flex; flex-direction:column; gap:7px; padding:7px; min-height:132px; border-radius:18px; background:var(--yta2); } .tk-l.lada .kb { flex:1 1 auto; } .tk-l.lada { flex-direction:row; flex-wrap:wrap; min-height:56px; background:none; box-shadow:inset 0 0 0 1.5px var(--rad); align-content:flex-start; } .tk-knr { display:flex; gap:8px; margin-top:10px; } .tk-knr .kn { min-height:38px; padding:0 14px 0 10px; font-size:13px; border-radius:12px; }
+    .kb { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 3px 0 10px; border-radius:13px; background:var(--yta); box-shadow:0 1px 3px rgba(0,0,0,.08), inset 0 0 0 1px var(--kant); font-size:13px; font-weight:640; line-height:1.2; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; } .kb:active { background:color-mix(in srgb, var(--acc) 9%, var(--yta)); } .kb > ha-icon { color:var(--djupacc); } .kb span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; } .kb button { flex:none; width:28px; height:36px; display:grid; place-items:center; color:var(--svag); } .kb.blek { opacity:.5; } .st.smal .tk-rad { gap:6px; } .st.smal .tk-l { padding:5px; } .st.smal .tk-rad .kb { flex-direction:column; justify-content:center; gap:4px; padding:9px 4px 7px; text-align:center; font-size:11px; position:relative; } .st.smal .tk-rad .kb span { flex:none; width:100%; hyphens:auto; } .st.smal .tk-rad .kb button { position:absolute; top:0; right:0; width:26px; height:26px; } .st.smal .tk-h button { width:26px; height:26px; }
+    .drag { position:relative; } .drag-i { padding:0 2px 10px 58px; }
+
+    .spar { position:sticky; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:6; display:flex; align-items:center; gap:8px; padding:9px 9px 9px 8px; margin:18px 0 calc(18px + env(safe-area-inset-bottom, 0px)); border-radius:24px; background:color-mix(in srgb, var(--yta) 92%, transparent); backdrop-filter:blur(20px) saturate(160%); -webkit-backdrop-filter:blur(20px) saturate(160%); box-shadow:inset 0 0 0 1px var(--kant), 0 24px 60px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.08); transition:transform .5s var(--mjuk), opacity .3s, visibility .3s; } .spar.bort { transform:translateY(140%); opacity:0; visibility:hidden; } .spar-t { flex:1; min-width:0; padding:5px 10px; border-radius:14px; } .spar-t b { display:block; font-size:14px; line-height:1.25; font-weight:690; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .spar-t small { display:block; font-size:12px; color:var(--dim); font-weight:550; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .spar .kn { min-height:46px; border-radius:16px; } .spar .kn.acc { min-width:92px; } .spar .rk { background:var(--yta2); box-shadow:none; }
+    .brod { position:fixed; inset:auto auto calc(96px + env(safe-area-inset-bottom, 0px)) 50%; z-index:70; margin:0; border:0; max-width:min(440px, calc(100vw - 32px)); padding:13px 20px; border-radius:18px; background:var(--text); color:var(--bg); font-family:${ALTFONT}; font-size:14px; line-height:1.35; font-weight:620; box-shadow:0 20px 50px -14px rgba(0,0,0,.6); transform:translate(-50%, 24px); opacity:0; pointer-events:none; transition:opacity .25s, transform .4s var(--mjuk); } .brod.syns { opacity:1; transform:translate(-50%, 0); } .st.smal .brod { width:max-content; }
+
+    dialog { position:fixed; margin:auto; border:0; padding:0; width:min(560px, calc(100vw - 32px)); max-width:none; max-height:min(86vh, 860px); max-height:min(86dvh, 860px); border-radius:28px; background:var(--yta); color:var(--text); box-shadow:0 40px 110px -20px rgba(0,0,0,.6), inset 0 0 0 1px var(--kant); overflow:hidden; font-family:${ALTFONT}; text-align:left; } dialog[open] { display:flex; flex-direction:column; animation:bladIn .42s var(--mjuk); } dialog::backdrop { background:rgba(8,8,10,.46); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); animation:tona .3s; } @keyframes bladIn { from { opacity:0; transform:translateY(26px) scale(.985); } } @keyframes tona { from { opacity:0; } }
+    .blad-h { flex:none; display:flex; align-items:center; gap:14px; padding:20px 20px 14px; } .blad-h h2 { font-size:18px; line-height:1.25; font-weight:720; letter-spacing:-.02em; } .blad-h p { color:var(--dim); font-size:13.5px; } .blad-h .rk { background:var(--yta2); box-shadow:none; } .blad-i { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:4px 20px 20px; } .blad-f { flex:none; display:flex; flex-wrap:wrap; gap:10px; padding:12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--rad); } .blad-f .kn { flex:1 1 auto; min-height:48px; } .blad-d { display:none; }
+    .st.smal dialog { inset:auto 0 0; margin:0; width:100%; max-height:88vh; max-height:88dvh; border-radius:30px 30px 0 0; } .st.smal dialog[open] { animation:bladUpp .46s var(--mjuk); } @keyframes bladUpp { from { transform:translateY(100%); } } .st.smal .blad-d { display:block; position:absolute; top:8px; left:50%; width:42px; height:5px; margin-left:-21px; border-radius:9px; background:var(--yta3); z-index:1; } .st.smal .blad-h { padding-top:26px; }
+    textarea { display:block; width:100%; resize:vertical; border:0; border-radius:16px; background:var(--yta2); box-shadow:inset 0 0 0 1px var(--kant); padding:14px 16px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; line-height:1.5; } .ikoner { display:grid; grid-template-columns:repeat(auto-fill, minmax(50px, 1fr)); gap:8px; } .ikoner button { aspect-ratio:1; display:grid; place-items:center; border-radius:15px; background:var(--yta2); color:var(--dim); } .ikoner button[aria-pressed=true] { background:var(--acc); color:var(--acc-ink); } .ikoner .tom { grid-column:1 / -1; }
+    .bilder { display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:10px; } .bilder button { position:relative; aspect-ratio:4 / 3; border-radius:16px; background:var(--yta2) center/cover; } .bilder button ha-icon { position:absolute; right:8px; bottom:8px; width:28px; height:28px; display:none; border-radius:50%; background:var(--acc); color:var(--acc-ink); align-items:center; justify-content:center; } .bilder button[aria-pressed=true] { box-shadow:0 0 0 3px var(--yta), 0 0 0 5.5px var(--acc); } .bilder button[aria-pressed=true] ha-icon { display:flex; } .bild-ny { aspect-ratio:4 / 3; border-radius:16px; border:1.5px dashed color-mix(in srgb, var(--acc) 55%, var(--kant)); background:color-mix(in srgb, var(--acc) 7%, var(--yta)); color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; font-size:13px; font-weight:650; cursor:pointer; } .bild-ny ha-icon { color:var(--djupacc); } .bild-ny:focus-within { outline:2.5px solid var(--acc); outline-offset:2px; } .bild-ny .snurr { width:26px; height:26px; }
+    .bildrutor { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; } .st.bred .bildrutor { grid-template-columns:repeat(4, minmax(0, 1fr)); } .bildruta { position:relative; aspect-ratio:1; } .st.bred .bildruta:not(.stor) { aspect-ratio:3 / 2; } .bildruta { border-radius:calc(18px * var(--rk)); background:var(--yta2) center/cover; display:grid; place-items:center; overflow:hidden; color:var(--svag); } .bildruta.stor { grid-column:1 / -1; aspect-ratio:21 / 8; } .bildruta > ha-icon { margin-bottom:18px; } .bildruta.har > ha-icon { display:none; } .bildruta b { position:absolute; left:12px; right:10px; bottom:10px; text-align:left; font-size:13px; font-weight:650; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .bildruta.stor b { left:16px; bottom:14px; font-size:16px; } .bildruta.har::after { content:''; position:absolute; inset:40% 0 0; background:linear-gradient(transparent, rgba(0,0,0,.62)); } .bildruta.har b { color:#fff; z-index:1; } .br-i { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--yta); color:var(--djupacc); z-index:1; } .tum { width:100%; height:100%; background:center/cover; } .tum.l { width:38px; height:28px; border-radius:8px; box-shadow:inset 0 0 0 1px var(--kant); } .bredbild { height:150px; border-radius:18px; background:var(--yta2) center/cover; margin-top:14px; } .seg + .farg { margin-top:18px; }
+    .prov-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; } .prov-k { padding:10px; border-radius:20px; background:var(--bg); color:var(--text); } .prov-k > small { display:block; padding:0 4px 7px; font-size:11.5px; font-weight:700; color:var(--dim); } .pk { position:relative; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:9px; padding:11px; border-radius:15px; background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); } .pk .ik { width:32px; height:32px; background:color-mix(in srgb, var(--acc) 18%, var(--yta)); color:var(--acc); } .pk b { font-size:12.5px; font-weight:680; overflow:hidden; text-overflow:ellipsis; } .pk .vx { transform:scale(.72); margin:0 -7px; } .pk .dm { position:relative; inset:auto; grid-column:1 / -1; height:42px; } .pk .mkn { grid-column:1 / 3; justify-self:start; } .pk .mkn.t { grid-column:auto; justify-self:end; background:var(--yta2); color:var(--text); box-shadow:none; display:none; }
+
+    .fv { min-width:0; } .st.bred .fv { position:sticky; top:16px; background:var(--yta); border-radius:28px; box-shadow:inset 0 0 0 1px var(--kant), 0 18px 40px -34px rgba(0,0,0,.4); padding:20px; margin-bottom:24px; } .fv-h { display:flex; align-items:center; gap:12px; } .fv-h .sek-t h2 { font-size:17px; font-weight:720; letter-spacing:-.02em; } .fv-h .sek-t p { color:var(--dim); font-size:13px; } .fv-k { display:flex; gap:4px; padding:4px; border-radius:99px; background:var(--yta2); } .fv-k button { width:38px; height:36px; display:grid; place-items:center; border-radius:99px; color:var(--dim); } .fv-k button[aria-pressed=true] { background:var(--yta); color:var(--djupacc); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+    .fv-duk { position:relative; display:grid; place-items:center; margin-top:16px; border-radius:22px; padding:12px; background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--acc) 13%, var(--yta2)), var(--yta2) 70%); overflow:hidden; } .ram { --p:calc(12px * var(--s)); position:relative; width:calc(var(--b) * var(--s) * 1px + 2 * var(--p)); height:calc(var(--h) * var(--s) * 1px + 2 * var(--p)); padding:var(--p); border-radius:calc(58px * var(--s)); background:#0A0A0C; box-shadow:0 0 0 1px rgba(255,255,255,.14) inset, 0 calc(50px * var(--s)) calc(90px * var(--s)) calc(-30px * var(--s)) rgba(0,0,0,.55); } .ram.platta { border-radius:calc(44px * var(--s)); } .skarm { position:relative; width:calc(var(--b) * var(--s) * 1px); height:calc(var(--h) * var(--s) * 1px); border-radius:calc(47px * var(--s)); overflow:hidden; background:#0B0C10; transform:translateZ(0); } .ram.platta .skarm { border-radius:calc(33px * var(--s)); } .skarm iframe { position:absolute; left:0; top:0; width:calc(var(--b) * 1px); height:calc(var(--h) * 1px); border:0; transform:scale(var(--s)); transform-origin:0 0; opacity:0; transition:opacity .5s; } .klar .skarm iframe { opacity:1; }
+    .fv-l { position:absolute; inset:0; display:grid; place-items:center; color:#8b8b93; text-align:center; transition:opacity .4s; } .klar .fv-l { opacity:0; pointer-events:none; } .snurr { width:28px; height:28px; border-radius:50%; border:2.5px solid rgba(255,255,255,.16); border-top-color:var(--acc); animation:snurr 1s linear infinite; } @keyframes snurr { to { transform:rotate(1turn); } } .fv-n { color:var(--dim); font-size:12.8px; font-weight:500; text-align:center; margin-top:12px; } .fv-fel { position:absolute; inset:12px; z-index:2; display:grid; align-content:center; justify-items:center; gap:10px; text-align:center; border-radius:18px; background:var(--yta); padding:20px; } .fv-fel p { font-size:13.5px; color:var(--dim); max-width:300px; } .fv-tryck, .fv-x, .fv-oga { display:none; }
+    .st.smal .fv:not(.stor) { position:fixed; z-index:7; right:12px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); transition:transform .5s var(--mjuk), opacity .3s; } .st.smal .fv:not(.stor) :is(.fv-h, .fv-n, .fv-fel) { display:none; } .st.smal .fv:not(.stor) .fv-duk { margin:0; padding:0; background:none; overflow:visible; border-radius:0; } .st.smal .fv:not(.stor) .ram { box-shadow:0 0 0 1px rgba(255,255,255,.2) inset, 0 18px 44px -10px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.2); } .st.smal .fv:not(.stor) .fv-tryck { display:block; position:absolute; inset:0; z-index:3; border-radius:20px; } .st.smal .fv:not(.stor) .fv-x { display:grid; place-items:center; position:absolute; z-index:4; top:-12px; left:-12px; width:32px; height:32px; border-radius:50%; background:var(--text); color:var(--bg); box-shadow:0 4px 12px rgba(0,0,0,.3); } .st.smal .fv.gomd:not(.stor) { transform:translateX(150%); opacity:0; pointer-events:none; }
+    .st.smal .fv-oga.syns { display:grid; place-items:center; position:fixed; z-index:7; right:14px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; border-radius:50%; background:var(--text); color:var(--bg); box-shadow:0 14px 34px -10px rgba(0,0,0,.6); } .st.smal .fv.stor { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; background:var(--bg); padding:calc(14px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px)); animation:tona .25s; } .st.smal .fv.stor .fv-duk { flex:1; min-height:0; margin-top:12px; } .st:not(.smal) .fv-st { display:none; } .st.smal .fv.stor .fv-h .sek-t p, .st.smal .fv.stor .fv-h .ik { display:none; }
+    .tomsok { text-align:center; padding:44px 20px; color:var(--dim); } .tomsok b { display:block; font-size:17px; color:var(--text); margin-bottom:4px; } .tomsok .ik { margin:0 auto 14px; } .hoppover { height:20px; }
+
+    .dm { position:absolute; inset:12px 12px 11px; --dbg:var(--yta); } .mm { display:block; width:104px; max-width:86%; } .mm svg { display:block; width:100%; height:auto; } .mst-v .dia-st { --dr:5px 5px 1px 1px; gap:5px !important; } .mst-v.bada .dia-st { --dr:99px; } .mst-v.rak .dia-st { --dr:1px; } .mst-v { position:absolute; inset:0; }
+    .mkn { display:inline-grid; place-items:center; padding:8px 15px; border-radius:99px; font-size:12.5px; font-weight:720; color:var(--acc-ink); background:linear-gradient(135deg, var(--acc2), var(--acc) 64%); box-shadow:0 8px 18px -9px var(--acc); } .mik { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:color-mix(in srgb, var(--acc) 20%, var(--yta)); color:var(--djupacc); } .mik.mjuk { border-radius:13px; } .mik.utan { background:none; } .mfa { width:78%; height:30px; display:flex; align-items:center; gap:6px; padding:0 9px; border-radius:99px; background:var(--yta2); color:var(--dim); } .mfa i { flex:1; height:4px; border-radius:9px; background:var(--yta3); } .mfa.kontur { background:none; box-shadow:inset 0 0 0 1.5px var(--svag); } .mfa.fylld { background:var(--yta3); border-radius:9px; box-shadow:inset 0 -2px 0 var(--acc); } .mfa.fylld i { background:var(--svag); } .mfa.linje { background:none; border-radius:0; box-shadow:inset 0 -1.5px 0 var(--svag); padding:0 3px; }
+    .myt { position:absolute; inset:0; display:grid; place-items:center; background:linear-gradient(135deg, color-mix(in srgb, var(--acc) 42%, var(--yta2)), var(--yta2) 46%, color-mix(in srgb, var(--acc2) 46%, var(--yta2))); } .myt i { position:relative; width:72%; height:58%; border-radius:calc(11px * var(--rk, 1)); display:flex; flex-direction:column; justify-content:flex-end; gap:5px; padding:10px; background:color-mix(in srgb, var(--yta) 86%, transparent); box-shadow:inset 0 0 0 1px var(--kant); } .myt u { position:absolute; top:9px; left:10px; width:13px; height:13px; border-radius:50%; background:var(--acc); } .myt s { height:4px; width:70%; border-radius:9px; background:color-mix(in srgb, var(--text) 32%, transparent); } .myt s:last-child { width:44%; opacity:.6; } .myt.fylld i { background:var(--yta); } .myt.kontur i { background:none; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--text) 30%, transparent); } .myt.platt i { background:var(--yta2); box-shadow:none; } .myt.glas i { background:color-mix(in srgb, var(--yta) 44%, transparent); box-shadow:inset 0 0 0 1px rgba(255,255,255,.5); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+    .mta { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:60px; height:46px; } .mta i { border-radius:5px; background:color-mix(in srgb, var(--acc) 34%, var(--yta2)); } .mta.kompakt { gap:3px; width:54px; height:40px; } .mta.luftig { gap:11px; width:68px; height:52px; } .mru { display:flex; align-items:center; gap:7px; font-size:11px; font-weight:750; letter-spacing:.07em; color:var(--dim); } .mru u { width:17px; height:17px; border-radius:50%; background:color-mix(in srgb, var(--acc) 30%, var(--yta)); } .mru.vanlig { font-size:13px; letter-spacing:-.01em; color:var(--text); } .mru.stor { font-size:17px; letter-spacing:-.025em; color:var(--text); }
+    .mbg { position:absolute; inset:0; background:var(--bg); } .mbg i { position:absolute; left:22%; right:22%; bottom:0; top:36%; border-radius:9px 9px 0 0; background:color-mix(in srgb, var(--yta) 88%, transparent); box-shadow:0 0 0 1px var(--kant); } .mbg.tema { background:radial-gradient(70% 70% at 12% 0%, color-mix(in srgb, var(--acc) 34%, var(--bg)), transparent), var(--bg); } .mbg.farg { background:color-mix(in srgb, var(--acc) 54%, var(--yta)); } .mbg.toning { background:linear-gradient(150deg, var(--acc2), var(--acc) 54%, color-mix(in srgb, var(--acc) 46%, #1b2340)); } .mbg.bild { background:linear-gradient(180deg, #A9CBE4, #E9D9C2 52%, #7C9A76 53%, #4E6E55); }
+    .mna { display:flex; gap:2px; padding:4px; border-radius:99px; background:var(--yta2); } .mna i { min-width:29px; height:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border-radius:99px; color:var(--svag); font-size:8px; font-weight:750; padding:0 4px; } .mna u { font-size:7.5px; line-height:1; } .mna i.pa { color:var(--djupacc); } .mna.m-platta i.pa { background:var(--yta); box-shadow:0 2px 6px rgba(0,0,0,.14); } .mna.m-fylld i.pa { background:linear-gradient(140deg, var(--acc2), var(--acc) 64%); color:var(--acc-ink); } .mna.m-streck i.pa { box-shadow:inset 0 -2.5px 0 var(--acc); border-radius:0; } .mna.m-prick i.pa { background:radial-gradient(circle at 50% calc(100% - 3px), var(--acc) 0 2.2px, transparent 2.8px); border-radius:0; } .mna.n-namn i { padding:0 7px; } .mna.n-namn u { font-size:10px; } .mna.n-auto { border-radius:16px; }
+    .mrf { display:flex; gap:2px; padding:3px; border-radius:99px; font-size:10.5px; font-weight:700; color:var(--dim); } .mrf i { padding:5px 8px; border-radius:99px; } .mrf.kapsel { background:var(--yta2); } .mrf.kapsel .pa, .mrf.piller .pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 64%); color:var(--acc-ink); } .mrf.piller { gap:4px; } .mrf.piller i:not(.pa) { background:var(--yta2); } .mrf.streck i { border-radius:0; } .mrf.streck .pa { box-shadow:inset 0 -2.5px 0 var(--acc); color:var(--text); } .mfo { display:flex; align-items:baseline; gap:7px; font-size:25px; font-weight:600; letter-spacing:-.02em; } .mfo small { font-size:13px; font-weight:500; color:var(--dim); } .mfo.s { font-size:28px; letter-spacing:-.04em; }
+    .mvx { display:flex; align-items:center; gap:10px; } .mvx i { ${VXL} } .mvx i::after { ${VXLK} } .mvx i.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); box-shadow:inset 0 1px 1px rgba(255,255,255,.35), 0 6px 16px -6px var(--acc); } .mvx i.pa::after { transform:translateX(18px); }
+    .men { position:absolute; inset:9px; display:grid; grid-template-columns:1fr 1fr; gap:6px; } .men i { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:3px; padding:7px; border-radius:10px; background:var(--yta2); overflow:hidden; } .men i.pa { background:color-mix(in srgb, #F2B45C 24%, var(--yta)); } .men u { position:absolute; top:6px; left:6px; width:20px; height:20px; display:grid; place-items:center; border-radius:50%; background:var(--yta); color:var(--dim); } .men .pa u { color:#B8721A; } .men b { height:4px; width:74%; border-radius:9px; background:color-mix(in srgb, var(--text) 50%, transparent); } .men s { height:3px; width:44%; border-radius:9px; background:color-mix(in srgb, var(--text) 24%, transparent); } .men em { height:6px; border-radius:9px; margin-top:2px; background:linear-gradient(90deg, #E8A245 62%, var(--yta3) 62%); } .men i:not(.pa) em { background:var(--yta3); } .men.slider i { gap:2px; } .men.rader { grid-template-columns:1fr; } .men.rader i { flex-direction:row; align-items:center; justify-content:flex-start; gap:7px; padding:0 8px 0 32px; } .men.rader u { top:50%; margin-top:-10px; } .men.rader s { width:16px; margin-left:auto; } .men.rader b { width:44%; } .men.runda i { align-items:center; gap:4px; background:none; padding:0 0 3px; } .men.runda u { position:static; width:34px; height:34px; background:var(--yta2); } .men.runda .pa u { background:#F2B45C; color:#3a2405; } .men.runda b { width:60%; } .men.runda s { display:none; }
+    .mti i { display:flex; align-items:center; gap:7px; width:72px; height:36px; padding:0 10px; border-radius:12px; background:var(--yta2); color:#B8721A; } .mti b { flex:1; height:4px; border-radius:9px; background:color-mix(in srgb, var(--text) 46%, transparent); } .mti.ton i { background:color-mix(in srgb, #F2B45C 30%, var(--yta)); box-shadow:inset 0 0 0 1px color-mix(in srgb, #F2B45C 50%, transparent); } .mti.kant i { box-shadow:inset 0 0 0 2px #EBA844; } .mti.fylld i { background:#F2B45C; color:#3a2405; } .mti.fylld b { background:#3a2405; } .mti.knapp ha-icon { margin-left:-5px; width:25px; height:25px; align-items:center; justify-content:center; border-radius:50%; background:#F2B45C; color:#3a2405; }
+    .mre { position:absolute; inset:0 14px; display:grid; align-items:center; pointer-events:none; --rb:var(--yta); } .mre .prov-tema { height:22px; border-radius:99px; background:linear-gradient(90deg, color-mix(in srgb, var(--acc) 30%, var(--yta3)), var(--acc2), var(--acc) var(--v), var(--yta3) var(--v)); } .mre input::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 7px rgba(0,0,0,.3); } .mre input::-moz-range-thumb { width:20px; height:20px; border:0; border-radius:50%; background:#fff; }
+    .mhj { position:absolute; inset:9px; display:grid; grid-template:1.5fr 1fr / 1fr 1fr; gap:5px; } .mhj i { grid-column:1 / -1; border-radius:9px; background:linear-gradient(180deg, #9CC3DF, #E7D5BC 56%, #6F8F6C 57%); } .mhj u { border-radius:7px; background:var(--yta2); } .mhj.kompakt { grid-template-rows:.7fr 1fr; } .mhj.dold i { display:none; } .mhj.dold { grid-template-rows:1fr; } .mte { position:relative; display:grid; justify-items:center; align-content:center; gap:5px; width:100%; height:100%; } .mte b { font-size:19px; font-weight:300; letter-spacing:-.04em; } .mte > u { display:flex; gap:5px; } .mte s { width:17px; height:10px; border-radius:99px; background:var(--yta2); } .mte s:first-child { background:color-mix(in srgb, var(--acc) 50%, var(--yta)); } .mte.standard ha-icon { color:var(--svag); } .mte.standard { grid-template-columns:auto auto; justify-content:center; column-gap:9px; } .mte.standard > u { grid-column:1 / -1; } .mte.kompakt b { font-size:16px; } .mte.linjar i { position:relative; width:66px; height:6px; border-radius:9px; background:linear-gradient(90deg, #5BA8F0, #D9B25F 56%, #E8694A); } .mte.linjar i::after { content:''; position:absolute; left:56%; top:-3px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--yta), 0 2px 5px rgba(0,0,0,.4); } .mte.matare .mm { width:80px; } 
+    .msn { position:absolute; inset:10px; display:flex; flex-direction:column; justify-content:center; gap:4px; } .msn i { display:flex; align-items:center; gap:6px; } .msn u { width:13px; height:13px; border-radius:5px; flex:none; } .msn s { width:46%; height:4px; border-radius:9px; background:color-mix(in srgb, var(--text) 34%, transparent); } .msn.brickor i { padding:2px 5px; border-radius:7px; background:var(--yta2); } .msn.chips { flex-flow:row wrap; align-content:center; justify-content:center; } .msn.chips i { padding:3px 7px 3px 4px; border-radius:99px; background:var(--yta2); } .msn.chips s { width:18px; } .msn.chips u { border-radius:50%; } .msn.rader { gap:0; } .msn.rader i { padding:4px 2px; box-shadow:0 1px 0 var(--rad); } .mee { position:absolute; inset:16px 14px 12px; display:flex; align-items:flex-end; gap:4px; } .mee i { flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg, var(--acc2), var(--acc)); opacity:.85; } .mee.kompakt { top:46%; } .mee.detaljerad { bottom:24px; } .mee.detaljerad u { position:absolute; left:0; bottom:-8px; height:3px; width:80%; border-radius:9px; background:color-mix(in srgb, var(--acc) 70%, var(--yta)); } .mee.detaljerad u:last-child { bottom:-14px; width:52%; }
+    .mse { display:flex; align-items:flex-end; gap:5px; height:66%; } .mse i { width:9px; border-radius:3px 3px 1px 1px; } .mbu { padding:7px 11px; border-radius:11px; font-size:13px; font-weight:750; background:#17171A; color:#fff; box-shadow:0 8px 18px -8px rgba(0,0,0,.5); } .mbu.ljus { background:#fff; color:#17171A; box-shadow:0 0 0 1px rgba(0,0,0,.08), 0 8px 18px -8px rgba(0,0,0,.4); } .mbu.serie { background:var(--acc); color:var(--acc-ink); } .mkl { position:absolute; inset:0; display:grid; place-items:center; background:#14161F; color:#F4EDE1; font-size:21px; font-weight:200; letter-spacing:-.04em; } .mkl.fet { font-weight:800; } .mkl svg { width:42px; } .mvb { position:absolute; inset:0; display:grid; place-items:center; background:linear-gradient(180deg, #2B3156, #8E6A8C 46%, #E3A36E 72%, #F2C68C); color:#fff; overflow:hidden; } .mvb svg { position:absolute; inset:0; width:100%; height:100%; } .mvb.foto { background:linear-gradient(180deg, #A9CBE4, #E9D9C2 52%, #7C9A76 53%, #4E6E55); } .mvb.aura { background:#10121A; } .mvb.aura i { position:absolute; width:80%; aspect-ratio:1; border-radius:50%; filter:blur(16px); background:var(--acc); opacity:.7; left:-22%; top:-30%; } .mvb.aura i + i { left:auto; right:-26%; top:auto; bottom:-60%; background:#6F7FE0; } .mvb.svart { background:#000; }
+    .mdel { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; } .msc { position:relative; background:radial-gradient(90% 70% at 0% 0%, var(--g1), transparent 70%), radial-gradient(90% 80% at 100% 100%, var(--g2), transparent 70%), var(--bg); overflow:hidden; } .msc i { position:absolute; top:13px; height:46px; width:72%; display:flex; flex-direction:column; gap:5px; padding:9px 9px 0; background:var(--yta); box-shadow:inset 0 0 0 1px var(--kant); } .msc.v i { right:0; border-radius:11px 0 0 11px; } .msc.h i { left:0; border-radius:0 11px 11px 0; align-items:flex-end; } .msc u { width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--acc2), var(--acc) 64%); } .msc s { height:3.5px; width:84%; border-radius:9px; background:var(--text); opacity:.7; } .msc s + s { width:54%; opacity:.3; margin-top:-1px; } .msc b { width:27px; height:15px; border-radius:99px; background:radial-gradient(circle at calc(100% - 7.5px) 50%, #fff 0 5px, transparent 5.6px), var(--acc); } .msc em { width:74%; height:9px; border-radius:5px; background:linear-gradient(90deg, var(--acc) 62%, var(--yta3) 62%); margin-top:3px; }
+    .mst { position:absolute; inset:0; display:grid; grid-template:1fr 30px 18px / 15px 1fr 1fr; gap:6px; padding:9px; color:var(--text); } .ps-n { grid-row:1 / -1; display:flex; flex-direction:column; align-items:center; gap:7px; padding:5px 0; border-radius:99px; background:color-mix(in srgb, var(--yta) 80%, transparent); } .ps-n u { width:6px; height:6px; border-radius:50%; background:var(--svag); } .ps-n u:first-child { width:9px; height:9px; } .ps-k { position:relative; grid-column:2 / 4; border-radius:calc(11px * var(--rk)); overflow:hidden; } .ps-k b { position:absolute; left:8px; top:5px; font-size:12px; font-weight:400; letter-spacing:-.03em; } .ps-k .dm { inset:24px 8px 7px; } .ps-e { position:relative; border-radius:calc(9px * var(--rk)); } .ps-e u { position:absolute; left:7px; top:7px; width:10px; height:10px; border-radius:50%; background:var(--svag); } .ps-f { grid-column:2 / 4; border-radius:calc(8px * var(--rk)); }
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01s !important; transition-duration:.01s !important; } }`;
+
+  // ───────────── Ändringar: vad som skiljer utkastet från det sparade, i ord ─────────────
+  const FASTA = { palett: 'Färgtema', nattPalett: 'Tema när det är mörkt', egna: 'Egna färgteman', bgBild: 'Bakgrundsbild', bgSidor: 'Bakgrund på egna sidor', hemKol: 'Korten på Hem', hemBredd: 'Kolumnernas bredd', dolda: 'Kort som visas', ordning: 'Ordningen på telefonen', sidordning: 'Sidornas ordning', sidDolda: 'Sidor i menyn', sidNamn: 'Sidornas namn', sidIkon: 'Sidornas ikoner', rumLista: 'Rummens ordning', rumDolda: 'Rum som visas', genvagar: 'Genvägar', matare: 'Mätare', serieEgna: 'Egna diagramfärger', hemBild: 'Bilden på Hem', rumBild: 'Rummens bilder' };
+  const palNamn = (id) => { if (!id) return 'Från Hem-dashboarden'; const p = id.startsWith('egen:') ? Z.u.egna.find((x) => 'egen:' + x.id === id) : STIL.PAL[id]; return p ? p.namn : id; };
+  const vardeText = (n, v) => { const x = VNAMN[n]; if (n === 'palett' || n === 'nattPalett') return palNamn(v); if (FASTA[n]) return ''; if (Array.isArray(v) || (v && typeof v === 'object')) return ''; if (x && x.fmt) return v == null || v === '' ? x.fmt(v ?? null) || 'Från temat' : x.fmt(v); return x && x[String(v)] != null ? String(x[String(v)]).replace(/<[^>]+>/g, '') : v == null ? 'Från temat' : String(v); };
+  const andringar = () => { if (!Z.u) return []; const L = [], ta = (a, b, e) => Object.keys(a).forEach((n) => { if (!lika(a[n], b[n])) L.push({ n, e, t: FASTA[n] || NAMN[n] || n, v: vardeText(n, a[n]) || 'Ändrad' }); }); ta(Z.u, Z.su, false); ta(Z.e, Z.se, true); return L; };
+
+  // ───────────── Sidans delar ─────────────
+  const toppHtml = () => `<button class="rk" data-a="meny" aria-label="Meny">${ik('mdi:menu', 22)}</button><div class="topp-t"><h1>Anpassa Aura</h1><p>${Z.e.eget ? 'Gäller bara den här skärmen' : 'Gäller alla skärmar hemma'}</p></div><button class="rk" data-a="angra" aria-label="Ångra" ${Z.hist.length ? '' : 'disabled'}>${ik('mdi:undo-variant', 21)}</button><button class="rk" data-a="sok" aria-label="Sök bland valen">${ik('mdi:magnify', 22)}</button><button class="rk" data-a="hem" aria-label="Till Hem">${ik('mdi:home-outline', 22)}</button>`;
+  const nyaI = (f) => SEK.some((s) => s.f === f && ((s.n || []).some((n) => !lika(Z.u[n], Z.su[n])) || (s.en || []).some((n) => !lika(Z.e[n], Z.se[n]))));
+  const fastHtml = () => { if (Z.sokPa) return `<label class="sokf">${ik('mdi:magnify', 20)}<input type="text" inputmode="search" placeholder="Sök bland alla val" value="${esc(Z.sok)}" data-a="sokord" spellcheck="false" autocapitalize="off"><button data-a="stangsok" aria-label="Stäng sökningen">${ik('mdi:close', 18)}</button></label>`;
+    return `<div class="flikar" role="tablist">${FLIKAR.map(([id, t, i]) => `<button class="flik" role="tab" aria-selected="${Z.flik === id}" data-a="flik" data-v="${id}" data-k="fl-${id}">${ik(i, 19)}<span>${t}</span>${nyaI(id) ? '<i class="pkt"></i>' : ''}</button>`).join('')}</div><div class="hopp">${SEK.filter((s) => s.f === Z.flik).map((s) => `<button data-a="hopp" data-v="${s.id}" data-k="ho-${s.id}" class="${Z.har === s.id ? 'pa' : ''}">${s.t}</button>`).join('')}</div>`; };
+  const ren = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
+  const sokTraff = (s, q) => { const m = Z.sokIx = Z.sokIx || {}; const x = m[s.id] = m[s.id] || `${s.t} ${s.s} ${s.sok || ''} ${FLIKAR.find((f) => f[0] === s.f)[1]} ${(() => { try { return ren(s.h()); } catch (e) { return ''; } })()}`.toLowerCase(); return q.split(/\s+/).every((o) => x.includes(o)); };
+  const visaSek = () => { const q = Z.sok.trim().toLowerCase(); return Z.sokPa ? (q ? SEK.filter((s) => sokTraff(s, q)) : []) : SEK.filter((s) => s.f === Z.flik); };
+  const avStd = (s) => (s.n || []).some((n) => !lika(Z.u[n], STD[n])) || (s.en || []).some((n) => !lika(Z.e[n], ESTD[n])) || (s.id === 'hem' && Z.u.dolda.some((x) => x.startsWith('hem/')));
+  const sekHtml = (s) => `<div class="sek-h"><span class="ik">${ik(s.ikon, 22)}</span><div class="sek-t"><h2>${s.t}</h2><p>${s.s}</p></div>${Z.sokPa ? `<span class="fl">${FLIKAR.find((f) => f[0] === s.f)[1]}</span>` : avStd(s) && s.id !== 'sidkort' ? `<button class="ater" data-a="ater" data-v="${s.id}" aria-label="Återställ ${s.t}">${ik('mdi:restore', 16)}<span>Återställ</span></button>` : ''}</div><div class="sek-i">${s.h()}</div>`;
+  const sparHtml = () => { const L = andringar(), en = L.length === 1 ? L[0] : null; return `<button class="spar-t" data-a="blad" data-v="andringar"><b>${en ? esc(en.t) : `${L.length} ändringar`}</b><small>${en ? esc(en.v) : 'Visa vad som ändrats'}</small></button><button class="rk" data-a="angra" aria-label="Ångra" ${Z.hist.length ? '' : 'disabled'}>${ik('mdi:undo-variant', 20)}</button><button class="rk" data-a="prova" aria-label="Prova på hela appen" title="Prova på hela appen">${ik('mdi:eye-outline', 21)}</button><button class="kn acc" data-a="spara" ${Z.sparar ? 'disabled' : ''}>${Z.sparar ? '<span>Sparar …</span>' : `${ik('mdi:check', 19)}<span>Spara</span>`}</button>`; };
+  const fvHuvud = () => { const e = fvEnhet(), l = Z.fv.ljus == null ? Z.T.ljus : Z.fv.ljus; return `<span class="ik">${ik('mdi:eye-outline', 22)}</span><div class="sek-t"><h2>Förhandsvisning</h2><p>Din riktiga Aura, med utkastet</p></div><div class="fv-k">${[['telefon', 'mdi:cellphone', 'Telefon'], ['platta', 'mdi:tablet', 'Platta']].map(([v, i, t]) => `<button data-a="fvenhet" data-v="${v}" aria-pressed="${e === v}" aria-label="${t}">${ik(i, 20)}</button>`).join('')}</div><button class="rk" data-a="fvljus" aria-label="${l ? 'Visa i mörkt' : 'Visa i ljust'}" style="background:var(--yta2);box-shadow:none">${ik(l ? 'mdi:weather-sunny' : 'mdi:weather-night', 20)}</button><button class="rk fv-st" data-a="fvstang" aria-label="Stäng" style="background:var(--yta2);box-shadow:none">${ik('mdi:close', 21)}</button>`; };
+  const bladHtml = () => { const [n, ...r] = Z.blad.split(':'), B0 = BLAD[n] && BLAD[n](r.join(':')); if (!B0) return ''; return `<div class="blad-d"></div><div class="blad-h"><span class="ik">${ik(B0.ikon, 22)}</span><div class="sek-t"><h2>${esc(B0.t)}</h2><p>${B0.s}</p></div><button class="rk" data-a="stang" aria-label="Stäng">${ik('mdi:close', 21)}</button></div><div class="blad-i" data-k="bi-${esc(Z.blad)}">${B0.h}</div>${B0.fot ? `<div class="blad-f">${B0.fot}</div>` : ''}`; };
+
+  // ───────────── Uppdatering på plats: bara det som ändrats byts, så att inget blinkar och fokus stannar kvar ─────────────
+  const nk = (n) => (n.nodeType === 1 ? n.getAttribute('data-k') : null);
+  const attribut = (g, n) => { for (const a of [...g.attributes]) if (!n.hasAttribute(a.name)) g.removeAttribute(a.name); for (const a of n.attributes) if (g.getAttribute(a.name) !== a.value) g.setAttribute(a.name, a.value);
+    if (g.tagName === 'INPUT' && g.type !== 'file') { const v = n.getAttribute('value') || ''; const skriver = g === Z.rot.activeElement && g.type !== 'range' && g.type !== 'color'; if (g.value !== v && !skriver) g.value = v; } };
+  const morf = (g, n) => { const nyckel = new Map(); for (const x of g.childNodes) { const k = nk(x); if (k) nyckel.set(k, x); } let p = g.firstChild, b = n.firstChild;
+    while (b) { const nasta = b.nextSibling, k = nk(b); let t = null; if (k) { t = nyckel.get(k) || null; nyckel.delete(k); if (t && t.tagName !== b.tagName) t = null; } else { let q = p; while (q && nk(q)) q = q.nextSibling; if (q && q.nodeType === b.nodeType && q.nodeName === b.nodeName) t = q; }
+      if (!t) g.insertBefore(b, p); else { if (t === p) p = p.nextSibling; else g.insertBefore(t, p); if (t.nodeType !== 1) { if (t.nodeValue !== b.nodeValue) t.nodeValue = b.nodeValue; } else { attribut(t, b); if (t.tagName !== 'TEXTAREA') morf(t, b); else if (t.readOnly) t.value = b.textContent; } } b = nasta; }
+    while (p) { const x = p.nextSibling; p.remove(); p = x; } };
+  const del = (n, html, el) => { if (Z.delar[n] === html) return false; el = el || Z.rot.querySelector(`[data-del="${n}"]`); if (!el) return false; const t = DOK.createElement('template'); t.innerHTML = html; morf(el, t.content); Z.delar[n] = html; return true; };
+  let ritTid = 0; const rita = () => { if (ritTid || !Z.rot) return; ritTid = requestAnimationFrame(() => { ritTid = 0; if (Z.drar) return; try { ritaNu(); } catch (e) { console.error('Anpassa Aura', e); } }); };
+  const ritaNu = () => {
+    const R = Z.rot; if (!R || !Z.u) return; const acc = Z.dashAcc && !Z.u.accent && !Z.u.palett ? { ...Z.u, accent: Z.dashAcc, exakt: true } : Z.u;
+    Z.T = STIL.aktuell(acc, Z.hass, Z.dash || temaNamn((Z.vars || {})._tema), new Date()); const T = Z.T, fast = T.glas ? { ...T, glas: false } : T;
+    const css = `.st { ${STIL.tokCss(fast)} --fast:${T.yta}; --fast2:${T.yta2}; --rk:${STIL.radieFaktor(Z.u.radie).toFixed(2)}; --rp:${STIL.KNAPP[Z.u.knappform]}; --dr:${{ topp: '4px 4px 1px 1px', bada: '99px', rak: '1px' }[Z.u.stapelform]}; color-scheme:${T.ljus ? 'light' : 'dark'}; }` + ['tema', 'linjal', 'stapel', 'vatska', 'fyll'].map((x) => STIL.reglageCss([`.mre .prov-${x}`], { ...Z.u, reglage: x, vagor: 'lag' })).join('') + ['smal', 'kontur', 'knapp', 'punkt', 'varde'].map((x) => STIL.vaxelCss((y = '') => `.mvx.${x} i${y}`, { vaxel: x })).join('');
+    const st = R.querySelector('style.val'); if (Z.cssN !== css) { Z.cssN = css; st.textContent = css; }
+    const rot = R.querySelector('.st'); rot.classList.toggle('bred', Z.lay === 'bred'); rot.classList.toggle('smal', Z.lay !== 'bred');
+    del('topp', toppHtml()); del('fast', fastHtml());
+    const L = visaSek(), n = (Z.sokPa ? 'sok' : Z.flik) + '|' + L.map((s) => s.id), lada = R.querySelector('.sekar');
+    if (Z.sekN !== n) { const ny = Z.sekN && Z.sekN.split('|')[0] !== n.split('|')[0]; Z.sekN = n; [...lada.children].forEach((x) => { if (!L.some((s) => 'sek-' + s.id === x.id) || ny) { delete Z.delar['s-' + x.id.slice(4)]; x.remove(); } });
+      L.forEach((s, i) => { let x = lada.querySelector('#sek-' + s.id); if (!x) { x = DOK.createElement('section'); x.className = 'sek'; x.id = 'sek-' + s.id; x.style.setProperty('--i', Math.min(i, 7)); } lada.appendChild(x); }); if (ny) { lada.classList.remove('in'); void lada.offsetWidth; lada.classList.add('in'); } }
+    L.forEach((s) => { let h; try { h = sekHtml(s); } catch (e) { console.error('Anpassa Aura', s.id, e); h = `<p class="fel">Den här delen kunde inte visas: ${esc(e.message)}</p>`; } del('s-' + s.id, h, lada.querySelector('#sek-' + s.id)); });
+    const ts = R.querySelector('.tomsok'); ts.hidden = !(Z.sokPa && !L.length); if (!ts.hidden) ts.innerHTML = `<span class="ik">${ik('mdi:magnify', 22)}</span><b>${Z.sok.trim() ? 'Ingen träff' : 'Vad vill du ändra?'}</b>${Z.sok.trim() ? 'Prova ett annat ord, till exempel färg, hörn eller meny.' : 'Skriv till exempel hörn, kurva, rum eller viloskärm.'}`;
+    const pa = andrad(), sp = R.querySelector('.spar'); if (pa) del('spar', sparHtml()); sp.classList.toggle('bort', !pa); sp.inert = !pa;
+    const fv = R.querySelector('.fv'); del('fvh', fvHuvud()); fv.classList.toggle('klar', !!Z.fvKlar); fv.classList.toggle('stor', Z.fv.stor && Z.lay === 'smal'); fv.classList.toggle('gomd', !Z.fv.mini || !!Z.fvFel); R.querySelector('.fv-oga').classList.toggle('syns', Z.lay === 'smal' && !Z.fv.stor && !Z.fv.mini && !Z.fvFel);
+    const ff = R.querySelector('.fv-fel'); ff.hidden = !Z.fvFel; if (Z.fvFel) del('fvfel', `<span class="ik varn">${ik('mdi:eye-off-outline', 22)}</span><b>Förhandsvisningen kunde inte laddas</b><p>Alla val fungerar ändå. Spara eller prova, så ser du dem i Hem. (${esc(Z.fvFel)})</p>${knapp('Försök igen', 'fvom', { i: 'mdi:refresh' })}`, ff);
+    const fe = fvEnhet() + Z.lay + Z.fv.stor; if (Z.fvE !== fe) { Z.fvE = fe; fvMatt(); }
+    const d = R.querySelector('dialog'); if (Z.blad) { const h = bladHtml(); if (!h) { Z.blad = null; } else { const ny = Z.bladV !== Z.blad; if (ny) { Z.delar.blad = null; Z.bladV = Z.blad; } del('blad', h, d); if (!d.open) d.showModal(); if (ny) { const bi = d.querySelector('.blad-i'); if (bi) bi.scrollTop = 0; } } } if (!Z.blad && d.open) d.close(); if (!Z.blad) Z.bladV = null;
+    fontKoll();
   };
+  // Provbokstäverna i Text & siffror laddas bara när de syns, och bara de tecken som behövs
+  const fontKoll = () => { const lank = (id, h) => { if (DOK.getElementById(id)) return; const l = DOK.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = h; DOK.head.appendChild(l); }; if (!DOK.getElementById('aura-font')) lank('aura-font-studio', 'https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap');
+    if (Z.sokPa || Z.flik === 'utseende') lank('aura-font-prov', 'https://fonts.googleapis.com/css2?' + ['Inter', 'Outfit', 'Nunito', 'Lexend', 'Fraunces', 'Space+Grotesk'].map((f) => `family=${f}:wght@500;600`).join('&') + '&text=' + encodeURIComponent('Aa0123456789,°') + '&display=swap'); };
+  let brodTid = 0; const brod = (t) => { const b = Z.rot && Z.rot.querySelector('.brod'); if (!b) return; b.textContent = t; try { if (b.showPopover) { if (b.matches(':popover-open')) b.hidePopover(); b.showPopover(); } } catch (e) {} requestAnimationFrame(() => b.classList.add('syns')); clearTimeout(brodTid); brodTid = setTimeout(() => { b.classList.remove('syns'); setTimeout(() => { try { if (b.hidePopover && b.matches(':popover-open') && !b.classList.contains('syns')) b.hidePopover(); } catch (e) {} }, 400); }, 2800); };
 
-  AC.change = (ev) => {
-    const t = ev.target;
-    if (t.dataset?.a === 'toggleTab') {
-      const id = t.dataset.v;
-      const set = new Set(AC.cfg.hiddenTabs || []);
-      if (t.checked) set.delete(id); else set.add(id);
-      AC.cfg.hiddenTabs = [...set];
-      AC.persist();
-    }
-  };
+  // ───────────── Spara och prova ─────────────
+  const spara = async () => { if (Z.sparar) return; Z.sparar = true; Z.blad = null; rita(); const u = kopia(Z.u), e = kopia(Z.e); let var_ = 'inget';
+    try { const husAndrat = !lika(bara(u), bara(lager.hus.u)), eBytt = !!e.eget !== !!lager.enhet.eget; if (!lika(baraEnhet(e), baraEnhet(Z.se))) { const { eget, ...kvar } = e; lager.sparaEnhet(kvar); var_ = 'skarm'; } if (eBytt) lager.egenSkarm(e.eget); if (e.eget) { lager.sparaSkarm(u); var_ = 'skarm'; } else if (husAndrat) var_ = await lager.sparaHus(u); else if (lager.provar()) lager.prova(null); }
+    catch (x) { console.error('Anpassa Aura', x); var_ = 'fel'; }
+    Z.sparar = false; Z.su = lager.sparat(); Z.se = enhetNu(); if (var_ !== 'fel') { Z.u = kopia(Z.su); Z.e = kopia(Z.se); Z.hist = []; } W.dispatchEvent(new CustomEvent('aura-stil' + STIL.RYMD)); vibb(14); rita(); visaSnart();
+    brod({ hus: 'Sparat för hela hemmet', person: 'Sparat på din inloggning. Bara en administratör kan spara för hela hemmet.', enhet: 'Sparat i den här webbläsaren. Home Assistant gick inte att nå.', skarm: 'Sparat på den här skärmen', inget: 'Sparat', fel: 'Det gick inte att spara. Försök igen.' }[var_]); };
+  const gaTill = (url) => { if (/^https?:/.test(url)) { W.open(url, '_blank', 'noopener'); return; } W.history.pushState(null, '', url); W.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); };
+  const prova = () => { lager.prova(Z.u); W.dispatchEvent(new CustomEvent('aura-stil' + STIL.RYMD)); gaTill((Z.vars || {})._hem_url || '/hem-aura2'); };
+  const stang = () => { Z.exp = null; Z.lasinFel = ''; Z.ikonSok = ''; Z.nyG = null; Z.blad = Z.bladBak && Z.blad !== Z.bladBak ? Z.bladBak : null; Z.bladBak = null; rita(); };
+  const genvag = (nr, fn) => { if (nr === 'ny') { fn(Z.nyG); rita(); } else andra((u) => fn(u.genvagar[+nr]), 'gv' + nr); };
+  const egen = (fn, drag) => { const id = Z.blad.split(':')[1]; andra((u) => { const p = u.egna.find((x) => x.id === id); if (p) fn(p); }, drag); };
 
-  AC.input = (ev) => {
-    const t = ev.target;
-    if (t.dataset?.a === 'accent-custom') { AC.cfg.accent = t.value; AC.persist(); }
+  const GOR = {
+    satt: (d) => { andra((u, e) => { (d.e ? e : u)[d.n] = d.v; }); if (d.n === 'lage') Z.fv.ljus = null; fvPekar(d.n, d.e); },
+    vaxla: (d) => { andra((u, e) => { const m = d.e ? e : u; m[d.n] = !m[d.n]; if (d.n === 'eget' && !e.eget) Object.assign(u, norm(lager.hus.u)); }); fvPekar(d.n, d.e); },
+    flera: (d) => { andra((u, e) => { const m = d.e ? e : u, L = m[d.n]; m[d.n] = L.includes(d.v) ? L.filter((x) => x !== d.v) : L.concat(d.v); if (d.n === 'sidDolda' && u.sidDolda.includes(u.start)) u.start = 'senaste'; }); fvPekar(d.n, d.e); },
+    farg: (d) => { andra((u) => { u[d.n] = d.v || null; }); fvPekar(d.n); }, tom: (d) => andra((u) => { u[d.n] = null; }),
+    palett: (d) => andra((u) => { u.palett = d.v; u.accent = null; u.accent2 = null; if (u.lage === 'tema') u.lage = Z.T.ljus ? 'ljus' : 'mork'; }),
+    stil: (d) => { const s = STILAR.find((x) => x[0] === d.v); andra((u) => { const kvar = Object.fromEntries(BEHALL.map((n) => [n, u[n]])); Object.assign(u, norm({ ...s[3], ...kvar })); }); Z.fv.ljus = null; brod(`${s[1]} är på plats. Spara när du är nöjd.`); },
+    serie: () => {}, ingen: () => {},
+    nyegen: () => { const id = nyttId(), T = Z.T; andra((u) => { u.egna = u.egna.concat({ id, namn: `Mitt tema ${u.egna.length + 1}`, bas: 'neutral', acc: T.acc.toUpperCase(), acc2: null, ton: 30 }); u.palett = 'egen:' + id; u.accent = null; u.accent2 = null; if (u.lage === 'tema') u.lage = T.ljus ? 'ljus' : 'mork'; }); Z.blad = 'egen:' + id; rita(); },
+    egenBas: (d) => egen((p) => { p.bas = d.v; }), egenAcc: (d) => egen((p) => { if (d.v) p.acc = d.v; }), egenAcc2: (d) => egen((p) => { p.acc2 = d.v || null; }),
+    egenBort: (d) => { Z.blad = null; andra((u) => { u.egna = u.egna.filter((p) => p.id !== d.v); if (u.palett === 'egen:' + d.v) u.palett = ''; if (u.nattPalett === 'egen:' + d.v) u.nattPalett = ''; }); brod('Temat är borttaget. Ångra uppe till höger.'); },
+    egenDela: (d) => { const { id, ...p } = Z.u.egna.find((x) => x.id === d.v); Z.exp = JSON.stringify({ auraTema: p }, null, 1); Z.bladBak = Z.blad; Z.blad = 'export'; rita(); },
+    egenKlar: (d) => { Z.blad = null; if (Z.u.palett !== 'egen:' + d.v) GOR.palett({ v: 'egen:' + d.v }); rita(); },
+    matare: (d) => { const [s, t] = d.v.split(':'); andra((u) => { const m = { ...u.matare }; if (STIL.SORTER[s] === t) delete m[s]; else m[s] = t; u.matare = m; }); },
+    blad: (d) => { Z.bildFel = ''; Z.bladBak = Z.blad && Z.blad !== d.v ? Z.blad : null; Z.blad = d.v; if (d.v === 'lasin') { Z.lasin = ''; Z.lasinFel = ''; } rita(); }, 'blad-sida': (d) => { Z.ikonSok = ''; Z.blad = 'sida:' + d.v; rita(); }, 'blad-genvag': (d) => { Z.ikonSok = ''; Z.blad = 'genvag:' + d.v; rita(); }, stang,
+    bildval: (d) => { const M = bildMal(d.s); andra((u) => { M.satt(u, d.v); }); M.visa(); }, bildbort: (d) => { const M = bildMal(d.v); andra((u) => { M.satt(u, ''); }); M.visa(); stang(); },
+    sidbgSort: (d) => { if (d.v === 'bild') { const b = Z.info && Z.info.bilder[0]; if (b) andra((u) => { u.bgSidor = { ...u.bgSidor, [d.s]: { bild: b } }; }); else { Z.bladBak = Z.blad; Z.blad = 'bild:' + d.s; rita(); } } else andra((u) => { const b = { ...u.bgSidor }; if (d.v) b[d.s] = { farg: Z.T.yta2.toUpperCase() }; else delete b[d.s]; u.bgSidor = b; }); fvPekar('sida:' + d.s); },
+    sidbgFarg: (d) => { const s = Z.blad.split(':')[1]; if (d.v) andra((u) => { u.bgSidor = { ...u.bgSidor, [s]: { farg: d.v } }; }); },
+    sidikon: (d) => { const s = Z.blad.split(':')[1]; andra((u) => { u.sidIkon = { ...u.sidIkon, [s]: d.v }; }); }, sidnolla: (d) => andra((u) => { const a = { ...u.sidNamn }, b = { ...u.sidIkon }; delete a[d.v]; delete b[d.v]; u.sidNamn = a; u.sidIkon = b; }),
+    gikon: (d) => genvag(Z.blad.split(':')[1], (g) => { g.ikon = d.v; }), gurlval: (d) => { const [nr, vag] = d.v.split(':'); genvag(nr, (g) => { g.url = '/' + vag; if (!g.namn.trim()) g.namn = d.n.slice(0, 18); if (d.i && /^mdi:/.test(d.i) && g.ikon === 'mdi:link-variant') g.ikon = d.i; }); },
+    gklar: () => { const g = { ...Z.nyG, namn: Z.nyG.namn.trim(), url: Z.nyG.url.trim() }; if (!/^(https?:\/\/|\/)/.test(g.url)) g.url = '/' + g.url; Z.nyG = null; Z.blad = null; andra((u) => { u.genvagar = u.genvagar.concat(g); }); }, gbort: (d) => { Z.blad = null; andra((u) => { u.genvagar = u.genvagar.filter((_, i) => i !== +d.v); }); },
+    kopiera: async () => { const t = Z.rot.querySelector('dialog textarea'); try { await navigator.clipboard.writeText(t.value); brod('Kopierat'); } catch (e) { t.focus(); t.select(); brod(DOK.execCommand && DOK.execCommand('copy') ? 'Kopierat' : 'Texten är markerad. Kopiera den.'); } },
+    fil: () => { const t = Z.exp || exportText(), a = DOK.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = Z.exp ? 'aura-tema.json' : `aura-utseende-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, lasinNu: () => { Z.lasinFel = lasIn(Z.lasin || ''); rita(); },
+    nollaNu: (d) => { Z.blad = null; andra((u, e) => { const egna = u.egna; Object.assign(u, norm(d.v === 'egna' ? { egna } : {})); Object.assign(e, { ...normEnhet({}), eget: e.eget }); }); brod('Tillbaka till början. Spara om du vill behålla det.'); },
+    enAngra: (d) => { andra((u, e) => { if (d.e) e[d.n] = kopia(Z.se[d.n]); else u[d.n] = kopia(Z.su[d.n]); }); if (!andrad()) stang(); }, angraAlla: () => { Z.blad = null; andra((u, e) => { Object.assign(u, kopia(Z.su)); Object.assign(e, kopia(Z.se)); }); brod('Alla ändringar är borta'); }, angra, spara, prova,
+    ater: (d) => { const s = SEK.find((x) => x.id === d.v); andra((u, e) => { (s.n || []).forEach((n) => { u[n] = kopia(STD[n]); }); (s.en || []).forEach((n) => { if (n !== 'eget') e[n] = kopia(ESTD[n]); }); if (s.id === 'hem') { u.dolda = u.dolda.filter((x) => !x.startsWith('hem/')); u.hemBredd = []; } }); brod(`${s.t}: tillbaka som från början`); },
+    visaDetalj: () => { const s = Z.info && ['temperatur', 'effekt', 'fukt', 'energi', 'pris'].find((x) => Z.info.sorter[x] && !Z.u.detaljDolda.includes(x)); if (!Z.A || !s) return; if (Z.lay === 'smal') fvStor(true); Z.A.detalj(Z.info.sorter[s].e); },
+    visaLampa: () => { if (!Z.A || !Z.info) return; if (Z.lay === 'smal') fvStor(true); fvLampa(); },
+    visaVila: () => { if (!Z.A) return; if (Z.fv.enhet !== 'platta') { Z.fv.enhet = 'platta'; rita(); } if (Z.lay === 'smal') fvStor(true); setTimeout(() => { if (Z.A && !Z.A.vilo.pa) Z.A.viloPa(); }, 350); },
+    kortbort: (d) => andra((u) => sattHem(u, hemKol().map((k) => k.filter((n) => n !== d.v)))), kortdit: (d) => andra((u) => { const K = hemKol(), i = K.reduce((m, k, j) => (k.length < K[m].length ? j : m), 0); K[i] = K[i].concat(d.v); sattHem(u, K); }),
+    bredd: (d) => { const [i, r] = d.v.split(':').map(Number); andra((u) => { const b = hemBredder(); b[i] = klamp(b[i] + r * 0.25, 0.5, 3); u.hemBredd = lika(b, hemKol().length === 3 ? [1, 2, 1] : b.map(() => 1)) ? [] : b; }); },
+    kolplus: () => andra((u) => sattHem(u, hemKol().concat([[]]), hemBredder().concat(1))), kolminus: () => andra((u) => { const K = hemKol(), sist = K.pop(); K[K.length - 1] = K[K.length - 1].concat(sist); sattHem(u, K, hemBredder().slice(0, -1)); }),
+    dolj: (d) => { andra((u) => { u.dolda = u.dolda.includes(d.v) ? u.dolda.filter((x) => x !== d.v) : u.dolda.concat(d.v); }); fvPekar('dolda:' + d.v); }, oppna: (d) => { Z.oppen = Z.oppen === d.v ? null : d.v; rita(); if (Z.oppen) fvVisa(Z.oppen + '/'); },
+    flik: (d) => { Z.flik = d.v; Z.har = null; minne('flik', d.v); rita(); tillTopp(); requestAnimationFrame(() => { const f = Z.rot.querySelector('.flik[aria-selected=true]'), r = f && f.parentNode; if (r) r.scrollTo({ left: f.offsetLeft - (r.clientWidth - f.clientWidth) / 2, behavior: 'smooth' }); }); if (d.v === 'kort') fvVisa('hem ljus/enheter', true); },
+    hopp: (d) => { const s = Z.rot.querySelector('#sek-' + d.v); if (!s) return; Z.hoppar = Date.now(); Z.har = d.v; rita(); s.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    sok: () => { Z.sokPa = true; Z.sok = ''; Z.sokIx = null; rita(); setTimeout(() => { const i = Z.rot.querySelector('.sokf input'); if (i) i.focus(); }, 60); }, stangsok: () => { Z.sokPa = false; Z.sok = ''; rita(); },
+    hem: () => gaTill((Z.vars || {})._hem_url || '/hem-aura2'), meny: () => Z.host.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })),
+    fvenhet: (d) => { Z.fv.enhet = d.v; minne('fv', d.v); rita(); }, fvljus: () => { const l = Z.fv.ljus == null ? Z.T.ljus : Z.fv.ljus; Z.fv.ljus = !l; rita(); visaSnart(); }, fvstor: () => fvStor(true), fvstang: () => fvStor(false), fvmini: () => { Z.fv.mini = !Z.fv.mini; minne('mini', Z.fv.mini ? '1' : '0'); rita(); }, fvom: () => { Z.fvIgang = false; fvStarta(); },
   };
+  const fvStor = (pa) => { Z.fv.stor = pa; if (pa) Z.fv.mini = true; rita(); };
+  const tillTopp = () => { const f = Z.rot.querySelector('.fast'), t = Z.rot.querySelector('.hoppover'); if (f && t && f.getBoundingClientRect().top <= 2) t.scrollIntoView({ block: 'start' }); };
 
-  AC._cleanup = () => {
-    try { AC.haChrome._mo?.disconnect(); AC.haChrome.aterstall(); } catch (e) {}
+  // ───────────── Skriva och dra ─────────────
+  const SKRIV = {
+    sokord: (t) => { Z.sok = t.value; rita(); }, ikonsok: (t) => { Z.ikonSok = t.value; rita(); }, tid: (t, d) => { if (t.value) { andra((u, e) => { (d.e ? e : u)[d.n] = t.value; }, 'tid' + d.n); } },
+    egenNamn: (t) => egen((p) => { p.namn = t.value || ' '; }, 'egenNamn'), egenTon: (t) => egen((p) => { p.ton = +t.value; }, 'egenTon'), serie: (t, d) => andra((u) => { const L = [0, 1, 2, 3, 4, 5].map((i) => u.serieEgna[i] || PRICKAR[i * 2]); L[+d.v] = t.value.toUpperCase(); u.serieEgna = L; }, 'serie' + d.v),
+    sidnamn: (t, d) => andra((u) => { const m = { ...u.sidNamn }; if (t.value.trim()) m[d.v] = t.value; else delete m[d.v]; u.sidNamn = m; }, 'sidnamn'), gnamn: (t, d) => genvag(d.v, (g) => { g.namn = t.value || (d.v === 'ny' ? '' : ' '); }), gurl: (t, d) => { if (d.v === 'ny' || /^(https?:\/\/\S+|\/\S+)$/.test(t.value)) genvag(d.v, (g) => { g.url = t.value; }); },
+    bildurl: (t, d) => { const v = t.value.trim(); if (v && !/^(https?:\/\/\S{4,}|\/\S{2,})$/.test(v)) return; if (!v) return; clearTimeout(Z.bildTid); Z.bildTid = setTimeout(() => GOR.bildval({ v, s: d.s }), 500); }, lasinText: (t) => { Z.lasin = t.value; Z.lasinFel = ''; rita(); },
+    bildfil: (t, d) => { const f = t.files && t.files[0], mal = d.s; if (!f || Z.laddar) return; t.value = ''; Z.laddar = true; Z.bildFel = ''; rita(); laddaUpp(f).then((x) => { Z.arkiv = [x].concat(Z.arkiv || []); GOR.bildval({ v: x[0], s: mal }); }).catch((e) => { Z.bildFel = (e && e.message) || 'Det gick inte att ladda upp bilden.'; }).finally(() => { Z.laddar = false; rita(); }); },
+    lasinFil: (t) => { const f = t.files && t.files[0]; if (!f) return; if (f.size > 2e5) { Z.lasinFel = 'Filen är för stor för att vara en kopia från Anpassa Aura.'; rita(); return; } f.text().then((x) => { Z.lasin = x; const ta = Z.rot.querySelector('dialog textarea'); if (ta) ta.value = x; Z.lasinFel = lasIn(x); rita(); }); t.value = ''; },
   };
+  const skriver = (ev) => { const t = ev.target, d = t.dataset || {}; if (!d) return; if (t.type === 'range' && d.n) { t.style.setProperty('--v', (t.value - t.min) / (t.max - t.min) * 100 + '%'); const n = d.n; andra((u, e) => { (d.e ? e : u)[n] = +t.value; }, 'reg' + n); return; }
+    if (d.t === 'hex') { let v = t.value.trim(); if (v && v[0] !== '#') v = '#' + v; if (t.type === 'color' || /^#[0-9a-f]{6}$/i.test(v)) { const g = d.a, sv0 = v.toUpperCase(); if (g === 'farg') andra((u) => { u[d.n] = sv0; }, 'hex' + d.n); else if (g === 'egenAcc') egen((p) => { p.acc = sv0; }, 'hexacc'); else if (g === 'egenAcc2') egen((p) => { p.acc2 = sv0; }, 'hexacc2'); else GOR[g]({ ...d, v: sv0 }); } return; }
+    if (SKRIV[d.a]) SKRIV[d.a](t, d); };
+  // Sortering: dra i handtaget (eller håll in ett kort på Hem-tavlan), eller använd piltangenterna
+  const SORT = { hemKol: (g) => { const K = g.filter((x) => x.n !== 'lada').map((x) => x.id); andra((u) => sattHem(u, K)); fvVisa('hem/'); }, ordning: (g) => { andra((u) => { u.ordning = g[0].id; }); fvVisa('hem/'); }, sidordning: (g) => andra((u) => { u.sidordning = g[0].id; }), rumLista: (g) => { andra((u) => { u.rumOrdning = 'egen'; u.rumLista = g[0].id; }); fvVisa('hem/'); }, genvagar: (g) => andra((u) => { u.genvagar = g[0].id.map((i) => u.genvagar[+i]); }) };
+  const lasSort = (rot) => [...rot.querySelectorAll('[data-grupp]')].map((x) => ({ n: x.dataset.grupp, id: [...x.querySelectorAll(':scope > [data-id]')].map((y) => y.dataset.id) }));
+  const flip = (rot, fn) => { const L = [...rot.querySelectorAll('[data-id]')], f = new Map(L.map((x) => [x, x.getBoundingClientRect()])); fn(); L.forEach((x) => { const a = f.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if ((dx || dy) && x.animate) x.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' }); }); };
+  const draStart = (ev) => { const h = ev.target.closest && ev.target.closest('[data-hand]'); if (!h || ev.button > 0 || Z.drar) return; const post = h.closest('[data-id]'), rot = h.closest('[data-sort]'); if (!post || !rot) return; const x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse', hel = h === post; if (!touch && h !== ev.target.closest('button') && ev.target.closest('button')) return; let igang = false, klon = null, box = null, tid = 0;
+    const borja = () => { if (igang) return; igang = true; Z.drar = true; box = post.getBoundingClientRect(); klon = post.cloneNode(true); klon.removeAttribute('data-k'); klon.classList.add('svav'); Object.assign(klon.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' }); rot.appendChild(klon); post.classList.add('lyft'); Z.rot.querySelector('.st').classList.add('drar'); vibb(12); };
+    const flytta = (e) => { const dx = e.clientX - x0, dy = e.clientY - y0; if (!igang) { if (touch && hel) { if (Math.hypot(dx, dy) > 9) slut(); return; } if (Math.hypot(dx, dy) < 5) return; borja(); } e.preventDefault && e.cancelable && e.preventDefault(); klon.style.left = box.left + dx + 'px'; klon.style.top = box.top + dy + 'px'; if (e.clientY < 110) W.scrollBy(0, -9); else if (e.clientY > W.innerHeight - 90) W.scrollBy(0, 9);
+      const cx = e.clientX, cy = e.clientY, G = [...rot.querySelectorAll('[data-grupp]')], g = G.find((q) => { const r = q.getBoundingClientRect(); return cx >= r.left - 5 && cx <= r.right + 5 && cy >= r.top - 12 && cy <= r.bottom + 12; }) || (G.length === 1 ? G[0] : null); if (!g) return;
+      const syskon = [...g.querySelectorAll(':scope > [data-id]')].filter((q) => q !== post && !q.classList.contains('svav')), rad = getComputedStyle(g).flexDirection === 'row'; const fore = syskon.find((q) => { const r = q.getBoundingClientRect(); return rad ? cy < r.bottom && cx < r.left + r.width / 2 : cy < r.top + r.height / 2; }) || null;
+      if (post.parentNode !== g || post.nextElementSibling !== fore) flip(rot, () => { if (g.querySelector(':scope > .tom')) g.querySelector(':scope > .tom').remove(); g.insertBefore(post, fore); }); };
+    const slut = () => { clearTimeout(tid); W.removeEventListener('pointermove', flytta); W.removeEventListener('pointerup', upp); W.removeEventListener('pointercancel', slut); if (!igang) return; igang = false; klon.remove(); post.classList.remove('lyft'); Z.rot.querySelector('.st').classList.remove('drar'); Z.drar = false; Z.draT = Date.now(); const s = rot.closest('.sek'); if (s) delete Z.delar['s-' + s.id.slice(4)]; SORT[rot.dataset.sort](lasSort(rot)); rita(); };
+    const upp = () => slut(); W.addEventListener('pointermove', flytta, { passive: false }); W.addEventListener('pointerup', upp); W.addEventListener('pointercancel', slut); if (touch && hel) tid = setTimeout(borja, 220); };
+  const tangent = (ev) => { const mal = Z.rot.activeElement; if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey && !(mal && /INPUT|TEXTAREA/.test(mal.tagName) && mal.type !== 'range')) { ev.preventDefault(); angra(); return; } if (!mal) return; const P = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key]; if (!P) return;
+    if (mal.matches('[data-hand]')) { const post = mal.closest('[data-id]'), rot = mal.closest('[data-sort]'), g = post.parentNode, G = [...rot.querySelectorAll('[data-grupp]')]; ev.preventDefault(); if (P[0]) { const ng = G[G.indexOf(g) + P[0]]; if (!ng) return; ng.appendChild(post); } else { const s = P[1] < 0 ? post.previousElementSibling : post.nextElementSibling; if (!s) return; if (P[1] < 0) g.insertBefore(post, s); else g.insertBefore(s, post); } const id = post.dataset.id, s = rot.closest('.sek'); delete Z.delar['s-' + s.id.slice(4)]; SORT[rot.dataset.sort](lasSort(rot)); setTimeout(() => { const n = Z.rot.querySelector(`[data-sort="${rot.dataset.sort}"] [data-id="${CSS.escape ? id.replace(/"/g, '\\"') : id}"]`); const h = n && (n.matches('[data-hand]') ? n : n.querySelector('[data-hand]')); if (h) h.focus(); }, 60); return; }
+    const gr = mal.closest('[role=radiogroup], [role=tablist]'); if (gr && mal.tagName === 'BUTTON') { const L = [...gr.querySelectorAll('button')], n = L[L.indexOf(mal) + (P[0] || P[1])]; if (n) { ev.preventDefault(); n.focus(); } } };
 
-  AC.render = function (el, hass, vars) {
-    AC.hass = hass;
-    AC.vars = vars || {};
-    AC.cfg = ACNorm.read();
-    AC.kort.add(el);
-    AC.haChrome.init();
-    clearTimeout(el._cuT);
-    el._cuT = setTimeout(() => { AC.patch(el); AC.haChrome.sync(); }, 0);
+  // ───────────── Home Assistants rubrikrad göms medan studion visas, som på Hem ─────────────
+  const KROM = { h: null, r: null, v: null };
+  const kromTillbaka = () => { const { h, r, v } = KROM; if (h) h.style.removeProperty('display'); if (r) r.style.removeProperty('--header-height'); if (v) ['padding-top', 'margin-top', 'min-height'].forEach((p) => v.style.removeProperty(p)); KROM.h = KROM.r = KROM.v = null; };
+  const krom = () => { const host = Z.host; if (!host || !host.isConnected) return kromTillbaka(); let n = host, sr = null; for (let i = 0; i < 40 && n; i++) { const r = n.getRootNode(); if (!r || !r.host) break; if (r.host.localName === 'hui-root') { sr = r; break; } n = r.host; } if (!sr) return;
+    const h = sr.querySelector('.header') || sr.querySelector('app-header'), redigerar = /[?&]edit(?:=1|=true)?(?:&|$)/i.test(W.location.search) || sr.host.hasAttribute('edit-mode') || !!sr.querySelector('.edit-mode'); if (redigerar) return kromTillbaka(); if (KROM.h === h && h && h.style.display === 'none') return; kromTillbaka();
+    if (h) { h.style.setProperty('display', 'none', 'important'); KROM.h = h; } sr.host.style.setProperty('--header-height', '0px'); KROM.r = sr.host; const v = sr.querySelector('#view'); if (v) { v.style.setProperty('padding-top', '0px', 'important'); v.style.setProperty('margin-top', '0px', 'important'); v.style.setProperty('min-height', '100vh'); KROM.v = v; } };
+  // Vilken avdelning man är vid, för raden med genvägar
+  const spana = () => { if (!Z.rot || Z.sokPa || Date.now() - (Z.hoppar || 0) < 900) return; let h = null; for (const s of Z.rot.querySelectorAll('.sek')) { if (s.getBoundingClientRect().top < 190) h = s.id.slice(4); else break; } if (h !== Z.har) { Z.har = h; rita(); requestAnimationFrame(() => requestAnimationFrame(() => { const b = Z.rot && Z.rot.querySelector('.hopp .pa'), r = b && b.parentNode; if (r) r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.clientWidth) / 2, behavior: 'smooth' }); })); } };
+
+  const SKAL = `<style>${CSS}${STIL.DIA_CSS('.st')}</style><style class="val"></style><div class="st"><div class="ikonlada" aria-hidden="true"></div><div class="plan"><header class="topp" data-del="topp"></header><main class="kol"><div class="hoppover" style="height:0"></div><div class="fast" data-del="fast"></div><div class="sekar in"></div><div class="tomsok" hidden></div><div class="spar bort" data-del="spar"></div></main>
+    <aside class="fv"><div class="fv-h" data-del="fvh"></div><div class="fv-duk"><div class="ram telefon"><div class="skarm"><div class="fv-l"><i class="snurr"></i></div></div></div><div class="fv-fel" hidden></div></div><p class="fv-n">Tryck gärna. Det du gör här styr inget i hemmet.</p><button class="fv-tryck" data-a="fvstor" aria-label="Visa förhandsvisningen stort"></button><button class="fv-x" data-a="fvmini" aria-label="Göm förhandsvisningen"><ha-icon icon="mdi:close" style="--mdc-icon-size:17px"></ha-icon></button></aside></div>
+    <button class="fv-oga" data-a="fvmini" aria-label="Visa förhandsvisningen"><ha-icon icon="mdi:eye-outline" style="--mdc-icon-size:24px"></ha-icon></button><dialog></dialog><div class="brod" popover="manual" role="status"></div></div>`;
+  const montera = (kort) => {
+    const rot = kort.shadowRoot; let s = rot.querySelector('style.aura-studio-dolj'); if (!s) { s = DOK.createElement('style'); s.className = 'aura-studio-dolj'; s.textContent = 'ha-card { display:none !important; }'; rot.appendChild(s); }
+    const host = DOK.createElement('div'); host.id = 'aura-studio'; rot.appendChild(host); const R = host.attachShadow({ mode: 'open' }); R.innerHTML = SKAL; Object.assign(Z, { host, rot: R, kort, delar: {}, sekN: null, cssN: null, bladV: null, A: null, fvKlar: false, fvIgang: false, fvE: null, blad: null, drar: false, fvNr: (Z.fvNr || 0) + 1 }); Z.fv.stor = false;
+    R.addEventListener('click', (ev) => { if (Date.now() - (Z.draT || 0) < 250) return; if (ev.target.tagName === 'DIALOG') { const b = ev.target.getBoundingClientRect(); if (ev.clientY < b.top || ev.clientY > b.bottom || ev.clientX < b.left || ev.clientX > b.right) stang(); return; } const b = ev.target.closest('[data-a]'); if (!b || /^(INPUT|TEXTAREA)$/.test(b.tagName) || b.disabled) return; const g = GOR[b.dataset.a]; if (g) { vibb(); g(b.dataset); } });
+    R.addEventListener('input', skriver); R.addEventListener('change', (ev) => { Z.drag = null; const t = ev.target; if (t.dataset && t.dataset.n && t.type === 'range') fvPekar(t.dataset.n, t.dataset.e); }); R.addEventListener('pointerdown', draStart); R.addEventListener('keydown', tangent); R.addEventListener('touchmove', (e) => { if (Z.drar && e.cancelable) e.preventDefault(); }, { passive: false }); R.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.kb')) e.preventDefault(); });
+    const d = R.querySelector('dialog'); d.addEventListener('cancel', (e) => { e.preventDefault(); stang(); });
+    const mat = () => { const b = host.clientWidth; if (!b) return; const l = b >= 940 ? 'bred' : 'smal'; if (l !== Z.lay) { Z.lay = l; if (l === 'bred') Z.fv.stor = false; rita(); } fvMatt(); }; mat(); if (W.ResizeObserver) { if (Z.ro) Z.ro.disconnect(); Z.ro = new ResizeObserver(mat); Z.ro.observe(host); }
   };
-}
+  if (!Z.bunden) { Z.bunden = true; W.addEventListener('resize', () => W.__auraStudioKrok && W.__auraStudioKrok('matt')); W.addEventListener('scroll', () => W.__auraStudioKrok && W.__auraStudioKrok('spana'), { passive: true, capture: true }); ['location-changed', 'popstate'].forEach((t) => W.addEventListener(t, () => setTimeout(() => W.__auraStudioKrok && W.__auraStudioKrok('krom'), 60))); setInterval(() => W.__auraStudioKrok && W.__auraStudioKrok('krom'), 1200); W.addEventListener('storage', (e) => W.__auraStudioKrok && W.__auraStudioKrok('synk', e.key)); }
+  let spanTid = 0; W.__auraStudioKrok = (vad, x) => { if (vad === 'krom') krom(); else if (vad === 'matt') fvMatt(); else if (vad === 'synk') { if (x && Object.values(STIL.LS).includes(x)) lager.synk(x); } else if (vad === 'spana' && Z.host && Z.host.isConnected) { if (!spanTid) spanTid = setTimeout(() => { spanTid = 0; spana(); }, 90); } };
+
+  const render = (kort, hass, vars) => {
+    if (!kort || !kort.shadowRoot || !hass) return; Z.hass = hass; Z.vars = vars || Z.vars || {}; if (!Z.dash) Z.dash = temaNamn(Z.vars._tema); lager.koppla();
+    if (!Z.su) { Z.su = lager.sparat(); Z.se = enhetNu(); if (!Z.u) { Z.u = kopia(Z.su); Z.e = kopia(Z.se); } }
+    const finnsRedan = kort.shadowRoot.querySelector('#aura-studio'); if (!finnsRedan || finnsRedan !== Z.host || !Z.rot) { kort.shadowRoot.querySelectorAll('#aura-studio').forEach((x) => x.remove()); montera(kort); ritaNu(); krom(); setTimeout(fvStarta, 120); setTimeout(krom, 400); } else { fvHass(); const m = `${STIL.arMorkt(Z.u, hass, new Date())}`; if (m !== Z.morkt) { Z.morkt = m; rita(); } }
+  };
+  return { render, VERSION: AC_VER, SEK, STILAR, BEHALL, IKONER, BLAD, STIL, Z, _: { GOR, SKRIV, lager, andra, bara } };
+})();
+window.AuraCustomize = AURA_STUDIO;
+return true;
