@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Lägger in stilmotorn (www/aura/stil.js) i motor.js och customize.js.
+ * Lägger in stilmotorn (www/aura/stil.js) i motor.js, customize.js och karta3d.js.
  * Kör efter varje ändring i stil.js:  node scripts/bygg-stil.mjs
  * Kontrollera bara (ändrar inget):    node scripts/bygg-stil.mjs --kolla
  */
@@ -17,7 +17,7 @@ const stil = readFileSync(join(mapp, 'stil.js'), 'utf8').replace(/^\/\*[\s\S]*?\
 new Function(stil + '\nreturn STIL;')();
 
 let fel = 0;
-for (const fil of ['motor.js', 'customize.js']) {
+for (const fil of ['motor.js', 'customize.js', 'karta3d.js']) {
   const p = join(mapp, fil), text = readFileSync(p, 'utf8'), a = text.indexOf(START), b = text.indexOf(SLUT);
   if (a < 0 || b < a) { console.error(`${fil}: hittar inte markeringarna för stilmotorn`); fel++; continue; }
   // motor.js har Windows-radslut och ska få behålla dem
