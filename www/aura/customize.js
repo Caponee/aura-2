@@ -111,7 +111,7 @@ const ACNorm = {
   },
 };
 
-const VER = '2.0.0';
+const VER = '2.0.1';
 const SHARED_THEME_KEY = 'aura_shared_theme_v1';
 const CU_TAB_KEY = 'cu_studio_tab_v1';
 const CU_PREV_KEY = 'cu_preview_open_v1';
@@ -200,7 +200,68 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     return MOTOR_THEMES.some((t) => t[0] === m) ? m : '';
   };
 
-  AC.effectiveMotorMode = () => AC.storedMotorMode() || AC.motorModeFromVars() || 'ljus';
+  AC.themePillActive = () => AC.storedMotorMode() || AC.motorModeFromVars() || '';
+
+  AC.effectiveMotorMode = () => AC.themePillActive() || 'ljus';
+
+  AC.hexInk = (hex) => {
+    const h = String(hex).replace('#', '');
+    if (h.length < 6) return '#fff';
+    const r = parseInt(h.slice(0, 2), 16) / 255;
+    const g = parseInt(h.slice(2, 4), 16) / 255;
+    const b = parseInt(h.slice(4, 6), 16) / 255;
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return L > 0.52 ? '#1A140A' : '#FFFFFF';
+  };
+
+  AC.accentPair = () => {
+    const c = AC.cfg;
+    let acc = '#B07D3A';
+    let acc2 = '#D9B072';
+    if (c.accent && ACNorm.HEX.test(c.accent)) {
+      acc = c.accent;
+      acc2 = c.accent;
+    } else {
+      const th = AC.effectiveMotorMode();
+      const map = {
+        ljus: ['#B07D3A', '#D9B072'],
+        mork: ['#7568FF', '#A69EFF'],
+        noir: ['#D4AF7A', '#F0D9AE'],
+        glas: ['#F3D7A4', '#FFF1D6'],
+        linne: ['#6F8F6A', '#A9C49B'],
+        aurora: ['#8FE3CF', '#D3FFF3'],
+      };
+      const p = map[th] || map.ljus;
+      acc = p[0];
+      acc2 = p[1];
+    }
+    return { acc, acc2, ink: AC.hexInk(acc2) };
+  };
+
+  AC.gaugeBarBg = () => {
+    const gc = AC.cfg.gaugeColor;
+    if (gc === 'status') return 'linear-gradient(90deg, #3EAF6A, #D9B25F, #E8694A)';
+    if (gc === 'neutral') return 'color-mix(in srgb, var(--cu-text) 35%, var(--kant))';
+    return 'linear-gradient(90deg, var(--pv-acc2), var(--pv-acc))';
+  };
+
+  AC.studioThemeClass = () => {
+    const m = AC.effectiveMotorMode();
+    return /mork|noir|glas|aurora/.test(m) ? 'mork' : '';
+  };
+
+  AC.applyStudioTheme = (app) => {
+    if (!app) return;
+    const m = AC.effectiveMotorMode();
+    const pair = AC.accentPair();
+    const studioDark = AC.studioThemeClass() === 'mork';
+    app.classList.toggle('mork', studioDark);
+    app.classList.toggle('cu-t-ljus', m === 'ljus' || m === 'linne');
+    app.style.setProperty('--cu-acc', pair.acc);
+    app.style.setProperty('--cu-acc2', pair.acc2);
+    app.style.setProperty('--cu-text', studioDark ? '#F2F2F6' : '#1E1A15');
+    app.style.setProperty('--cu-dim', studioDark ? 'rgba(242,242,246,.58)' : 'rgba(30,26,21,.55)');
+  };
 
   AC.syncControls = (el) => {
     const app = AC.rot(el);
@@ -208,7 +269,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     app.querySelectorAll('[data-a="set"]').forEach((btn) => {
       const k = btn.dataset.k;
       const v = btn.dataset.v;
-      if (k === 'motorMode') btn.classList.toggle('på', String(v) === AC.storedMotorMode());
+      if (k === 'motorMode') btn.classList.toggle('på', String(v) === AC.themePillActive());
       else if (k === 'mobileCols') btn.classList.toggle('på', +AC.cfg[k] === +v);
       else if (Object.prototype.hasOwnProperty.call(AC.cfg, k)) btn.classList.toggle('på', String(AC.cfg[k]) === String(v));
     });
@@ -223,7 +284,11 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       pick.classList.toggle('på', !!custom);
       if (custom && ACNorm.HEX.test(AC.cfg.accent)) pick.style.background = AC.cfg.accent;
     }
-    app.classList.toggle('mork', AC.previewThemeClass() === 'mork');
+    app.querySelectorAll('input[data-a="toggleTab"]').forEach((inp) => {
+      const id = inp.dataset.v;
+      inp.checked = !AC.cfg.hiddenTabs.includes(id);
+    });
+    AC.applyStudioTheme(app);
     AC.patchPreview(el);
   };
 
@@ -290,34 +355,11 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     return d;
   };
 
-  AC.previewThemeClass = () => {
-    const m = AC.effectiveMotorMode();
-    return /mork|noir|glas|aurora/.test(m) ? 'mork' : '';
-  };
-
   AC.previewVars = () => {
     const c = AC.cfg;
     const rad = { skarp: 10, normal: 20, mjuk: 26, rund: 32 }[c.radius] || 20;
-    let acc = '#B07D3A';
-    let acc2 = '#D9B072';
-    if (c.accent && ACNorm.HEX.test(c.accent)) {
-      acc = c.accent;
-      acc2 = c.accent;
-    } else {
-      const th = AC.effectiveMotorMode();
-      const map = {
-        ljus: ['#B07D3A', '#D9B072'],
-        mork: ['#7568FF', '#A69EFF'],
-        noir: ['#D4AF7A', '#F0D9AE'],
-        glas: ['#F3D7A4', '#FFF1D6'],
-        linne: ['#6F8F6A', '#A9C49B'],
-        aurora: ['#8FE3CF', '#D3FFF3'],
-      };
-      const p = map[th] || map.ljus;
-      acc = p[0];
-      acc2 = p[1];
-    }
-    return `--pv-r:${rad}px;--pv-acc:${acc};--pv-acc2:${acc2};`;
+    const { acc, acc2, ink } = AC.accentPair();
+    return `--pv-r:${rad}px;--pv-acc:${acc};--pv-acc2:${acc2};--pv-hero-ink:${ink};--pv-gauge-bar:${AC.gaugeBarBg()};`;
   };
 
   AC.previewHtml = () => {
@@ -350,12 +392,14 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     else if (c.chartDots === 'toppar') {
       dots = `<circle cx="${pts[imin][0]}" cy="${pts[imin][1]}" r="2.5" fill="#5BA8F0"/><circle cx="${pts[imax][0]}" cy="${pts[imax][1]}" r="2.5" fill="#E8694A"/>`;
     }
+    const gaugeStroke =
+      c.gaugeColor === 'status' ? '#3EAF6A' : c.gaugeColor === 'neutral' ? 'color-mix(in srgb, var(--cu-text) 45%, var(--kant))' : 'var(--pv-acc)';
     const gaugeArc =
       c.gaugeStyle === 'stapel'
-        ? `<div class="cu-prev-bar-g"><i style="--w:62%"></i><span>62 %</span></div>`
+        ? `<div class="cu-prev-bar-g gauge-main"><i style="--w:62%"></i><span class="cu-gauge-lbl">62 %</span></div>`
         : c.gaugeStyle === 'ring'
-          ? `<svg class="cu-prev-gauge ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--kant)" stroke-width="4"/><circle cx="20" cy="20" r="14" fill="none" stroke="var(--pv-acc)" stroke-width="4" stroke-dasharray="56 88" transform="rotate(-90 20 20)"/></svg>`
-          : `<svg class="cu-prev-gauge arc" viewBox="0 0 48 28"><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--kant)" stroke-width="5" stroke-linecap="round"/><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--pv-acc)" stroke-width="5" stroke-dasharray="28 56" stroke-linecap="round"/>${c.gaugeScale === 'pa' ? '<text x="24" y="22" text-anchor="middle" font-size="7" fill="var(--dim)">0·50·100</text>' : ''}</svg>`;
+          ? `<svg class="cu-prev-gauge ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--kant)" stroke-width="4"/><circle cx="20" cy="20" r="14" fill="none" stroke="${gaugeStroke}" stroke-width="4" stroke-dasharray="56 88" transform="rotate(-90 20 20)"/></svg>`
+          : `<svg class="cu-prev-gauge arc" viewBox="0 0 48 28"><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="var(--kant)" stroke-width="5" stroke-linecap="round"/><path d="M6 24 A18 18 0 0 1 42 24" fill="none" stroke="${gaugeStroke}" stroke-width="5" stroke-dasharray="28 56" stroke-linecap="round"/>${c.gaugeScale === 'pa' ? '<text x="24" y="22" text-anchor="middle" font-size="7" fill="var(--cu-text)" font-weight="800">0·50·100</text>' : ''}</svg>`;
     const switchHtml =
       c.switchStyle === 'punkt'
         ? `<span class="cu-prev-sw punkt"><i class="pa"></i> Sensor</span>`
@@ -379,13 +423,13 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
             : `<div class="cu-prev-grid cols-${c.mobileCols}"><div class="cu-prev-tile on">${ik('mdi:lightbulb-on-outline', 16)}<span>Lampa</span></div><div class="cu-prev-tile">${ik('mdi:lightbulb-outline', 16)}<span>Lampa</span></div></div>`;
     const therm = `<div class="cu-prev-term ${c.thermostatStyle}">${ik('mdi:thermostat', 14)}<span>21,5°</span>${c.thermostatStyle === 'linjar' ? '<em class="lin"></em>' : '<em>− +</em>'}</div>`;
     return `<div class="cu-prev" style="${st}">
-      ${heroHidden ? '' : `<div class="cu-prev-hero ${c.heroStyle}"><b>Hemma</b><small>21,0° · 2 lampor</small></div>`}
+      ${heroHidden ? '' : `<div class="cu-prev-hero ${c.heroStyle}" style="color:var(--pv-hero-ink)"><b>Hemma</b><small>21,0° · 2 lampor</small></div>`}
       <div class="${cardCls}">
         ${lights}
         ${therm}
         ${switchHtml}
         ${scenes.replace(/<motion\.div/g, '<div').replace(/<\/motion\.div>/g, '</div>')}
-        <svg class="cu-prev-chart" viewBox="0 0 116 42">${fill}${grid}<path d="${d}" fill="none" stroke="var(--pv-acc)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg>
+        <div class="cu-prev-chart-wrap"><svg class="cu-prev-chart" viewBox="0 0 116 42">${fill}${grid}<path d="${d}" fill="none" stroke="var(--pv-acc)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg></div>
         <div class="cu-prev-meters">${gaugeArc}<div class="cu-prev-bar-g thin"><i style="--w:45%"></i></div></div>
         <div class="cu-prev-nav ${c.navStyle}"><i></i><i></i><i class="pa"></i><i></i></div>
       </div>
@@ -393,9 +437,9 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
   };
 
   AC.css = () => `
-:host, .cu-app { --bg:#F4F1EC; --card:#FFFDF9; --tx:#1E1A15; --dim:rgba(30,26,21,.55); --acc:#6B9E78; --kant:rgba(30,26,21,.08);
-  font-family:Manrope,system-ui,sans-serif; color:var(--tx); }
-.cu-app.mork { --bg:#12141A; --card:#1C1F28; --tx:#F2F2F6; --dim:rgba(242,242,246,.55); --kant:rgba(255,255,255,.08); }
+:host, .cu-app { --bg:#F4F1EC; --card:#FFFDF9; --tx:#1E1A15; --cu-text:#1E1A15; --cu-dim:rgba(30,26,21,.55); --cu-acc:#B07D3A; --cu-acc2:#D9B072; --dim:var(--cu-dim); --acc:var(--cu-acc); --kant:rgba(30,26,21,.08);
+  font-family:Manrope,system-ui,sans-serif; color:var(--cu-text); }
+.cu-app.mork { --bg:#12141A; --card:#1C1F28; --tx:#F2F2F6; --cu-text:#F2F2F6; --cu-dim:rgba(242,242,246,.58); --kant:rgba(255,255,255,.08); }
 * { box-sizing:border-box; }
 .cu-app { min-height:100dvh; background:var(--bg); }
 .cu-app.ha-chrome-off .cu-main { padding-top:calc(env(safe-area-inset-top, 0px) + 2px); }
@@ -404,14 +448,15 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-meny, .cu-btn { border:1px solid var(--kant); background:var(--card); color:inherit; border-radius:14px; font:inherit; font-weight:700; cursor:pointer; min-height:42px; padding:0 14px; flex:none; }
 .cu-meny { width:44px; padding:0; font-size:22px; }
 .cu-tit { flex:1; font-size:17px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.cu-tabs { display:flex; gap:4px; padding:8px 12px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--kant); background:var(--bg); position:sticky; top:calc(env(safe-area-inset-top, 0px) + 53px); z-index:25; }
+.cu-tabs { display:flex; gap:4px; padding:8px 12px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--kant); background:var(--bg); position:static; z-index:20; }
+@media (min-width:960px) { .cu-tabs { position:sticky; top:calc(env(safe-area-inset-top, 0px) + 54px); } }
 .cu-tabs::-webkit-scrollbar { display:none; }
-.cu-tabs button { flex:none; border:0; background:transparent; padding:8px 12px; border-radius:999px; font:inherit; font-size:12px; font-weight:800; color:var(--dim); cursor:pointer; }
-.cu-tabs button.på { background:var(--card); color:var(--tx); box-shadow:0 1px 6px rgba(0,0,0,.06); }
+.cu-tabs button { flex:none; border:0; background:transparent; padding:8px 12px; border-radius:999px; font:inherit; font-size:12px; font-weight:800; color:var(--cu-dim); cursor:pointer; }
+.cu-tabs button.på { background:var(--card); color:var(--cu-text); box-shadow:0 1px 6px rgba(0,0,0,.06); }
 .cu-layout { display:flex; flex-direction:column; gap:12px; width:100%; max-width:1160px; margin:0 auto; padding:12px 14px calc(24px + env(safe-area-inset-bottom)); }
 .cu-col-settings { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
 .cu-col-preview { width:100%; }
-.cu-prev-toggle { display:none; width:100%; border:1px solid var(--kant); background:var(--card); border-radius:16px; padding:12px 14px; font:inherit; font-weight:800; cursor:pointer; text-align:left; }
+.cu-prev-toggle { display:none; width:100%; border:1px solid var(--kant); background:var(--card); color:var(--cu-text); border-radius:16px; padding:12px 14px; font:inherit; font-weight:800; cursor:pointer; text-align:left; }
 .cu-prev-panel { display:block; }
 .cu-prev-panel.stangd { display:none; }
 @media (max-width:959px) {
@@ -430,19 +475,20 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-sek h3 { margin:12px 0 6px; font-size:12px; font-weight:800; color:var(--dim); }
 .cu-pills { display:flex; flex-wrap:wrap; gap:6px; }
 .cu-pills button { border:1px solid var(--kant); background:var(--bg); border-radius:999px; padding:8px 12px; font-size:12px; font-weight:800; color:var(--dim); cursor:pointer; font-family:inherit; }
-.cu-pills button.på { background:color-mix(in srgb, var(--acc) 18%, var(--card)); color:var(--acc); border-color:color-mix(in srgb, var(--acc) 35%, transparent); }
+.cu-pills button.på { background:color-mix(in srgb, var(--cu-acc) 18%, var(--card)); color:var(--cu-acc); border-color:color-mix(in srgb, var(--cu-acc) 35%, transparent); }
 .cu-farg { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .cu-swatch { width:36px; height:36px; border-radius:50%; border:2px solid var(--kant); cursor:pointer; position:relative; padding:0; }
-.cu-swatch.på { outline:2px solid var(--acc); outline-offset:2px; }
+.cu-swatch.på { outline:2px solid var(--cu-acc); outline-offset:2px; }
 .cu-swatch.std { background:linear-gradient(135deg, #ddd, #bbb); }
 .cu-swatch.pick { background:conic-gradient(from 120deg, #f66, #fd6, #6f6, #6ff, #66f, #f6f, #f66); box-shadow:inset 0 0 0 2px var(--card); }
 .cu-swatch.pick::after { content:'+'; position:absolute; inset:0; display:grid; place-items:center; font-weight:900; font-size:16px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
 .cu-color-hid { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 .cu-vxl { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--kant); font-weight:700; font-size:14px; }
 .cu-vxl:first-of-type { border-top:0; }
-.cu-vxl input { width:48px; height:28px; accent-color:var(--acc); }
+.cu-vxl input { width:48px; height:28px; accent-color:var(--cu-acc); }
 .cu-rad { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-.cu-rad .cu-btn-prim { background:var(--acc); color:#fff; border:0; flex:1; }
+.cu-rad .cu-btn-prim { background:var(--cu-acc); color:var(--cu-text); border:0; flex:1; }
+.cu-app:not(.mork) .cu-rad .cu-btn-prim { color:#fff; }
 .cu-rad .cu-btn-warn { border-color:#C46A4A; color:#C46A4A; }
 #cu-toast { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(120%); background:#1A1A1E; color:#fff; padding:12px 20px; border-radius:14px; font-weight:700; z-index:9999; opacity:0; transition:.3s; }
 #cu-toast.syns { transform:translateX(-50%) translateY(0); opacity:1; }
@@ -459,7 +505,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-prev-card.border-tydlig { border-color:color-mix(in srgb, var(--tx) 18%, var(--kant)); }
 .cu-prev-card.den-kompakt { gap:6px; padding:8px; }
 .cu-prev-card.den-luftig { gap:12px; padding:14px; }
-.cu-prev-hero { border-radius:calc(var(--pv-r, 20px) - 4px); min-height:72px; padding:12px; color:#fff; background:linear-gradient(135deg, var(--pv-acc2), var(--pv-acc)); margin-bottom:4px; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; }
+.cu-prev-hero { border-radius:calc(var(--pv-r, 20px) - 4px); min-height:72px; padding:12px; color:var(--pv-hero-ink); background:linear-gradient(135deg, var(--pv-acc2), var(--pv-acc)); margin-bottom:4px; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; }
 .cu-prev-hero.kompakt { min-height:48px; }
 .cu-prev-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
 .cu-prev-grid.cols-1 { grid-template-columns:1fr; }
@@ -486,13 +532,17 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 .cu-prev-scen.chips { display:flex; gap:6px; flex-wrap:wrap; }
 .cu-prev-scen.chips i { border-radius:999px; }
 .cu-prev-scen.rader span { display:block; font-size:11px; font-weight:700; padding:4px 0; border-bottom:1px solid var(--kant); }
+.cu-prev-chart-wrap { margin:4px 0 2px; }
 .cu-prev-chart { width:100%; height:56px; display:block; }
-.cu-prev-meters { display:flex; align-items:center; gap:10px; }
+.cu-prev-meters { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-top:4px; }
+.cu-prev-meters .cu-prev-gauge, .cu-prev-meters .cu-prev-bar-g.gauge-main { align-self:flex-start; }
 .cu-prev-gauge { width:64px; height:40px; flex:none; }
 .cu-prev-gauge.ring { width:40px; height:40px; }
-.cu-prev-bar-g { flex:1; height:8px; border-radius:4px; background:var(--kant); position:relative; }
-.cu-prev-bar-g i { position:absolute; left:0; top:0; bottom:0; width:var(--w,50%); background:var(--pv-acc); border-radius:4px; }
-.cu-prev-bar-g span { position:absolute; right:0; top:-14px; font-size:9px; font-weight:800; color:var(--dim); }
+.cu-prev-bar-g { flex:none; width:100%; height:8px; border-radius:4px; background:var(--kant); position:relative; }
+.cu-prev-bar-g i { position:absolute; left:0; top:0; bottom:0; width:var(--w,50%); background:var(--pv-gauge-bar); border-radius:4px; }
+.cu-prev-bar-g.gauge-main { height:10px; margin-top:2px; }
+.cu-prev-bar-g .cu-gauge-lbl { display:block; margin-top:6px; font-size:10px; font-weight:800; color:var(--cu-text); }
+.cu-prev-bar-g.thin { max-width:100%; }
 .cu-prev-nav { display:flex; gap:8px; justify-content:center; padding:8px; border-radius:16px; background:var(--card); }
 .cu-prev-nav i { width:28px; height:28px; border-radius:10px; background:var(--kant); }
 .cu-prev-nav i.pa { background:var(--pv-acc); }
@@ -509,7 +559,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.tabUtseende = () => {
     const c = AC.cfg;
-    const pillMode = AC.storedMotorMode();
+    const pillMode = AC.themePillActive();
     return `<section class="cu-sek"><h2>Tema</h2>
       ${AC.sectionPills('motorMode', MOTOR_THEMES.map((t) => [t[0], t[1]]), pillMode)}
       <h3>Accentfärg</h3>
@@ -534,7 +584,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     return `<section class="cu-sek"><h2>Diagram</h2>
       <h3>Kurvtyp</h3>${AC.sectionPills('chartCurve', [['mjuk', 'Mjuk'], ['rak', 'Rak'], ['steg', 'Steg']], c.chartCurve)}
       <h3>Linjetjocklek</h3>${AC.sectionPills('chartStroke', [['tunn', 'Tunn'], ['normal', 'Normal'], ['tjock', 'Tjock']], c.chartStroke)}
-      <h3>Areifyllning</h3>${AC.sectionPills('chartFill', [['gradient', 'Gradient'], ['platt', 'Platt'], ['av', 'Av']], c.chartFill)}
+      <h3>Ytfyllning</h3>${AC.sectionPills('chartFill', [['gradient', 'Gradient'], ['platt', 'Platt'], ['av', 'Av']], c.chartFill)}
       <h3>Rutnät</h3>${AC.sectionPills('chartGrid', [['subtilt', 'Subtilt'], ['av', 'Av'], ['tydligt', 'Tydligt']], c.chartGrid)}
       <h3>Datapunkter</h3>${AC.sectionPills('chartDots', [['av', 'Av'], ['toppar', 'Toppar'], ['alla', 'Alla']], c.chartDots)}
     </section>
@@ -567,7 +617,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       .map((id) => {
         const namn = { belysning: 'Belysning', klimat: 'Klimat', media: 'Media', energi: 'Energi', vader: 'Väder', rutiner: 'Rutiner' }[id];
         const on = !c.hiddenTabs.includes(id);
-        return `<label class="cu-vxl">${esc(namn)}<input type="checkbox" data-a="tab" data-v="${id}" ${on ? 'checked' : ''}></label>`;
+        return `<label class="cu-vxl">${esc(namn)}<input type="checkbox" data-a="toggleTab" data-v="${id}" ${on ? 'checked' : ''}></label>`;
       })
       .join('');
     return `<section class="cu-sek"><h2>Flikar i bottenbaren</h2>${tabRows}<small style="color:var(--dim);font-size:11px">Hem och System är alltid synliga.</small></section>
@@ -778,7 +828,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
     AC.mount(el);
     const app = AC.rot(el);
     if (!app) return;
-    app.classList.toggle('mork', AC.previewThemeClass() === 'mork');
+    AC.applyStudioTheme(app);
     AC.patchPreview(el);
   };
 
@@ -812,7 +862,9 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
       if (!confirm('Återställa allt till standard?')) return;
       AC.cfg = ACNorm.write(ACNorm.defaults());
       AC.toast('Återställt till standard');
-      AC.persist();
+      el._cuVer = '';
+      AC.mount(el);
+      AC.patch(el);
       return;
     }
     if (a === 'set') {
@@ -869,7 +921,7 @@ if (!window.AuraCustomize || window.AuraCustomize.v !== VER) {
 
   AC.change = (ev) => {
     const t = ev.target;
-    if (t.dataset?.a === 'tab') {
+    if (t.dataset?.a === 'toggleTab') {
       const id = t.dataset.v;
       const set = new Set(AC.cfg.hiddenTabs || []);
       if (t.checked) set.delete(id);

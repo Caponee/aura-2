@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.28.0";
+const VER = "3.28.1";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -109,6 +109,53 @@ if (!window.Aura || window.Aura.v !== VER) {
     return d;
   };
   A.chartJoin = (curve) => (curve === 'steg' || curve === 'rak' ? 'miter' : 'round');
+  A.chartUi = () => A.ui || A.readCustomUi();
+  A.chartGridOpacity = (ui) => {
+    const u = ui || A.chartUi();
+    return u.chartGrid === 'tydligt' ? .42 : u.chartGrid === 'av' ? 0 : .28;
+  };
+  A.chartDotsSvg = (ui, pts, col, values) => {
+    const u = ui || A.chartUi();
+    if (u.chartDots === 'av' || !pts.length) return '';
+    if (u.chartDots === 'alla') return pts.map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2" fill="${col}" vector-effect="non-scaling-stroke"/>`).join('');
+    if (values && values.length) {
+      const vmin = Math.min(...values), vmax = Math.max(...values), imin = values.indexOf(vmin), imax = values.indexOf(vmax);
+      return `<circle cx="${pts[imin][0].toFixed(1)}" cy="${pts[imin][1].toFixed(1)}" r="2.5" fill="#5BA8F0" vector-effect="non-scaling-stroke"/><circle cx="${pts[imax][0].toFixed(1)}" cy="${pts[imax][1].toFixed(1)}" r="2.5" fill="#E8694A" vector-effect="non-scaling-stroke"/>`;
+    }
+    return '';
+  };
+  A.renderChartSvg = (o) => {
+    const ui = o.ui || A.chartUi();
+    const pts = o.pts;
+    if (!pts || pts.length < 2) return '';
+    const W = o.W, H = o.H, col = o.stroke || 'var(--acc)', gid = o.gradId || 'a-chrt';
+    const d = A.chartLineD(pts, ui.chartCurve);
+    const join = A.chartJoin(ui.chartCurve), sw = A.chartStrokePx(ui);
+    const gridOp = A.chartGridOpacity(ui);
+    const sist = pts[pts.length - 1];
+    let fillDef = '', area = '';
+    if (ui.chartFill === 'platt') {
+      fillDef = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity=".08"/></linearGradient></defs>`;
+      area = `<path d="${d} L${sist[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="${col}" fill-opacity=".18"/>`;
+    } else if (ui.chartFill === 'gradient') {
+      fillDef = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset=".7" stop-color="${col}" stop-opacity=".08"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+      area = `<path d="${d} L${sist[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="url(#${gid})"/>`;
+    }
+    const extraGrid = (o.gridPaths || []).map((p) => (gridOp > 0 ? p.replace(/GRID_OP/g, String(gridOp)) : '')).join('');
+    const dots = A.chartDotsSvg(ui, pts, col, o.values);
+    const glow = o.lineGlow === false ? '' : `<path d="${d}" fill="none" stroke="${col}" stroke-width="${(sw * 2.6).toFixed(1)}" stroke-opacity=".16" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    return `${fillDef}${extraGrid}${area}${glow}<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}`;
+  };
+  A.fuktGaugeHtml = (f, fuktTxt, ui) => {
+    if (f == null) return '';
+    const u = ui || A.chartUi(), pct = Math.max(0, Math.min(100, Math.round(f)));
+    if (u.gaugeStyle === 'stapel') {
+      return `<span class="kl-fukt kl-gauge-stapel" title="${fuktTxt}"><span class="kl-gauge-bar"><i style="width:${pct}%"></i></span>${pct} % fukt</span>`;
+    }
+    const ring = (dash, extra) => `<svg class="kl-ring ${u.gaugeStyle === 'ring' ? 'full' : ''}" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><circle cx="10" cy="10" r="7.5" pathLength="100"/><circle class="kl-ring-v" cx="10" cy="10" r="7.5" pathLength="100" stroke-dasharray="${dash}"${extra || ''}/></svg>`;
+    if (u.gaugeStyle === 'ring') return `<span class="kl-fukt" title="${fuktTxt}">${ring(`${pct} 100`, ' transform="rotate(-90 10 10)"')}${pct} % fukt</span>`;
+    return `<span class="kl-fukt" title="${fuktTxt}">${ring(`${pct} 100`)}${pct} % fukt</span>`;
+  };
   A.accentPairFromHex = (hex) => {
     const acc = String(hex);
     return { acc, acc2: acc, ink: A.hexInk(acc) };
@@ -193,10 +240,20 @@ if (!window.Aura || window.Aura.v !== VER) {
     .aura[data-ui-chart-grid="tydligt"] .kl-graf path[stroke-dasharray] { stroke-opacity:.55 !important; }
     .aura[data-ui-chart-fill="platt"] .kl-graf linearGradient stop { stop-opacity:.22; }
     .aura[data-ui-chart-fill="av"] .kl-graf path[fill]:not([fill="none"]) { opacity:0; }
-    .aura[data-ui-gauge-style="ring"] .kl-ring { transform:none; } .aura[data-ui-gauge-style="stapel"] .kl-fukt .kl-ring { display:none; }
+    .kl-gauge-stapel { display:inline-flex; align-items:center; gap:6px; } .kl-gauge-bar { display:inline-block; width:40px; height:5px; border-radius:3px; background:var(--yta3); vertical-align:middle; position:relative; } .kl-gauge-bar > i { position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:linear-gradient(90deg, var(--acc2), var(--acc)); }
+    .aura[data-ui-gauge-style="ring"] .kl-ring.full { transform:rotate(-90deg); }
     .aura[data-ui-gauge-color="status"] .kl-ring .kl-ring-v { stroke:var(--ok); }
+    .aura[data-ui-gauge-color="status"] .kl-gauge-bar > i,
+    .aura[data-ui-gauge-color="status"] .eb-bar > i,
+    .aura[data-ui-gauge-color="status"] .tl-bar i,
+    .aura[data-ui-gauge-color="status"] .eh-stapel i { background:linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--varn) 55%, var(--ok)), var(--fel)) !important; }
     .aura[data-ui-gauge-color="neutral"] .kl-ring .kl-ring-v { stroke:var(--dim); }
+    .aura[data-ui-gauge-color="neutral"] .kl-gauge-bar > i,
+    .aura[data-ui-gauge-color="neutral"] .eb-bar > i,
+    .aura[data-ui-gauge-color="neutral"] .tl-bar i,
+    .aura[data-ui-gauge-color="neutral"] .eh-stapel i { background:color-mix(in srgb, var(--dim) 42%, var(--yta3)) !important; }
     .aura[data-ui-gauge-scale="av"] .kl-mm small { display:none; }
+    .aura .ui-chart-svg path[vector-effect="non-scaling-stroke"] { transition:none; }
     @media (max-width:639px) { .aura[data-ui-cols="1"] .enheter { grid-template-columns:1fr !important; } }
   `;
   A.repaintSkal = (el) => {
@@ -3488,10 +3545,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     const t0 = Date.now() - 864e5, v = p.map(x => x.v), mn = Math.min(...v), mx = Math.max(...v), sp = Math.max(mx - mn, .6), W = 200, H = 34;
     const pts = p.filter(x => x.t >= t0).map(x => [((x.t - t0) / 864e5 * W), H - 3 - ((x.v - mn) / sp) * (H - 8)]);
     if (pts.length < 2) return '';
-    const d = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ') + ` L${W} ${pts[pts.length - 1][1].toFixed(1)}`;
     const imx = v.indexOf(mx), imn = v.indexOf(mn), kl = (x) => hm(new Date(p[x].t));
-    return `<div class="kl-kurva"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#a-klk)" opacity=".35"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-      <defs><linearGradient id="a-klk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs></svg>
+    const ui = A.chartUi();
+    const chart = A.renderChartSvg({ W, H, pts, gradId: 'a-klk', ui, stroke: 'var(--acc)', values: v });
+    return `<div class="kl-kurva"><svg class="ui-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${chart}</svg>
       <div class="kl-kurva-t"><span>${ik('mdi:arrow-down-thin', 13)}${grad(mn)}° ${kl(imn)}</span><span>${ik('mdi:arrow-up-thin', 13)}${grad(mx)}° ${kl(imx)}</span></div></div>`;
   };
   // Färg efter temperatur: kallt blått → bekvämt guld → varmt orange
@@ -3510,39 +3567,30 @@ if (!window.Aura || window.Aura.v !== VER) {
     const trendHtml = trend == null || Math.abs(trend) < 0.15 ? `<span class="kl-trend">${ik('mdi:arrow-right-thin', 15)}Stabilt</span>`
       : `<span class="kl-trend ${trend > 0 ? 'upp' : 'ner'}" title="Senaste timmen">${ik(trend > 0 ? 'mdi:arrow-top-right-thin' : 'mdi:arrow-bottom-right-thin', 15)}${trend > 0 ? 'Stiger +' : 'Sjunker −'}${kr(Math.abs(trend), 1)}°</span>`;
     const fuktTxt = f == null ? '' : f < 30 ? 'torr luft' : f > 60 ? 'fuktigt' : 'bra fukt';
+    const ui = A.chartUi();
     let graf = '';
     if (p.length >= 3) {
       const v = p.map(x => x.v), mn = Math.min(...v, 20), mx = Math.max(...v, 23), lo = Math.floor(mn - .3), hi = Math.ceil(mx + .3), W = 240, H = 64, t0 = Date.now() - 864e5;
       const y = (x) => H - 2 - (x - lo) / (hi - lo) * (H - 6), X = (tt) => (tt - t0) / 864e5 * W;
-      const ui = A.ui || A.readCustomUi();
-      const pts = p.map(q => [X(q.t), y(q.v)]), d = A.chartLineD(pts, ui.chartCurve);
-      const join = A.chartJoin(ui.chartCurve), sw = A.chartStrokePx(ui);
+      const pts = p.map(q => [X(q.t), y(q.v)]);
       const vmin = Math.min(...v), vmax = Math.max(...v), imin = v.indexOf(vmin), imax = v.indexOf(vmax), sist = pts[pts.length - 1];
       const mid = new Date(); mid.setHours(0, 0, 0, 0); const xm = X(+mid);
-      const gridOp = ui.chartGrid === 'tydligt' ? .42 : ui.chartGrid === 'av' ? 0 : .28;
-      const fillDef = ui.chartFill === 'platt'
-        ? `<defs><linearGradient id="a-klf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity=".08"/></linearGradient></defs>`
-        : ui.chartFill === 'av' ? ''
-        : `<defs><linearGradient id="a-klf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset=".7" stop-color="${col}" stop-opacity=".08"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
-      const area = ui.chartFill === 'av' ? '' : `<path d="${d} L${sist[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="${ui.chartFill === 'platt' ? col : 'url(#a-klf)'}" fill-opacity="${ui.chartFill === 'platt' ? '.18' : '1'}"/>`;
-      let dots = '';
-      if (ui.chartDots === 'alla') dots = pts.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2" fill="${col}" vector-effect="non-scaling-stroke"/>`).join('');
-      else if (ui.chartDots === 'toppar') dots = `<circle cx="${pts[imin][0].toFixed(1)}" cy="${pts[imin][1].toFixed(1)}" r="2.5" fill="#5BA8F0" vector-effect="non-scaling-stroke"/><circle cx="${pts[imax][0].toFixed(1)}" cy="${pts[imax][1].toFixed(1)}" r="2.5" fill="#E8694A" vector-effect="non-scaling-stroke"/>`;
-      graf = `<div class="kl-graf"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          ${fillDef}
-          <rect x="0" y="${y(23).toFixed(1)}" width="${W}" height="${(y(20) - y(23)).toFixed(1)}" fill="var(--ok)" opacity=".09"/>
-          ${gridOp > 0 ? `<path d="M0 ${y(23).toFixed(1)}H${W}M0 ${y(20).toFixed(1)}H${W}" stroke="var(--ok)" stroke-opacity="${gridOp}" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>` : ''}
-          ${gridOp > 0 && xm > 4 && xm < W - 4 ? `<path d="M${xm.toFixed(1)} 0V${H}" stroke="var(--rad)" stroke-opacity="${gridOp}" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : ''}
-          ${area}
-          <path d="${d}" fill="none" stroke="${col}" stroke-width="${(sw * 2.6).toFixed(1)}" stroke-opacity=".16" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-          <path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="${join}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}</svg>
+      const gridOp = A.chartGridOpacity(ui);
+      const gridPaths = [
+        `<rect x="0" y="${y(23).toFixed(1)}" width="${W}" height="${(y(20) - y(23)).toFixed(1)}" fill="var(--ok)" opacity=".09"/>`,
+        gridOp > 0 ? `<path d="M0 ${y(23).toFixed(1)}H${W}M0 ${y(20).toFixed(1)}H${W}" stroke="var(--ok)" stroke-opacity="GRID_OP" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>` : '',
+        gridOp > 0 && xm > 4 && xm < W - 4 ? `<path d="M${xm.toFixed(1)} 0V${H}" stroke="var(--rad)" stroke-opacity="GRID_OP" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : '',
+      ].filter(Boolean);
+      const chart = A.renderChartSvg({ W, H, pts, gradId: 'a-klf', ui, stroke: col, values: v, gridPaths });
+      graf = `<div class="kl-graf"><svg class="ui-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+          ${chart}</svg>
         <i class="kl-pkt" style="left:${(sist[0] / W * 100).toFixed(1)}%;top:${(sist[1] / H * 100).toFixed(1)}%;--kf:${col}"></i>
         <span class="kl-band" style="top:${(y(23) / H * 100).toFixed(1)}%">20–23°</span></div>
         <div class="kl-mm"><span>${ik('mdi:arrow-down-thin', 13)}${grad(vmin)}° <small>${hm(new Date(p[imin].t))}</small></span><span>Dygnet</span><span>${ik('mdi:arrow-up-thin', 13)}${grad(vmax)}° <small>${hm(new Date(p[imax].t))}</small></span></div>`;
     }
     return `<div class="kl-bg" style="--kf:${col}"></div>` + kh('mdi:home-thermometer-outline', 'Klimat', `<span class="pill ${t < 19 ? '' : t <= 23 ? 'ok' : 'varn'}">${kansla}</span>`) + `
       <div class="kl-topp"><div class="kl-temp" style="--kf:${col}">${grad(t)}<sup>°</sup></div>
-        <div class="kl-info"><b>${esc(r ? r.namn : 'Inne')}</b>${trendHtml}${f != null ? `<span class="kl-fukt" title="${fuktTxt}"><svg class="kl-ring" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><circle cx="10" cy="10" r="7.5" pathLength="100"/><circle class="kl-ring-v" cx="10" cy="10" r="7.5" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, f)).toFixed(0)} 100"/></svg>${Math.round(f)} % fukt</span>` : ''}</div></div>
+        <div class="kl-info"><b>${esc(r ? r.namn : 'Inne')}</b>${trendHtml}${A.fuktGaugeHtml(f, fuktTxt, ui)}</div></div>
       ${graf}
       ${andra.length ? `<div class="kl-rum">${andra.map(x => { const tv = tal(x.temp); return `<button data-a="rum" data-v="${k.rum.indexOf(x)}"><i style="--c:${tempFarg(tv)}"></i>${esc(x.namn)}<b>${grad(tv)}°</b></button>`; }).join('')}</div>` : ''}`;
   };
@@ -5889,8 +5937,11 @@ if (!window.Aura || window.Aura.v !== VER) {
     const v = l.map(f => tillMs(f.wind_speed, enh)), vmx = Math.max(8, ...v.filter(x => x != null)), mm = l.map(f => f.precipitation || 0), pmx = Math.max(2, ...mm);
     const W = 10, x = (i) => i * W + W / 2, yT = (val) => 24 + (1 - (val - lo) / sp) * 40, yV = (val) => 96 - val / vmx * 44;
     const pts = t.map((val, i) => [x(i), yT(val)]);
-    const kurva = (p) => p.map((q, i) => i ? `C${(p[i - 1][0] + W / 2).toFixed(1)} ${p[i - 1][1].toFixed(1)} ${(q[0] - W / 2).toFixed(1)} ${q[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}` : `M${q[0]} ${q[1].toFixed(1)}`).join(' ');
-    const tk = kurva(pts), vk = v.every(y => y != null) ? kurva(v.map((y, i) => [x(i), yV(y)])) : '';
+    const ui = A.chartUi();
+    const sw = A.chartStrokePx(ui);
+    const tkD = A.chartLineD(pts, ui.chartCurve);
+    const vkPts = v.every(y => y != null) ? v.map((y, i) => [x(i), yV(y)]) : [];
+    const vkD = vkPts.length ? A.chartLineD(vkPts, ui.chartCurve) : '';
     const dyg = l.map((f, i) => i && new Date(f.datetime).getHours() === 0 ? i : -1).filter(i => i > 0);
     const steg = (i) => { const hr = new Date(l[i].datetime).getHours(); return i === 0 || (hr % 3 === 0 && i >= 2); }, pos = (i) => `${((i + .5) / n * 100).toFixed(2)}%`;
     const vald = A.pSel != null && A.pSel < n ? A.pSel : null;
@@ -5902,13 +5953,11 @@ if (!window.Aura || window.Aura.v !== VER) {
       + `<div class="pg-rull"><div class="pg" style="--n:${n}">
       ${dyg.map(i => `<span class="pg-dyg" style="left:${(i / n * 100).toFixed(2)}%"></span>`).join('')}
       <div class="pg-rad pg-ik">${l.map((f, i) => steg(i) ? `<span style="grid-column:${i + 1}">${A.vikon(f.condition, 26, nattTim(new Date(f.datetime)))}</span>` : '').join('')}</div>
-      <div class="pg-graf"><svg viewBox="0 0 ${n * W} 100" preserveAspectRatio="none">
-        <defs><linearGradient id="pg-fyll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
-        ${mm.map((r, i) => r ? `<rect x="${i * W + 1.6}" y="${(100 - Math.max(3, r / pmx * 40)).toFixed(1)}" width="${W - 3.2}" height="${Math.max(3, r / pmx * 40).toFixed(1)}" rx="1.5" fill="var(--info)" opacity=".7"/>`
-          : l[i].precipitation_probability >= 30 ? `<rect x="${i * W + 1.6}" y="${(100 - l[i].precipitation_probability / 100 * 10).toFixed(1)}" width="${W - 3.2}" height="${(l[i].precipitation_probability / 100 * 10).toFixed(1)}" rx="1.5" fill="var(--info)" opacity=".25"/>` : '').join('')}
-        <path d="${tk} L${x(n - 1)} 100 L${x(0)} 100 Z" fill="url(#pg-fyll)"/>
-        ${vk ? `<path d="${vk}" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".7"/>` : ''}
-        <path d="${tk}" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <div class="pg-graf"><svg class="ui-chart-svg" viewBox="0 0 ${n * W} 100" preserveAspectRatio="none">
+        ${ui.chartGrid !== 'av' ? mm.map((r, i) => r ? `<rect x="${i * W + 1.6}" y="${(100 - Math.max(3, r / pmx * 40)).toFixed(1)}" width="${W - 3.2}" height="${Math.max(3, r / pmx * 40).toFixed(1)}" rx="1.5" fill="var(--info)" opacity=".7"/>`
+          : l[i].precipitation_probability >= 30 ? `<rect x="${i * W + 1.6}" y="${(100 - l[i].precipitation_probability / 100 * 10).toFixed(1)}" width="${W - 3.2}" height="${(l[i].precipitation_probability / 100 * 10).toFixed(1)}" rx="1.5" fill="var(--info)" opacity=".25"/>` : '').join('') : ''}
+        ${A.renderChartSvg({ W: n * W, H: 100, pts, gradId: 'pg-fyll', ui, stroke: 'var(--acc)', values: t, gridPaths: [] })}
+        ${vkD ? `<path d="${vkD}" fill="none" stroke="var(--dim)" stroke-width="${Math.max(1, sw - 0.5)}" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".7"/>` : ''}</svg>
         ${t.map((val, i) => steg(i) || i === vald ? `<i class="pg-p ${i === vald ? 'pa' : ''}" style="left:${pos(i)};top:${yT(val).toFixed(1)}%"></i><b class="pg-t ${i === vald ? 'pa' : ''}" style="left:${pos(i)};top:${yT(val).toFixed(1)}%">${Math.round(val)}°</b>` : '').join('')}
         ${mm.map((r, i) => r && (i === 0 || !mm[i - 1]) ? (() => { let j = i; while (j + 1 < n && mm[j + 1]) j++; const sum = mm.slice(i, j + 1).reduce((a, b) => a + b, 0), top = Math.max(...mm.slice(i, j + 1));
           return sum >= .1 ? `<b class="pg-mm" style="left:${(((i + j) / 2 + .5) / n * 100).toFixed(2)}%;bottom:${Math.max(3, top / pmx * 40).toFixed(1)}%">${kr(sum, 1)} mm</b>` : ''; })() : '').join('')}</div>
