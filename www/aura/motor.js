@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.28.2";
+const VER = "3.28.3";
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
   if (gammal && gammal.timer) clearInterval(gammal.timer);
@@ -2917,7 +2917,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.forslagLista = (k) => {
     const h = new Date().getHours(), dag = new Date().toDateString(), alla = A.allaLampor(k), tanda = alla.filter(id => A.ljus(id).on);
     const pers = Object.keys(A.hass.states).filter(id => id.startsWith('person.')), hemma = pers.filter(id => S(id).state === 'home').length;
-    const L = S(k.larm), tid = (id) => Date.parse(S(id).state) || 0, sent = h >= 22 || h < 6 || !!(L && L.state.startsWith('armed'));
+    const L = S(k.larm), sent = h >= 22 || h < 6 || !!(L && L.state.startsWith('armed'));
     const scener = k.scener.filter(s => S(s.e)), senast = scener.reduce((m, s) => Math.max(m, A.scenSenastMs(s.e)), 0);
     const oppna = k.dorrar.concat(k.fonster).filter(id => S(id) && S(id).state === 'on');
     const torra = k.vaxter.filter(v => { const x = tal(v.sensor); return x != null && x < (+v.min || 30); });
