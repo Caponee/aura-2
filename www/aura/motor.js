@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.32.0";
+const VER = "3.32.1";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -5990,7 +5990,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     const x = k.varme.find(y => y.e === eid), s = x && S(eid);
     if (!s) return kh('mdi:thermostat', esc((x && x.namn) || eid)) + tom('Hittas inte i Home Assistant', 'mdi:thermostat-box');
     const a = s.attributes, typ = A.varmeTyp(x, s), o = A.vmOpt[eid], mal = o && Date.now() < o.till ? o.t : a.temperature;
-    const akt = a.hvac_action || (s.state === 'off' ? 'off' : s.state === 'heat' ? 'heating' : s.state === 'cool' ? 'cooling' : 'idle'), [aTxt, aF] = VMAKTION[akt] || [akt, ''];
+    const akt = a.hvac_action || (s.state === 'off' ? 'off' : s.state === 'heat' ? 'heating' : s.state === 'cool' ? 'cooling' : 'idle'), [ord, aF] = VMAKTION[akt] || [akt, ''];
+    // En del termostater säger alltid att de värmer, även när rummet redan är så varmt som man ställt in
+    const aTxt = akt === 'heating' && mal != null && a.current_temperature != null && a.current_temperature >= mal ? 'Varmt nog' : ord;
     const steg = a.target_temp_step || (a.temperature_unit === '°F' ? 1 : 0.5), dec = steg < 1 ? 1 : 0;
     const lagen = (a.hvac_modes || []).filter(m => VMLAGE[m]).slice(0, 5), pre = (a.preset_modes || []).slice(0, 5);
     const IK = { luft: 'mdi:air-conditioner', vp: 'mdi:heat-pump-outline', golv: 'mdi:heating-coil', element: 'mdi:radiator' };
