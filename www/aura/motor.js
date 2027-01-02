@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.30.0";
+const VER = "3.30.1";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -772,7 +772,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   const sedan = (ms) => { const m = Math.round((Date.now() - ms) / 6e4); return m < 1 ? 'nyss' : m < 60 ? `${m} min sedan` : m < 1440 ? `${Math.round(m / 60)} tim sedan` : `${Math.round(m / 1440)} d sedan`; };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const forsta = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-  const ej = (s) => !s || ['unavailable', 'unknown'].includes(s.state);
+  const ej = (s) => !s || ['unavailable', 'unknown'].includes(s.state), lageTxt = (s) => ej(s) ? '–' : esc(s.state);
   const tom = (t, i = 'mdi:information-outline') => `<div class="tom">${ik(i, 22)}<span>${t}</span></div>`;
   const kh = (ikon, titel, hoger = '') => `<div class="kh"><div class="kh-t"><span class="kh-ik">${ik(ikon, 17)}</span>${titel}</div>${hoger}</div>`;
   const PALETT = ['#E0A23B', '#E07A9B', '#5B8DEF', '#9B7BEA', '#3FB27F', '#E8834A', '#2CB5C9'];
@@ -1959,9 +1959,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     .hp .av { width:38px; height:38px; margin:0 0 4px !important; position:relative; } .hp b { font-size:12.5px; font-weight:800; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .hp small { font-size:10.5px; font-weight:700; color:var(--dim); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; } .hp .hp-var { font-size:11px; font-weight:800; color:var(--text); }
     .hp.hemma .hp-var { color:var(--ok); } .hp .hp-tid { display:inline-flex; align-items:center; gap:2px; } .hp.hemma { background:color-mix(in srgb, var(--ok) 9%, var(--yta2)); }
-    .av { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:800; background:var(--yta3) center/cover; color:var(--dim);
+    :where(.avatarer, .hp) .av { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:800; background:var(--yta3) center/cover; color:var(--dim);
       box-shadow:0 0 0 3px var(--yta); margin-right:-8px; position:relative; }
-    .av.hemma::after { content:''; position:absolute; right:0; bottom:0; width:11px; height:11px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 2.5px var(--yta); }
+    :where(.avatarer, .hp) .av.hemma::after { content:''; position:absolute; right:0; bottom:0; width:11px; height:11px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 2.5px var(--yta); }
     /* Energi mini */
     .elm-stor { font-size:34px; font-weight:300; letter-spacing:-.05em; line-height:1; }
     .elm-stor small { font-size:12px; font-weight:800; letter-spacing:0; color:var(--svag); margin-left:4px; }
@@ -3952,7 +3952,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (!r) return '';
     const ut = [];
     const dp = r.daggpunkt && S(r.daggpunkt), dpV = dp && tal(r.daggpunkt);
-    if (dp) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.daggpunkt)}"><span>${ik('mdi:water-thermometer-outline', 18)}</span><span class="rum-ext-t"><b>Daggpunkt</b><small>${dpV != null ? grad(dpV) + ' °C' : esc(dp.state)}</small></span></button>`);
+    if (dp) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.daggpunkt)}"><span>${ik('mdi:water-thermometer-outline', 18)}</span><span class="rum-ext-t"><b>Daggpunkt</b><small>${dpV != null ? grad(dpV) + ' °C' : lageTxt(dp)}</small></span></button>`);
     const kr = r.kondensrisk && S(r.kondensrisk);
     if (kr) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.kondensrisk)}"><span>${ik('mdi:weather-rainy', 18)}</span><span class="rum-ext-t"><b>Kondensrisk</b><small>${kr.state === 'on' ? 'Risk just nu' : 'Lugn'}</small></span></button>`);
     const fv = r.frostvakt && S(r.frostvakt);
@@ -4065,9 +4065,9 @@ if (!window.Aura || window.Aura.v !== VER) {
             attr: 'data-a="sida" data-v="hushall"', tgl: d.pumpar.length || d.lampor.length ? `<button class="vxl ${d.badar ? 'pa' : ''}" data-a="spabad" aria-label="Bada"></button>` : '' })); } }
       k.dammar.forEach((x, i) => { const d = S(x.e); if (!d) return;
         const st = d.state, pa = st === 'cleaning' || st === 'returning', b = d.attributes.battery_level ?? tal(x.batteri);
-        const txt = { cleaning: 'Städar', returning: 'På väg hem', docked: 'Laddar', idle: 'Väntar', paused: 'Pausad', error: 'Fel' }[st] || st;
+        const txt = { cleaning: 'Städar', returning: 'På väg hem', docked: 'Laddar', idle: 'Väntar', paused: 'Pausad', error: 'Fel' }[st] || (ej(d) ? 'Ej ansluten' : st);
         rutor.push(enhet({ namn: x.namn || d.attributes.friendly_name || 'Dammsugare', sub: txt + (b != null ? ` · ${Math.round(b)} %` : ''),
-          ikon: 'mdi:robot-vacuum', pa, produkt: A.produkt('robot', st === 'cleaning'), c: '120,200,190', attr: x.popup ? `data-a="popup" data-v="${esc(x.popup)}"` : `data-a="dammval" data-v="${i}" data-sida="hushall"`,
+          ikon: 'mdi:robot-vacuum', pa, av: ej(d), produkt: A.produkt('robot', st === 'cleaning'), c: '120,200,190', attr: x.popup ? `data-a="popup" data-v="${esc(x.popup)}"` : `data-a="dammval" data-v="${i}" data-sida="hushall"`,
           tgl: `<button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="vacuum.${pa ? 'return_to_base' : 'start'}" data-e="${d.entity_id}" aria-label="Starta eller skicka hem"></button>` })); });
       const sp = S(A.valdSpelare(k));
       if (sp) { const pa = sp.state === 'playing';
@@ -4095,7 +4095,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (!vp) return '';
     const [st, sf] = A.varmepumpStatus(vp);
     const kn = (id, rub, fmt) => { const s = id && S(id); if (!s) return ''; const v = tal(id);
-      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
+      const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : lageTxt(s);
       return `<button class="vp-tal" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`; };
     const rader = [kn(vp.varmvatten, 'Varmvatten'), kn(vp.framledning, 'Framledning'),
       kn(vp.elpatron_effekt, 'Elpatron', (v) => v != null ? kr(v, v < 10 ? 1 : 0) + ' kW' : '–')].filter(Boolean);
@@ -4563,7 +4563,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   };
   R.elgraf = (_, k) => {
     const d = A.elData(k);
-    if (!d || !d.timmar.length) { const s = S(k.el);
+    if (!d || !d.timmar.length) { const s = S(k.el); if (s && ej(s)) return kh('mdi:chart-bar', 'Timpris') + tom('Elpriserna svarar inte just nu', 'mdi:chart-bar');
       return kh('mdi:chart-bar', 'Timpris') + tom(`Hittar inga timpriser i ${esc(k.el)}.${s ? ' Sensorn har attributen: ' + esc(Object.keys(s.attributes).join(', ')) + '.' : ' Sensorn finns inte.'} Byt _elpris i mitt_hem till sensorn som har timpriserna.`, 'mdi:chart-bar'); }
     const t = d.timmar, mx = Math.max(...t.map(x => x.p), 0.01) * 1.08, b0 = d.basta ? d.basta.i : -9;
     return kh("mdi:chart-bar", d.imorgon ? "Idag och imorgon" : "Timpris idag", d.imorgonSnitt != null && d.snitt ? (() => { const pr = Math.round((d.imorgonSnitt - d.snitt) / d.snitt * 100);
@@ -5665,7 +5665,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     return ['OK', 'ok'];
   };
   A.vpPrioritetTxt = (id) => {
-    const s = id && S(id); if (!s) return '';
+    const s = id && S(id); if (ej(s)) return '';
     const st = String(s.state || '').toLowerCase();
     if (st === 'heating') return 'Värme';
     if (st === 'hot_water' || st === 'hot water') return 'Varmvatten';
@@ -5677,6 +5677,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (larm && larm.state === 'on') return ['Larm', 'fel'];
     const komp = d.kompressor && S(d.kompressor);
     if (komp) {
+      if (ej(komp)) return ['Offline', ''];
       const st = String(komp.state).toLowerCase();
       if (['on', 'running', 'heat', 'heating', 'compressor'].some(x => st.includes(x))) return ['I drift', 'ok'];
     }
@@ -5685,7 +5686,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.metTile = (id, rub, fmt) => {
     if (!id || !S(id)) return '';
     const v = tal(id), s = S(id);
-    const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : esc(s.state);
+    const txt = fmt ? fmt(v, s) : v != null ? grad(v) + '°' : lageTxt(s);
     return `<button type="button" class="vd-m" data-a="info" data-e="${esc(id)}"><small>${esc(rub)}</small><b>${txt}</b></button>`;
   };
   R.vpdrift = (_, k) => {
@@ -5694,16 +5695,16 @@ if (!window.Aura || window.Aura.v !== VER) {
     const prio = A.vpPrioritetTxt(d.prioritet);
     const kw = d.elpatron_kw && tal(d.elpatron_kw);
     const kwIdag = d.elpatron_idag && tal(d.elpatron_idag);
-    const elpSt = d.elpatron_status && S(d.elpatron_status) ? S(d.elpatron_status).state : '';
+    const elpSt = d.elpatron_status && !ej(S(d.elpatron_status)) ? S(d.elpatron_status).state : '';
     const elpAkt = (kw != null && kw > 0) || (elpSt && String(elpSt).toLowerCase() !== 'off');
     const elpPill = elpAkt
       ? `<span class="pill varn vd-elp">Elpatron ${kw != null ? kr(kw, kw < 10 ? 1 : 0) : '–'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`
-      : `<span class="pill">Elpatron ${kw != null ? kr(kw, 1) : '0'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`;
+      : `<span class="pill">Elpatron ${kw != null ? kr(kw, 1) : '–'} kW · ${kwIdag != null ? kr(kwIdag, 1) : '–'} kWh idag</span>`;
     const met = (id, rub, fmt) => A.metTile(id, rub, fmt);
     const fram = (() => {
       const a = d.framledning && tal(d.framledning), b = d.framledning_beraknad && tal(d.framledning_beraknad);
       if (d.framledning && S(d.framledning)) {
-        const txt = a != null && b != null ? `${grad(a)} / ${grad(b)} °C` : a != null ? `${grad(a)} °C` : esc(S(d.framledning).state);
+        const txt = a != null && b != null ? `${grad(a)} / ${grad(b)} °C` : a != null ? `${grad(a)} °C` : lageTxt(S(d.framledning));
         return `<button type="button" class="vd-m" data-a="info" data-e="${esc(d.framledning)}"><small>Framledning</small><b>${txt}</b></button>`;
       }
       return '';
@@ -5722,8 +5723,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     ].filter(Boolean);
     if (!tiles.length) return kh('mdi:heat-pump-outline', esc(d.titel)) + tom('Inga mätvärden konfigurerade i _vp_drift', 'mdi:heat-pump-off');
     const fot = [];
-    if (d.starter && S(d.starter)) fot.push(`Kompressorstarter: ${tal(d.starter) != null ? Math.round(tal(d.starter)) : esc(S(d.starter).state)}`);
-    if (d.drifttid && S(d.drifttid)) fot.push(`Drifttid (h): ${tal(d.drifttid) != null ? kr(tal(d.drifttid), 1) : esc(S(d.drifttid).state)}`);
+    if (d.starter && S(d.starter)) fot.push(`Kompressorstarter: ${tal(d.starter) != null ? Math.round(tal(d.starter)) : lageTxt(S(d.starter))}`);
+    if (d.drifttid && S(d.drifttid)) fot.push(`Drifttid (h): ${tal(d.drifttid) != null ? kr(tal(d.drifttid), 1) : lageTxt(S(d.drifttid))}`);
     return `<div class="met-kompakt-in"><div class="vd-hdr"><span class="vd-tit">${esc(d.titel)}</span><div class="vd-pills">
         <span class="pill ${sf}">${esc(st)}</span>${prio ? `<span class="pill acc">${esc(prio)}</span>` : ''}${elpPill}
       </div></div>
@@ -6688,7 +6689,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (dom === 'switch') {
       return `<div class="di-rad di-sw"><span>${rub}</span><button type="button" class="di-vxl ${s.state === 'on' ? 'pa' : ''}" data-na="disw" data-e="${esc(id)}" aria-label="Växla"></button></div>`;
     }
-    return `<button class="di-rad" data-na="info" data-e="${esc(id)}">${rub}<span>${esc(s.state)}</span></button>`;
+    return `<button class="di-rad" data-na="info" data-e="${esc(id)}">${rub}<span>${lageTxt(s)}</span></button>`;
   };
   A.dammInstPanel = (k, ix) => {
     document.getElementById('aura-damm-ins')?.remove();
@@ -6770,7 +6771,7 @@ if (!window.Aura || window.Aura.v !== VER) {
         pct = klamp(v / max * 100, 0, 100); txt = st.state + (u ? ' ' + u : timMode ? ' h' : '');
         if (timMode) { lag = pct < 25; krit = pct < 12; } else { lag = v < 30; krit = v < 15; }
       }
-      else { txt = st.state + (u ? ' ' + u : ''); pct = 50; }
+      else { txt = ej(st) ? '–' : st.state + (u ? ' ' + u : ''); pct = ej(st) ? 0 : 50; }
       return `<button class="damm-slit-r ${lag ? 'lag' : ''} ${krit ? 'krit' : ''}" data-a="info" data-e="${esc(id)}">${ik(sd.ikon || 'mdi:progress-wrench', 16)}<span style="flex:1;font-weight:800;font-size:13px">${esc(sd.namn || namn(id))}</span><span class="bar"><i style="width:${pct}%"></i></span><b>${esc(txt)}</b></button>`;
     }).join('');
     const kartaUrl = x.karta ? A.dammKartaUrl(x.karta) : '';
@@ -8011,6 +8012,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       return kl.length ? A.larmFraga(k, kl, rub, vidare) : vidare(); }
     if (a === 'larmkoll') { const kl = A.larmKoll(k); return kl.length && A.larmFraga(k, kl, '', null); }
   };
+  // När fingret lyfts efter ett långt tryck skickar webbläsaren ett klick. Det får inte träffa panelen som just öppnats
+  const svaljKlick = () => { let tid; const sluta = () => { clearTimeout(tid); window.removeEventListener('click', svalj, true); }, svalj = (e) => { e.stopPropagation(); e.preventDefault(); sluta(); }; window.addEventListener('click', svalj, true); tid = setTimeout(sluta, 300); };
   // Lamprutor: tryck = tänd/släck, dra i sidled = dimra, håll inne = mer info
   A.ned = (e, rot) => {
     const knapp = e.target.closest("[data-a]");
@@ -8019,10 +8022,10 @@ if (!window.Aura || window.Aura.v !== VER) {
     const id = t.dataset.dim, r = t.getBoundingClientRect();
     const d = A.drag = { t, id, x0: e.clientX, y0: e.clientY, w: r.width, start: +t.dataset.pct || 0, pct: +t.dataset.pct || 0, dim: t.classList.contains('dim'), flytt: false, lang: false, avbruten: false, hall: A.e.hall, t0: Date.now() };
     try { t.setPointerCapture(e.pointerId); } catch (x) {}
-    d.timer = setTimeout(() => { if (!d.flytt && !d.avbruten) { d.lang = true; A.vibb(18); if (t.classList.contains("dim")) A.ljuspanel(id); else A.info(t, id); } }, A.e.hall ? 900 : 550);
+    d.timer = setTimeout(() => { if (!d.flytt && !d.avbruten) { d.lang = true; A.vibb(18); if (t.classList.contains("dim") || (id.startsWith('light.') && !A.ljus(id).av)) A.ljuspanel(id); else A.info(t, id); } }, A.e.hall ? 900 : 550);
     if (d.hall && d.dim) setTimeout(() => { if (A.drag === d && !d.avbruten) { A.vibb(10); t.classList.add('klardra'); } }, 300);
     const klar = () => { clearTimeout(d.timer); t.onpointermove = t.onpointerup = t.onpointercancel = null; A.drag = null; t.classList.remove('drar', 'klardra');
-      A.ignoreraKlick = true; setTimeout(() => { A.ignoreraKlick = false; }, 60); };
+      A.ignoreraKlick = true; setTimeout(() => { A.ignoreraKlick = false; }, 60); if (d.lang) svaljKlick(); };
     t.onpointermove = (ev) => {
       const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0;
       if (!d.flytt && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { d.avbruten = true; clearTimeout(d.timer); }

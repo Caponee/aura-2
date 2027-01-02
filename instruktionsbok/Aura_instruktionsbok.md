@@ -182,7 +182,7 @@ Så ser den ut:
 
 - **Tryck** på rutan: tänd eller släck.
 - **Dra fingret i sidled** på rutan: dimra (bara dimbara lampor).
-- **Tryck på den lilla ikonen** (den har en färgprick) eller **håll inne** på rutan: färgpanelen öppnas med ljusstyrka, varm/kall ton och färg.
+- **Tryck på den lilla ikonen** (den har en färgprick) eller **håll inne** på rutan: färgpanelen öppnas med ljusstyrka, varm/kall ton och färg. En lampa utan dimmer har ingen färgprick, men håller du inne på rutan öppnas samma panel med av och på.
 - **Pennan** i panelen byter namn på lampan, se 9.3.3.
 
 ---
@@ -878,7 +878,7 @@ Går kartan trögt på en äldre surfplatta: öppna **Visning** och välj **Lät
 
 Rum, lampor, pluggar, termostater, givare, scener, högtalare och allt annat kan få ett eget namn i Aura.
 
-- **Snabbt:** tryck på pluggen eller mätaren och sedan på **pennan** bredvid namnet. På en lampa öppnar du färgpanelen, där sitter pennan högst upp.
+- **Snabbt:** tryck på pluggen eller mätaren och sedan på **pennan** bredvid namnet. På en lampa håller du inne på rutan. Pennan sitter högst upp i panelen som öppnas.
 - **Allt på ett ställe:** tryck på **Byt namn** under *System → Utseende*, eller öppna fliken **Namn** i Anpassa Aura. Sök, eller öppna ett rum, och skriv direkt i rutan. Raden under visar vad saken heter i Home Assistant och hur den är just nu, så att du ser vilken plugg som är vilken.
 
 Namnet byts överallt i Aura samtidigt: på rummets sida, under Energi, i historiken, bland batterierna och i 3D-kartan. Det gäller alla skärmar hemma. Mätaren följer med sin plugg: heter pluggen *Kaffemaskinen* heter mätaren *Kaffemaskinen Effekt*.

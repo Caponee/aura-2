@@ -262,7 +262,7 @@ Studion `www/aura/customize.js` styr exakt hur Hem ska se ut, med en levande fö
 - **Utseende:** 24 färgteman i ljust och mörkt, egna teman, form, yta, bakgrund, typsnitt och bilder av hemmet.
 - **Diagram:** åtta diagramstilar, 14 mätare, serier, rutnät, tidsspann och reglage.
 - **Kort och sidor:** vad som visas, i vilken ordning och i hur många kolumner. Dra och släpp på dator, håll och dra på telefon.
-- **Namn:** döp om rum, lampor, pluggar och allt annat. Namnet byts överallt i Aura, också i 3D-kartan. I Hem räcker det att trycka på pluggen och sedan på pennan.
+- **Namn:** döp om rum, lampor, pluggar och allt annat. Namnet byts överallt i Aura, också i 3D-kartan. I Hem räcker det att trycka på pluggen, eller hålla inne på lampan, och sedan trycka på pennan.
 - **Skärmen:** storlek, rörelser, viloskärm och natt, för just den enhet du sitter vid.
 - **Dela och ångra:** varje ändring kan tas tillbaka, och hela utseendet kan sparas som fil.
 
