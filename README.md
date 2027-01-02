@@ -251,7 +251,63 @@ _buss: sensor.mot_centrum
 
 Med `_rum: []` hämtas rummen och lamporna automatiskt från dina områden i Home Assistant.
 
+**Valfria tillägg (v3.22+):** `_varmepump` (värmepumpskort på Värme), `_forrad` eller extra fält på rum (`daggpunkt`, `kondensrisk`, `frostvakt`), `effekt:` på uttag i `_rum`, utökad `_dammsugare` (`slitdelar`, `rum`, `installningar`, live `karta`), och `_notiser` med klocka i topplisten. Se kommenterade exempel i [`dashboard/aura_dashboard.yaml`](dashboard/aura_dashboard.yaml).
+
 📖 **Den fullständiga guiden**, med alla inställningar, lampbilder, ikoner och felsökning, finns i [`Aura_instruktionsbok.md`](instruktionsbok/Aura_instruktionsbok.md).
+
+## 🎛️ Anpassa Aura
+
+Studion `www/aura/customize.js` styr exakt hur Hem ska se ut, med en levande förhandsvisning av din egen dashboard bredvid. Inget ändras hemma förrän du trycker **Spara**.
+
+- **Utseende:** 24 färgteman i ljust och mörkt, egna teman, form, yta, bakgrund, typsnitt och bilder av hemmet.
+- **Diagram:** åtta diagramstilar, 14 mätare, serier, rutnät, tidsspann och reglage.
+- **Kort och sidor:** vad som visas, i vilken ordning och i hur många kolumner. Dra och släpp på dator, håll och dra på telefon.
+- **Skärmen:** storlek, rörelser, viloskärm och natt, för just den enhet du sitter vid.
+- **Dela och ångra:** varje ändring kan tas tillbaka, och hela utseendet kan sparas som fil.
+
+Det du sparar som administratör gäller hela hemmet och ligger i Home Assistant. Val för skärmen ligger i den enhetens webbläsare.
+
+Stilmotorn finns i `www/aura/stil.js` och kopieras in i `motor.js`, `customize.js` och `karta3d.js`. Ändra alltid i `stil.js` och kör sedan:
+
+```bash
+node scripts/bygg-stil.mjs            # kopierar in stilmotorn
+node scripts/test-stil.mjs            # alla val, färgteman, diagram och mätare
+node scripts/test-customize-parse.mjs # studion och äldre sparade val
+```
+
+## 🏠 3D-kartan
+
+`www/aura/karta3d.js` visar hemmet i 3D med riktiga material och uträknat ljus. På dagen faller solen in med mjuka skuggor, och på kvällen lyser just de lampor som är tända hemma.
+
+- **Tryck på en lampa** för att tända eller släcka. Ljuset i bilden ändras direkt.
+- **Tryck på ett rum** för lampor med reglage, värme, uttag, vattenskydd och historik.
+- **Dra, nyp och vrid** för att se dig omkring. Ett plan i taget eller båda, snett uppifrån eller rakt ovanifrån.
+- **Ljuset följer solen**, eller står kvar på Dag eller Kväll.
+- **Foto-vyn** (`_lage: foto`) visar en färdig bild av hemmet direkt och går sedan över i det levande ljuset.
+- Färger och typsnitt följer det du valt i Anpassa Aura.
+
+Modellen, rummen och lamporna ligger i din egen dashboard, aldrig i motorn:
+
+```yaml
+type: custom:button-card
+variables:
+  _lage: 3d                 # 3d eller foto
+  _modell: mitt-hem-3d      # dashboarden som har modellen i en mall, som _glbGz (GLB, gzip, base64)
+  _bilder: mitt-hem-foto    # valfritt: dashboarden med stilbilderna _plan1 och _plan2
+  _karta:                   # eller adressen till en dashboard som redan har den
+    recept: { 1: 'gv4w2s', 2: 'gv3b2' }   # ett tecken per del i modellen, se KLASS i karta3d.js
+    lampor:
+      1:
+        - { entity: light.exempel_tak, typ: tak, namn: Taklampa, rum: vardagsrum, pos: [0.5, 2.2, 1.0] }
+    rum:
+      - { id: vardagsrum, namn: Vardagsrum, plan: 1, yta: [[-2, 0, 2, 3]], etikett: [0, 0.5, 1.5], klimat: climate.exempel }   # yta: x och z från hörn till hörn
+```
+
+Kartan behöver WebGL 2, som finns i alla nyare webbläsare. Saknas det visar Foto-vyn bilden med lampornas sken i stället.
+
+```bash
+node scripts/test-karta-parse.mjs     # provar motorn med ett påhittat litet hus
+```
 
 ## 📁 Så ligger filerna
 

@@ -47,6 +47,12 @@ button_card_templates:
             - entity: switch.vaggkontakt
               namn: Väggplugg
               ikon: mdi:power-socket-eu
+          # Rumsvy (valfritt – visas när du trycker på rum-pillen på Hem, inte på Översikt):
+          # media: true                         # Spelas nu-kortet i det här rummet
+          # klimat: climate.vardagsrum_termostat # termostat med +/− 0,5 °C
+          # lacka: { entity: binary_sensor.kok_vattenlacka, namn: Diskmaskin }
+          # stad: { entity: vacuum.robot, segment: 2, namn: Kök }  # Dreame-segment
+          # varmepump: true                     # kompakt värmepumpskort (_varmepump)
         - namn: Kök & hall
           bild: kok.webp
           ikon: mdi:silverware-fork-knife
@@ -191,6 +197,48 @@ button_card_templates:
       _varme: []                  # tom = alla climate-entiteter. Annars t.ex. - entity: climate.vardagsrum  /  namn: Värmepumpen  /  typ: luft (luft, vp, golv, element)
       _varme_sank: 2              # hur många grader "Sänk" och förslagen sänker
       _varme_borta_min: 60        # Smart förslag: sänk värmen när ingen varit hemma så här många minuter
+      # Värmepump – eget kort på Värme (lämna bort om du inte vill ha det)
+      # _varmepump:
+      #   namn: Värmepump
+      #   ute: sensor.vp_ute
+      #   framledning: sensor.vp_framledning
+      #   retur: sensor.vp_retur
+      #   varmvatten: sensor.vp_varmvatten
+      #   elpatron_effekt: sensor.vp_elpatron_effekt
+      #   elpatron_idag: sensor.vp_elpatron_idag
+      #   kompressorstarter: sensor.vp_kompressorstarter
+      #   anslutning: binary_sensor.vp_anslutning
+      #   larm: binary_sensor.vp_larm
+      # Förråd / rum utomhus – lägg på ett rum i _rum ELLER som eget block:
+      # _forrad:
+      #   namn: Uteförråd
+      #   daggpunkt: sensor.uteforrad_daggpunkt
+      #   kondensrisk: binary_sensor.uteforrad_kondensrisk
+      #   frostvakt: automation.uteforrad_frostvakt
+      #   frostvakt_namn: Frostvakt 8–10 °C
+      # Effekt per smartplugg – på valfri lampa/uttag i _rum:
+      #   - entity: switch.uttag_1
+      #     effekt: sensor.uttag_1_effekt
+      # Vad som drar mest just nu (Energi-fliken) – sensorer sorterade efter effekt (kW→W automatiskt):
+      # _topp_laster:
+      #   - entity: sensor.uttag_1_effekt
+      #     namn: Vägguttag vardagsrum
+      #   - entity: sensor.vp_elpatron_effekt
+      #     namn: Värmepump elpatron
+      # Batterityp och ungefärlig livslängd i Hushåll → Batterier (matchar entitet eller del av id):
+      # _batteri_info:
+      #   binary_sensor.entredorr_oppning: { typ: "2× AA", livslangd: "~1 år" }
+      #   brandvarnare: { typ: "1× CR2032", livslangd: "~1–2 år" }
+      # Notiser – klocka uppe till höger (false = av). Tom lista = bara persistent_notification från HA.
+      # _notiser:
+      #   - entity: binary_sensor.vp_larm
+      #     namn: Värmepump
+      #     beskrivning: Värmepumpen larmar
+      #     kategori: Värme
+      #     villkor: 'on'          # on / off / unavailable / '> 75' / '< 20' / '!= OK'
+      #     beskrivning: '{state}' # tom eller {state} = visa entitetens aktuella tillstånd
+      #     ikon: mdi:heat-pump-alert
+      #     allvar: fel             # fel, varn, info, ok
 
       # ---------- Säkerhet ----------
       _larm: alarm_control_panel.alarmo
@@ -257,11 +305,28 @@ button_card_templates:
       _kaffe_modell: Siemens EQ900
       _dammsugare: []             # tom = alla robotdammsugare, batteri och karta hittas själv. false = visa ingen
         # Vill du välja själv:
-        # - entity: vacuum.robot_nere
-        #   namn: Undervåningen
-        #   batteri: sensor.robot_nere_batteri   # valfritt, hittas annars på namnet
-        #   karta: camera.robot_nere_karta       # valfritt, hittas annars på namnet
-        #   popup: '#dammsugare'                 # valfritt, egen pop-up (se dashboard/dammsugare_popup.yaml)
+        # - entity: vacuum.robot
+        #   namn: Robot
+        #   batteri: sensor.robot_batteri
+        #   karta: camera.robot_karta  # live karta i kortet (tryck → more-info)
+        #   popup: '#dammsugare'
+        #   slitdelar:
+        #     - entity: sensor.robot_filter
+        #       namn: Filter
+        #       typ: pct              # pct eller tim (timmar kvar)
+        #     - entity: sensor.robot_sidoborste
+        #       namn: Sidoborste
+        #       typ: pct
+        #   rum:                       # flervals-chips: segment → Städa valda (N)
+        #     - namn: Vardagsrum
+        #       segment: 1
+        #     - namn: Kök
+        #       segment: 2
+        #   installningar:             # Inställningar-knapp (Dreame select/number/switch)
+        #     - entity: select.robot_suction_level
+        #       namn: Sugkraft
+        #     - entity: select.robot_mop_mode
+        #       namn: Mopp-läge
       # Spabad (Gecko) – stort kort på Hushåll och en ruta på Hem. Hittas automatiskt via Watercare-väljaren.
       # Ta bort # för att ändra något, eller skriv _spa: false om du inte vill ha kortet.
       # _spa:
@@ -346,27 +411,33 @@ button_card_templates:
       # Snabbstart: en kopia av motorn sparas i enheten, så sidan visas direkt. Nya versioner hämtas i bakgrunden.
       motor: |
         [[[
-          const url = variables._motor_url || '/local/aura/motor.js', W = window;
+          const url = variables._motor_url || '/local/aura/motor.js', W = window, kort = this;
+          // Svarar inte jsDelivr hämtas samma fil direkt från GitHub
+          const reserv = url.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([^@]+)@/, 'https://raw.githubusercontent.com/$1/');
           const kor = (kod, kalla) => { new Function('hass', kod)(hass); W.__auraUrl = url; W.__auraKalla = url + ' · ' + kalla; W.__auraTid = W.__auraTid || { start: W.__auraStart, klar: performance.now(), kalla }; };
           if (W.Aura && W.Aura.render && W.__auraUrl === url) { W.Aura.hass = hass; return true; }
+          // Byts versionen medan sidan är öppen börjar hämtningen om, så att ingen omladdning behövs
+          if (W.__auraSokt !== url) { W.__auraSokt = url; W.__auraProvat = W.__auraHamtat = W.__auraKollat = false; }
           W.__auraStart = W.__auraStart || performance.now();
           let sparad = null; try { sparad = localStorage.getItem('aura.motor'); } catch (e) {}
           if (sparad && !W.__auraProvat) { W.__auraProvat = true; try { kor(sparad, 'sparad kopia'); } catch (e) { sparad = null; } }
           if (!sparad && !W.__auraHamtat) {
             // Första gången (ingen sparad kopia): hämta motorn direkt så att sidan kan visas i samma steg
             W.__auraHamtat = true; W.__auraKollat = true;
-            try {
-              const x = new XMLHttpRequest(); x.open('GET', url, false); x.setRequestHeader('Cache-Control', 'no-cache'); x.send();
-              if (x.status >= 200 && x.status < 300) { try { localStorage.setItem('aura.motor', x.responseText); } catch (e) {} kor(x.responseText, 'nedladdad'); W.__auraFel = ''; }
-              else W.__auraFel = 'HTTP ' + x.status;
-            } catch (e) { W.__auraFel = String((e && e.message) || e); }
+            for (const u of new Set([url, reserv])) {
+              try {
+                const x = new XMLHttpRequest(); x.open('GET', u, false); if (u[0] === '/') x.setRequestHeader('Cache-Control', 'no-cache'); x.send();
+                if (x.status >= 200 && x.status < 300) { try { localStorage.setItem('aura.motor', x.responseText); } catch (e) {} kor(x.responseText, 'nedladdad'); W.__auraFel = ''; break; }
+                W.__auraFel = 'HTTP ' + x.status;
+              } catch (e) { W.__auraFel = String((e && e.message) || e); }
+            }
           }
           if (!W.__auraKollat) {
             // Sparad kopia används – kolla i bakgrunden om motor.js har uppdaterats
             W.__auraKollat = true;
-            fetch(url, { cache: 'no-cache' })
-              .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-              .then(kod => { if (kod !== sparad) { try { localStorage.setItem('aura.motor', kod); } catch (e) {} kor(kod, 'nedladdad'); } })
+            const hamta = (u) => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+            hamta(url).catch(() => hamta(reserv))
+              .then(kod => { if (kod !== sparad) { try { localStorage.setItem('aura.motor', kod); } catch (e) {} kor(kod, 'nedladdad'); if (kort && kort.requestUpdate) kort.requestUpdate('_config', null); } })
               .catch(() => {});
           }
           return !!(W.Aura && W.Aura.render && W.__auraUrl === url);
