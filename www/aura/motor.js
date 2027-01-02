@@ -1765,6 +1765,13 @@ if (!window.Aura || window.Aura.v !== VER) {
     .mq.rullar > span { animation:mqRull var(--t, 9s) ease-in-out infinite alternate; }
     @keyframes mqRull { 0%, 20% { transform:translateX(0); } 80%, 100% { transform:translateX(var(--d, 0)); } }
     @media (prefers-reduced-motion: reduce) { .fs-rull > div, .mq > span { animation:none !important; } }
+    /* Surfplattor med lägre skärm: grafen krymper först, så att knapparna i förslaget och spelaren aldrig klipps */
+    @media (min-width:1000px) and (min-height:580px) and (max-height:900px) {
+      .aura .kol > .klimat { flex:1 0 auto; } .aura .kol > .klimat .kl-graf { flex:1 1 30px; min-height:30px; max-height:96px; }
+      .aura .kol > .forslag, .aura .kol > .mmkort { flex:.5 0 auto; }
+    }
+    @media (min-width:1000px) and (min-height:580px) and (max-height:790px) { .aura .kol > .mmkort .mm-bild { width:56px; height:56px; } .aura .kol > .forslag .forslag-t { font-size:18px; } }
+    @media (min-width:1000px) and (min-height:580px) and (max-height:764px) { .aura .kol > .klimat .kl-graf { flex-basis:24px; min-height:24px; } }
     /* ── Media: samma uttryck som Spelas nu-kortet på hem ── */
     .aura .mp-bg { opacity:.32; transition:opacity .8s var(--ease); } .aura .mp.spelar .mp-bg { opacity:.5; }
     .aura .mp-omslag { box-shadow:0 34px 60px -26px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.08); transition:transform .8s var(--fjader); }
@@ -7303,7 +7310,7 @@ if (!window.Aura || window.Aura.v !== VER) {
         A.haChrome.aterstall();
         h.dataset.auraHdrGomd = '1';
         h.style.setProperty('display', 'none', 'important');
-        A.haChrome.header = h;
+        A.haChrome.header = h; A.haChrome._nyHojd = true;
       } else if (!h && !A.haChrome.header) A.haChrome.aterstall();
       const host = ll.host;
       A.haChrome._host = host;
@@ -7321,6 +7328,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     aterstall() {
       const h = A.haChrome.header;
       if (h && h.isConnected) { h.style.removeProperty('display'); delete h.dataset.auraHdrGomd; }
+      if (h) A.haChrome._nyHojd = true;
       A.haChrome.header = null;
       const host = A.haChrome._host;
       if (host && host.isConnected) { host.style.removeProperty('--header-height'); delete host.dataset.auraLlGap; }
@@ -7341,7 +7349,9 @@ if (!window.Aura || window.Aura.v !== VER) {
       if (synlig && ll && !edit) A.haChrome.dolj(ll); else A.haChrome.aterstall();
       const pa = synlig && !edit;
       A.vaggSatt(pa && !!(A.e && A.e.vagg)); if (A.s) A.stilSidan(pa);
-      A.kort.forEach(el => { const r = A.rot(el); if (r) r.classList.toggle('ha-chrome-off', pa); });
+      // När rubrikraden göms eller kommer tillbaka flyttas sidan: mät om höjden, annars blir det en tom remsa längst ner
+      const nyHojd = A.haChrome._nyHojd; A.haChrome._nyHojd = false;
+      A.kort.forEach(el => { const r = A.rot(el); if (r) { r.classList.toggle('ha-chrome-off', pa); if (nyHojd && el.isConnected) A.hojd(r); } });
     }
   };
   A.render = (el, v) => {

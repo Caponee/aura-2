@@ -861,6 +861,18 @@ I studion **Anpassa Aura** väljer du exakt hur Hem ska se ut. Förhandsvisninge
 
 Under **Mer** kan du spara utseendet som en fil, läsa in det på nytt, se allt du har ändrat och återställa.
 
+### 9.3.2 3D-kartan
+
+**3D-kartan** visar hemmet i 3D med riktigt ljus. På kvällen lyser de lampor som är tända hemma.
+
+1. Tryck på en lampa för att tända eller släcka den.
+2. Tryck på ett rum för att styra ljusstyrka, värme och uttag. Tryck utanför för att komma tillbaka.
+3. Dra för att vrida, nyp eller rulla för att zooma. Knappen med ramen visar hela huset igen.
+4. **Auto** låter ljuset följa solen. Välj **Dag** eller **Kväll** om du vill att det ska stå kvar.
+5. Under **Visning** väljer du vilka etiketter och lampknappar som syns, om huset ska vrida sig sakta och hur fin bilden ska vara.
+
+Går kartan trögt på en äldre surfplatta: öppna **Visning** och välj **Lätt** under Bildkvalitet. Hur din egen modell läggs in står i README under ”3D-kartan”.
+
 ### 9.4 Diagnos
 
 Uppe till höger i **System → Utseende** sitter en liten knapp. Den visar versionen (*v2.0.0*) – eller **"2 saknas"** i gult om något i `mitt_hem` pekar på en entitet som inte finns.
