@@ -49,5 +49,19 @@ const mork = (s, h, tid) => STIL.arMorkt(norm(s), h, new Date(`2027-01-01T${tid}
 kolla('klockslag: dag', mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '12:00') === false); kolla('klockslag: natt', mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '23:00') === true && mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '05:00') === true);
 kolla('solen', mork({ lage: 'sol' }, { ...hass, states: { 'sun.sun': { state: 'above_horizon' } } }, '12:00') === false && mork({ lage: 'sol' }, { ...hass, states: { 'sun.sun': { state: 'below_horizon' } } }, '12:00') === true);
 
+// 6. Egna namn: bara riktiga saker, aldrig tomma, och alltid för hela hemmet
+kolla('namnen städas', lika(norm({ namn: { 'switch.kaffe': '  Kaffe   maskinen ', 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'light.a': ' ', 'light.b': 7, 'skräp': 'x', 'Switch.A': 'x' } }).namn, { 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'switch.kaffe': 'Kaffe maskinen' }), norm({ namn: { 'switch.kaffe': '  Kaffe   maskinen ', 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'light.a': ' ', 'light.b': 7, 'skräp': 'x', 'Switch.A': 'x' } }).namn);
+kolla('namn blir högst 40 tecken', norm({ namn: { 'switch.a': 'x'.repeat(90) } }).namn['switch.a'].length === 40);
+{
+  const minne = {}, ls = { getItem: (k) => minne[k] ?? null, setItem: (k, v) => { minne[k] = v; }, removeItem: (k) => { delete minne[k]; } }, ha = [], nyL = () => STIL.Lager({ ls, hamtaHass: () => ({ callWS: async (m) => { ha.push(m.value); return null; } }), andrad: () => {} });
+  let L = nyL(); await L.sparaHus({ radie: 12 }); await L.bytNamn('switch.a', 'Kaffe'); L = nyL();
+  kolla('ett namn sparas i Home Assistant och finns kvar efter omstart', ha.at(-1).u.namn['switch.a'] === 'Kaffe' && L.gallande().namn['switch.a'] === 'Kaffe');
+  L.prova({ ...L.gallande(), radie: 24 }); await L.bytNamn('rum:Kök', 'Köket');
+  kolla('namn som byts medan något är på prov syns direkt, och provet ligger kvar', L.gallande().radie === 24 && L.gallande().namn['rum:Kök'] === 'Köket' && L.hus.u.radie === 12, [L.gallande(), L.hus.u]);
+  L.prova(null); L.egenSkarm(true); await L.sparaSkarm({ ...L.sparat(), radie: 30, namn: { 'switch.a': 'Te' } });
+  kolla('en skärm med eget utseende delar namnen med huset', L.gallande().radie === 30 && lika(L.hus.u, { radie: 12, namn: { 'switch.a': 'Te' } }) && lika(L.enhet.u, { radie: 30 }), [L.hus.u, L.enhet.u]);
+  await L.bytNamn('switch.a', ''); kolla('tomt namn tar tillbaka det ursprungliga', lika(L.hus.u, { radie: 12 }), L.hus.u);
+}
+
 if (fel.length) { console.error(fel.slice(0, 40).join('\n') + `\n${fel.length} fel`); process.exit(1); }
 console.log(`stil OK: ${Object.keys(SCHEMA).length + Object.keys(ENHET).length} val, ${STIL.PALETTER.length} färgteman, sämsta kontrast ${(samst * 100).toFixed(0)} % av kravet`);

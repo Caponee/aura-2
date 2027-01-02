@@ -5,7 +5,7 @@
    Mount: custom:button-card → window.AuraKarta.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
 const AURA_KARTA = (() => {
-  const VER = '1.0.1', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
+  const VER = '1.1.0', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
   const klamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t, mjuk = (t) => { t = klamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const linj = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => linj(parseInt(h.slice(i, i + 2), 16) / 255));
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -517,6 +517,8 @@ const STIL = (() => {
     // Sidor, rum och genvägar
     sidordning: LISTA(SIDOR), sidDolda: LISTA(SIDOR), sidNamn: KARTA(18), sidIkon: KARTA(60), start: VAL('senaste', 'senaste', ...SIDOR), genvagar: { typ: 'genvagar', d: [] },
     rumOrdning: VAL('installd', 'installd', 'az', 'egen'), rumLista: { typ: 'fria', d: [] }, rumDolda: { typ: 'fria', d: [] },
+    // Egna namn på prylar och rum. Nyckeln är prylens entitet, rum:<namnet i dashboarden> eller sak:<värmepump, elbil, spabad>
+    namn: { typ: 'namn', d: {}, max: 40 },
     aktivitet: JA(false), haFarger: VAL('av', 'av', 'aura', 'alltid'),
   };
   // Det som bara gäller skärmen man sitter vid
@@ -527,6 +529,7 @@ const STIL = (() => {
   };
   const PID = /^(egen:[a-z0-9]{1,16}|[a-z]{2,16})$/;
   const BILD = /^(\/|https?:\/\/)[^\s"'()<>\\]{1,400}$/;
+  const NAMNID = /^((rum|sak):.{1,60}|[a-z_]+\.[a-z0-9_]{1,200})$/;
   const KOLLA = {
     val: (v, f) => { const n = typeof f.d === 'number' && v != null && v !== '' ? +v : v; return f.l.includes(n) ? n : f.d; },
     tal: (v, f) => { if (v == null || v === '') return f.tomt ? null : f.d; const n = +v; return isNaN(n) ? f.d : klamp(Math.round(n / f.steg) * f.steg, f.min, f.max); },
@@ -542,6 +545,7 @@ const STIL = (() => {
     bredder: (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => klamp(Math.round((+x || 1) * 4) / 4, 0.5, 3)) : []),
     farger: (v, f) => (Array.isArray(v) ? v.map((x) => KOLLA.farg(x)).filter(Boolean).slice(0, f.max) : []),
     karta: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const [n, x] of Object.entries(v)) if (SIDOR.includes(n) && typeof x === 'string' && x.trim()) o[n] = x.trim().slice(0, f.max); return o; },
+    namn: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(v).filter((x) => NAMNID.test(x)).sort().slice(0, 300)) { const x = typeof v[n] === 'string' ? v[n].replace(/\s+/g, ' ').trim().slice(0, f.max).trim() : ''; if (x) o[n] = x; } return o; },
     palett: (v) => (typeof v === 'string' && PID.test(v) && (PAL[v] || v.startsWith('egen:')) ? v : ''),
     matare: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(SORTER)) if (MATARE.includes(v[n])) o[n] = v[n]; return o; },
     bgsidor: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of SIDOR) { const x = v[n]; if (!x || typeof x !== 'object') continue; if (x.farg && HEX.test(x.farg)) o[n] = { farg: x.farg.toUpperCase() }; else if (typeof x.bild === 'string' && x.bild) o[n] = { bild: x.bild.slice(0, 400) }; } return o; },
@@ -916,25 +920,31 @@ const STIL = (() => {
     const gammalt = () => { let g = null, t = txt('aura.tema'); try { g = JSON.parse(txt('aura_custom_ui_v1') || 'null'); } catch (e) {} if (!t) { const d = las('aura_shared_theme_v1'); t = (d && d.mode) || ''; } return bara(franGammal(g, String(t))); };
     const start = () => { const h = las(LS.hus); return h && h.u ? { t: +h.t || 0, u: h.u } : { t: 0, u: gammalt() }; };
     L.hus = start(); L.enhet = las(LS.enhet) || {};
-    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? p : null; };
+    // Egna namn gäller alltid hela hemmet, också på en skärm med eget utseende
+    const utanNamn = ({ namn, ...u }) => u, egen = () => (L.enhet.eget && L.enhet.u ? { ...L.enhet.u, namn: L.hus.u.namn } : L.hus.u);
+    // Provet har egna namn bara om man ändrat några i det, annars följer det husets
+    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? { ...p, u: { ...p.u, namn: p.namn || L.hus.u.namn } } : null; };
     // Det som gäller på den här skärmen just nu: utkast (studions förhandsvisning) → prov → egen skärm → huset
-    L.gallande = () => { const p = L.utkast || (L.provar() || {}).u; return norm(p ? p : L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u); };
-    L.sparat = () => norm(L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u);
+    L.gallande = () => norm(L.utkast || (L.provar() || {}).u || egen());
+    L.sparat = () => norm(egen());
     L.enhetVal = () => normEnhet(L.utkastEnhet || L.enhet.v);
     const ta = (v, kalla) => { if (!v || v.v !== VERSION || !v.u || typeof v.u !== 'object') return; const t = +v.t || 0; L.kalla = kalla; if (t <= L.hus.t && lika(v.u, L.hus.u)) return; if (t < L.hus.t) return; L.hus = { t, u: bara(v.u) }; skriv(LS.hus, { v: VERSION, ...L.hus }); andrad(); };
     L.koppla = () => { const h = hamtaHass(); if (!h || !h.connection || !h.connection.subscribeMessage || L._ansl === h.connection) return; L._ansl = h.connection;
       const pren = (typ, kalla) => { try { Promise.resolve(h.connection.subscribeMessage((m) => ta(m && m.value, kalla), { type: typ, key: NYCKEL })).catch(() => {}); } catch (e) {} };
       pren('frontend/subscribe_system_data', 'hus'); pren('frontend/subscribe_user_data', 'person'); };
     // Sparar för alla skärmar. Går det inte (bara administratörer får ändra för huset) sparas valet på den egna inloggningen
-    L.sparaHus = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); skriv(LS.prov, null); andrad();
+    const husets = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); andrad();
       if (!h || !h.callWS) return 'enhet';
       try { await h.callWS({ type: 'frontend/set_system_data', key: NYCKEL, value: v }); L.kalla = 'hus'; return 'hus'; } catch (e) {}
       try { await h.callWS({ type: 'frontend/set_user_data', key: NYCKEL, value: v }); L.kalla = 'person'; return 'person'; } catch (e) { return 'enhet'; } };
-    L.sparaSkarm = (u) => { L.enhet = { ...L.enhet, eget: true, u: bara(u) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); andrad(); return 'enhet'; };
-    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || L.hus.u : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.spara = (u) => (L.enhet.eget ? Promise.resolve(L.sparaSkarm(u)) : L.sparaHus(u));
+    L.sparaHus = (u) => { skriv(LS.prov, null); return husets(u); };
+    L.sparaSkarm = async (u) => { const n = norm(u).namn; L.enhet = { ...L.enhet, eget: true, u: utanNamn(bara(u)) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); if (lika(n, norm(L.hus.u).namn)) andrad(); else await husets({ ...L.hus.u, namn: n }); return 'enhet'; };
+    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || utanNamn(L.hus.u) : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
+    L.spara = (u) => (L.enhet.eget ? L.sparaSkarm(u) : L.sparaHus(u));
+    // Byter ett namn direkt, utan att röra det man just nu har på prov. Tomt namn = tillbaka till det ursprungliga
+    L.bytNamn = (n, x) => { const satt = (o) => ({ ...o, namn: { ...o.namn, [n]: x || '' } }), p = las(LS.prov); if (p && p.namn) skriv(LS.prov, satt(p)); return husets(satt(L.hus.u)); };
     L.sparaEnhet = (v) => { L.enhet = { ...L.enhet, v: baraEnhet(v) }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.prova = (u) => { skriv(LS.prov, u ? { t: Date.now(), u: bara(u) } : null); andrad(); };
+    L.prova = (u) => { const n = norm(u).namn; skriv(LS.prov, u ? { t: Date.now(), u: utanNamn(bara(u)), ...(lika(n, norm(L.hus.u).namn) ? {} : { namn: n }) } : null); andrad(); };
     L.synk = (n) => { if (n && !Object.values(LS).includes(n)) return; const h = las(LS.hus); if (h && h.u) L.hus = { t: +h.t || 0, u: h.u }; L.enhet = las(LS.enhet) || {}; andrad(); };
     return L;
   };
@@ -948,7 +958,7 @@ const STIL = (() => {
   // ── Kartans utseende. Färgerna (--text, --acc …) kommer från Anpassa Aura ──
   const KARTCSS = `
     .ak, .ak * { box-sizing:border-box; }
-    .ak { position:relative; width:100%; height:100vh; height:100dvh; min-height:320px; overflow:hidden; background:var(--sbg); color:var(--text); font-family:var(--font); font-size:14px; line-height:1.25; text-align:left; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --uv:max(16px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px))); --uh:max(16px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px))); --ut:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --un:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+    .ak { position:relative; width:100%; height:100vh; height:100dvh; min-height:320px; overflow:hidden; background:var(--sbg); color:var(--text); font-family:var(--font); font-size:14px; line-height:1.25; text-align:left; white-space:normal; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; --ease:cubic-bezier(.22,1,.36,1); --fjader:cubic-bezier(.34,1.56,.64,1); --uv:max(16px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px))); --uh:max(16px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px))); --ut:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --un:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
     :where(.ak) button { font:inherit; color:inherit; border:0; background:none; padding:0; margin:0; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
     .ak button:focus-visible, .ak input:focus-visible, .ak-scen:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
     .ak ha-icon { --mdc-icon-size:20px; width:20px; height:20px; display:inline-flex; flex:none; }
@@ -1017,7 +1027,7 @@ const STIL = (() => {
     .ak-klimat { display:flex; align-items:center; gap:14px; padding:14px 14px 14px 18px; border-radius:calc(22px * var(--rk)); background:var(--yta2); } .ak-klimat > div:first-child { flex:1; min-width:0; } .ak-klimat strong { display:block; font-size:38px; font-weight:200; letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; } .ak-klimat em { display:block; margin-top:7px; font-style:normal; font-size:12px; font-weight:700; color:var(--dim); } .ak-klimat em.varm { color:var(--acc); }
     .ak-steg { display:flex; align-items:center; gap:4px; } .ak-steg span { min-width:58px; text-align:center; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; } .ak-steg button { width:42px; height:42px; border-radius:min(50%, var(--rp)); background:var(--yta3); display:grid; place-items:center; transition:transform .25s var(--fjader); } .ak-steg button:active { transform:scale(.88); }
     .ak-rut { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } .ak-rut > div { padding:12px 13px; border-radius:calc(18px * var(--rk)); background:var(--yta2); min-width:0; } .ak-rut span { display:block; font-size:11.5px; font-weight:700; color:var(--dim); } .ak-rut b { display:block; margin-top:4px; font-size:17px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
-    .ak-knr { display:flex; gap:8px; } .ak-knr button, .ak-mer { flex:1; min-height:44px; padding:0 12px; border-radius:calc(16px * var(--rk)); background:var(--yta2); font-size:13px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; gap:7px; } .ak-knr button:active, .ak-mer:active { transform:scale(.97); } .ak-knr .prim { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); color:var(--acc-ink); } .ak-mer { width:100%; margin-top:8px; } .ak-blad > .ak-mer { margin-top:20px; } .ak-not { margin:10px 2px 0; font-size:12px; font-weight:600; line-height:1.45; color:var(--dim); }
+    .ak-knr { display:flex; gap:8px; } .ak-knr button, .ak-mer { flex:1; min-height:44px; padding:0 12px; border-radius:calc(16px * var(--rk)); background:var(--yta2); font-size:13px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; gap:7px; } .ak-knr button:active, .ak-mer:active { transform:scale(.97); } .ak-knr .prim { background:linear-gradient(135deg, var(--acc2), var(--acc) 70%); color:var(--acc-ink); } .ak-mer { width:100%; margin-top:8px; } .ak-blad > .ak-mer { margin-top:20px; } .ak-blad > .ak-mer + .ak-mer { margin-top:8px; } .ak-not { margin:10px 2px 0; font-size:12px; font-weight:600; line-height:1.45; color:var(--dim); }
 
     .ak-tips { position:absolute; z-index:5; left:50%; bottom:calc(var(--un) + 74px); transform:translateX(-50%); padding:9px 16px; border-radius:99px; font-size:12.5px; font-weight:700; white-space:nowrap; pointer-events:none; animation:akTips .6s var(--ease) 1.2s both; transition:opacity .4s; } .ak-tips.bort { opacity:0; } .ak.smal .ak-tips { bottom:calc(var(--un) + 160px); font-size:11.5px; padding:8px 13px; } @keyframes akTips { from { opacity:0; } }
     /* Medan huset hämtas och ljuset räknas ut */
@@ -1084,7 +1094,7 @@ const STIL = (() => {
   const STILKAMERA = [30, -0.2, 0.5737, 20, 0, 0.8, 0];
 
   const Karta = (kort, v) => {
-    const C = v._karta || {}, foto = v._lage === 'foto', RUM = C.rum || [], rumAv = (id) => RUM.find((r) => r.id === id), PLANER = Object.keys(C.lampor || { 1: [], 2: [] }).map(Number), LANK = { hem: '/hem-aura2', foto: '/hem-3d-foto', karta: '/hem-3d', studio: '/hem-anpassa', ...(C.lankar || {}), ...(v._lankar || {}) };
+    const C = v._karta || {}, foto = v._lage === 'foto', medGrund = (x) => ({ ...x, grund: x.namn || '' }), RUM = (C.rum || []).map((r) => ({ ...medGrund(r), uttag: (r.uttag || []).map(medGrund), lacka: (r.lacka || []).map(medGrund), pump: r.pump && medGrund(r.pump) })), rumAv = (id) => RUM.find((r) => r.id === id), PLANER = Object.keys(C.lampor || { 1: [], 2: [] }).map(Number), LANK = { hem: '/hem-aura2', foto: '/hem-3d-foto', karta: '/hem-3d', studio: '/hem-anpassa', ...(C.lankar || {}), ...(v._lankar || {}) };
     const val = { plan: 1, ljus: 'auto', etik: 'allt', knappar: true, snurr: false, kval: 'auto', ...las() }, spara = () => { try { localStorage.setItem(MINNE, JSON.stringify(val)); } catch (e) {} }; if (foto && !val.plan) val.plan = 1;
     const K = { kort, rot: null, hass: null, mork: false }, op = {}; let S = null, B = 0, H = 0, vy = 'iso', rord = false, valt = null, blad = null, tillbaka = null, dod = false, patch = [], ramT = 0;
     const plY = (nr) => (S && S.planer[nr] ? S.planer[nr].y : 0), syns = (nr) => (val.plan ? nr === val.plan : true);
@@ -1109,7 +1119,7 @@ const STIL = (() => {
     const ent = (id) => (id && K.hass && K.hass.states[id]) || null;
     const lage = (id) => { const s = ent(id), a = (s && s.attributes) || {}, finns = !!s && s.state !== 'unavailable' && s.state !== 'unknown', bri = a.brightness != null ? a.brightness / 255 : 1; let o = op[id];
       if (o && (performance.now() > o.slut || (!o.hall && s !== o.s && finns && (s.state === 'on') === o.pa && (o.niva == null || !o.pa || Math.abs(bri - o.niva) < 0.03)))) { delete op[id]; o = null; } return { a, finns, pa: o ? o.pa : finns && s.state === 'on', niva: o && o.niva != null ? o.niva : bri, dimbar: (a.supported_color_modes || []).some((m) => m !== 'onoff') }; };
-    const LAMPOR = PLANER.flatMap((nr) => (C.lampor[nr] || []).map((l, i) => ({ ...l, plan: nr, i }))), UTTAG = RUM.flatMap((r) => (r.uttag || []).map((u) => ({ ...u, rum: r.id, plan: r.plan })));
+    const LAMPOR = PLANER.flatMap((nr) => (C.lampor[nr] || []).map((l, i) => ({ ...medGrund(l), plan: nr, i }))), UTTAG = RUM.flatMap((r) => r.uttag.map((u) => ({ ...u, rum: r.id, plan: r.plan }))), CHIPV = (C.chips || []).map(medGrund);
     const rumLage = (r) => { const k = ent(r.klimat), t = k ? tal(k.attributes.current_temperature) : tal((ent(r.temp) || {}).state), pa = LAMPOR.filter((l) => l.rum === r.id && lage(l.entity).pa).length, ut = UTTAG.filter((u) => u.rum === r.id && lage(u.entity).pa).length, larm = (r.lacka || []).some((x) => (ent(x.entity) || {}).state === 'on') || (r.pump && (ent(r.pump.larm) || {}).state === 'on'); return { temp: t, pa, ut, larm: !!larm }; };
     const kanna = () => { if (lager.enhetVal().haptik) W.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); }, tjanst = (dom, namn, data) => { try { return Promise.resolve(K.hass.callService(dom, namn, data)); } catch (e) { return Promise.reject(e); } };
     const merInfo = (id) => kort.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
@@ -1118,10 +1128,17 @@ const STIL = (() => {
     const vaxla = (id, pa = !lage(id).pa) => { if (!lage(id).finns) return merInfo(id); kanna(); styr(id, pa, null); tjanst(id.split('.')[0], pa ? 'turn_on' : 'turn_off', { entity_id: id }).catch(angra(id)); };
     const dimma = (id, niva, klar) => { const nu = performance.now(), f = op[id]; if (!klar && f && f.hall && nu - f.skickat < 320) { f.niva = niva; f.slut = nu + 4500; return uppdatera(); } styr(id, niva > 0, niva, { hall: !klar, skickat: nu }); tjanst('light', niva > 0 ? 'turn_on' : 'turn_off', niva > 0 ? { entity_id: id, brightness: Math.max(1, Math.round(niva * 255)) } : { entity_id: id }).catch(angra(id)); };
 
+    // ── Egna namn från Anpassa Aura. "grund" är namnet i dashboarden ──
+    const dop = () => { const N = lager.gallande().namn || {}, s = JSON.stringify(N); if (K.namnS === s) return false; K.namnS = s; const rum = new Map(Object.keys(N).filter((k) => k.startsWith('rum:')).map((k) => [k.slice(4).toLowerCase(), N[k]]));
+      for (const r of RUM) { r.namn = rum.get(r.grund.toLowerCase()) || r.grund; for (const x of r.lacka) x.namn = N[x.entity] || x.grund; if (r.pump) r.pump.namn = N['sak:varmepump'] || r.pump.grund; } for (const x of [...LAMPOR, ...UTTAG, ...CHIPV]) x.namn = N[x.entity] || x.grund; return true; };
+    const markNamn = (l) => { const r = rumAv(l.rum); return `${r ? r.namn + ' · ' : ''}${l.namn}`; }, chipNamn = (c, r) => (!r ? c.namn : !c.grund || c.grund === r.grund ? r.namn : r.pump && c.grund === r.pump.grund ? r.pump.namn : c.namn); dop();
+    const namnUt = () => { for (const x of ETIK) { text(x.e.firstChild, x.r.namn); x.b = 0; } for (const { l, e } of MARK) { e.title = markNamn(l); e.setAttribute('aria-label', e.title); } for (const { c, r, e, k } of CHIPS) { text(e.querySelector('b'), chipNamn(c, r)); text(k.firstChild, chipNamn(c, r)); } for (const { r, k } of KORT) text(k.firstChild, r.namn);
+      if (blad) { const y = ark.scrollTop; patch = []; iHand = null; ark.textContent = ''; BLAD[blad.typ](blad); for (const f of patch) f(); ark.scrollTop = y; } };
+
     // ── Etiketter, lampknappar, chips och telefonens rumsrad ──
     const ETIK = RUM.filter((r) => r.etikett).map((r) => { const e = skapa('button', 'ak-e ak-gl', `<span class="n">${esc(r.namn)}</span><span class="t"></span><i class="p"></i>`); e.dataset.a = 'rum'; e.dataset.v = r.id; lEtik.append(e); return { r, e, t: e.children[1], p: e.children[2], ox: 0, oy: 0, b: 0, h: 0, trang: false, vikt: (r.klimat || r.temp ? 1000 : 0) + (LAMPOR.some((l) => l.rum === r.id) ? 200 : 0) + (r.yta || []).reduce((a, q) => a + (q[2] - q[0]) * (q[3] - q[1]), 0) }; });
-    const MARK = [...LAMPOR, ...UTTAG.filter((u) => u.pos)].map((l) => { const e = skapa('button', 'ak-m' + (l.typ ? '' : ' uttag'), '<i></i>'), r = rumAv(l.rum); e.dataset.a = 'vaxla'; e.dataset.v = l.entity; e.title = `${r ? r.namn + ' · ' : ''}${l.namn}`; e.setAttribute('aria-label', e.title); lMark.append(e); return { ...l, e, p: l.pos }; });
-    const CHIPS = (C.chips || []).map((c) => { const r = c.rum && rumAv(c.rum), namn = c.namn || (r && r.namn) || '', gor = () => (c.typ === 'robot' ? oppna({ typ: 'robot', c }) : valjRum(c.rum)), e = knapp('ak-chip ak-gl', `${ikon(c.ikon || 'mdi:home-outline')}<b>${esc(namn)}</b><span class="t"></span>`, gor), k = knapp('ak-r ak-gl', `<span class="n">${esc(namn)}</span><span class="t"></span>`, gor); fot.append(e); return { c, r, e, k }; });
+    const MARK = [...LAMPOR, ...UTTAG.filter((u) => u.pos)].map((l) => { const e = skapa('button', 'ak-m' + (l.typ ? '' : ' uttag'), '<i></i>'); e.dataset.a = 'vaxla'; e.dataset.v = l.entity; e.title = markNamn(l); e.setAttribute('aria-label', e.title); lMark.append(e); return { ...l, l, e, p: l.pos }; });
+    const CHIPS = CHIPV.map((c) => { const r = c.rum && rumAv(c.rum), namn = chipNamn(c, r), gor = () => (c.typ === 'robot' ? oppna({ typ: 'robot', c }) : valjRum(c.rum)), e = knapp('ak-chip ak-gl', `${ikon(c.ikon || 'mdi:home-outline')}<b>${esc(namn)}</b><span class="t"></span>`, gor), k = knapp('ak-r ak-gl', `<span class="n">${esc(namn)}</span><span class="t"></span>`, gor); fot.append(e); return { c, r, e, k }; });
     const KORT = RUM.filter((r) => r.plan).map((r) => { const k = knapp('ak-r ak-gl', `<span class="n">${esc(r.namn)}</span><span class="t"></span><span class="l" hidden>${ikon('mdi:lightbulb')}<span></span></span>`, () => valjRum(r.id)); remsa.append(k); return { r, k }; }); CHIPS.forEach((c) => remsa.append(c.k));
 
     // ── Uppdatering: körs vid varje ändring i Home Assistant och rör bara det som ändrats ──
@@ -1137,7 +1154,7 @@ const STIL = (() => {
       for (const f of patch) f(); K.etikNy = true; if (S) S.vack(); else lagg(); });
 
     // ── Färger och form från Anpassa Aura. Ljust på dagen och mörkt på kvällen, i den valda paletten ──
-    const nyStil = (K.nyStil = () => { if (!K.hass) return; K.stilad = true; const s = lager.gallande(), e = lager.enhetVal(), dag = !K.mork, nu = new Date(), egen = !s.accent && !s.palett && STIL.HEX.test(v._accent || '') ? { ...s, accent: v._accent, accent2: v._accent2, exakt: true } : s, bas = STIL.aktuell(s, K.hass, v._tema || 'glas', nu).id, id = !dag && s.nattPalett && ['auto', 'sol', 'tid'].includes(s.lage) ? s.nattPalett : s.palett || bas, T = STIL.farger(egen, id, dag), latt = STIL.arLatt(e), g = STIL.genom;
+    const nyStil = (K.nyStil = () => { if (!K.hass) return; K.stilad = true; if (dop()) namnUt(); const s = lager.gallande(), e = lager.enhetVal(), dag = !K.mork, nu = new Date(), egen = !s.accent && !s.palett && STIL.HEX.test(v._accent || '') ? { ...s, accent: v._accent, accent2: v._accent2, exakt: true } : s, bas = STIL.aktuell(s, K.hass, v._tema || 'glas', nu).id, id = !dag && s.nattPalett && ['auto', 'sol', 'tid'].includes(s.lage) ? s.nattPalett : s.palett || bas, T = STIL.farger(egen, id, dag), latt = STIL.arLatt(e), g = STIL.genom;
       const bgD = STIL.blanda('#E4E2DE', STIL.farger(s, id, true).bg, 0.3), bgK = STIL.blanda('#0B0B0F', STIL.farger(s, id, false).bg, 0.5), t = STIL.tokCss({ ...T, glas: false }), yta = dag ? STIL.blanda(T.yta, '#FFFFFF', 0.65) : T.yta;
       const css = `.ak { ${t} --sbg:${dag ? bgD : bgK}; --font:${STIL.TYPSNITT[s.typsnitt][0]}; --rk:${STIL.radieFaktor(s.radie).toFixed(3)}; --rp:${STIL.KNAPP[s.knappform]}; --yta2:${g(T.text, dag ? 0.055 : 0.075)}; --yta3:${g(T.text, dag ? 0.1 : 0.13)}; --glas:${g(yta, latt ? 0.95 : dag ? 0.7 : 0.58)}; --glas2:${g(yta, latt ? 0.98 : dag ? 0.84 : 0.78)}; --glas3:${g(yta, latt ? 0.95 : dag ? 0.86 : 0.7)}; --gkant:${dag ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.11)'}; --gskugga:${dag ? '0 1px 2px rgba(40,32,24,.07), 0 14px 30px -16px rgba(40,32,24,.34)' : '0 14px 32px -16px rgba(0,0,0,.85)'}; --gblur:blur(20px) saturate(170%); --gblur2:blur(34px) saturate(170%); --ljus:#FFBE5C; --ljus-t:${dag ? '#9A5F0C' : '#FFCF86'}; --mring:${dag ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.72)'}; --mfyll:${dag ? 'rgba(70,62,54,.42)' : 'rgba(24,24,32,.55)'}; }`;
       const allt = css + STIL.vaxelCss((x = '') => `.ak .vxl${x}`, s) + STIL.reglageCss(['.ak input[type=range]'], s); if (tok._c !== allt) { tok._c = allt; tok.textContent = allt; stil.textContent = STIL.formCss(KARTCSS, { ...s, radie: 20, knappform: 'pill' }); for (const x of ETIK) x.b = 0; segPlan.nytt(); segLjus.nytt(); }
@@ -1154,7 +1171,7 @@ const STIL = (() => {
     const lampRad = (till, l) => { const { r, under } = rad(till, LAMPIKON[l.typ] || 'mdi:lightbulb', l.namn, l.entity, 'lampa'), v2 = vippa(r, l.namn, l.entity), d = skapa('input'); Object.assign(d, { type: 'range', min: 0, max: 100, step: 1 }); d.setAttribute('aria-label', 'Ljusstyrka ' + l.namn); r.append(d);
       d.oninput = () => { iHand = d; dimma(l.entity, d.value / 100, false); }; d.onchange = () => { iHand = null; dimma(l.entity, d.value / 100, true); };
       patch.push(() => { const q = lage(l.entity); v2(q.pa); text(under, !q.finns ? 'Svarar inte' : !q.pa ? 'Släckt' : q.dimbar ? `Tänd · ${Math.round(q.niva * 100)} %` : 'Tänd'); r.style.setProperty('--mf', cssFarg(lampton(q.a))); d.hidden = !q.dimbar || !q.finns; if (iHand !== d) d.value = q.pa ? Math.round(q.niva * 100) : 0; d.style.setProperty('--v', d.value + '%'); }); };
-    const uttagRad = (till, u) => { const { r, under } = rad(till, /radiator|element/i.test(u.namn) ? 'mdi:radiator' : 'mdi:power-socket-eu', u.namn, u.entity), v2 = vippa(r, u.namn, u.entity); patch.push(() => { const q = lage(u.entity), w = tal((ent(u.effekt) || {}).state); v2(q.pa); text(under, !q.finns ? 'Svarar inte' : (q.pa ? 'På' : 'Av') + (w != null ? ` · ${visaTal(w, w < 100 ? 1 : 0)} W` : '')); }); };
+    const uttagRad = (till, u) => { const { r, under } = rad(till, /radiator|element/i.test(u.grund) ? 'mdi:radiator' : 'mdi:power-socket-eu', u.namn, u.entity), v2 = vippa(r, u.namn, u.entity); patch.push(() => { const q = lage(u.entity), w = tal((ent(u.effekt) || {}).state); v2(q.pa); text(under, !q.finns ? 'Svarar inte' : (q.pa ? 'På' : 'Av') + (w != null ? ` · ${visaTal(w, w < 100 ? 1 : 0)} W` : '')); }); };
     const klimatDel = (id) => { const s = sek('Värme'), k = skapa('div', 'ak-klimat', '<div><strong></strong><em></em></div>'), st = skapa('div', 'ak-steg'), mitt = skapa('span'); let vill = null, t1 = 0; const nu = k.querySelector('strong'), em = k.querySelector('em');
       const steg = (d) => { const a = (ent(id) || {}).attributes || {}, m = vill ?? tal(a.temperature); if (m == null) return merInfo(id); vill = klamp(Math.round((m + d) * 2) / 2, a.min_temp ?? 5, a.max_temp ?? 35); kanna(); uppdatera(); clearTimeout(t1); t1 = setTimeout(() => { tjanst('climate', 'set_temperature', { entity_id: id, temperature: vill }).catch(() => {}); t1 = setTimeout(() => { vill = null; uppdatera(); }, 3000); }, 600); };
       st.append(knapp('', ikon('mdi:minus'), () => steg(-0.5), 'Sänk'), mitt, knapp('', ikon('mdi:plus'), () => steg(0.5), 'Höj')); k.append(st); s.append(k);
@@ -1171,7 +1188,7 @@ const STIL = (() => {
         if (!L.length && !U.length && !r.klimat && !r.temp && !r.pump && !(r.lacka || []).length) ark.append(skapa('p', 'ak-not', 'Det finns inga enheter i det här rummet ännu.')); },
       robot: ({ c }) => { const s = () => ent(c.entity); huvud(c.namn, () => { const q = s(), b = q && q.attributes.battery_level; return [c.text, q ? MATT.lage[q.state] || q.state : 'svarar inte', b != null && `batteri ${b} %`].filter(Boolean).join(' · '); }); const u = sek('Styr'), k = skapa('div', 'ak-knr'), a = knapp('prim', '', () => { const q = s(); kanna(); tjanst('vacuum', q && q.state === 'cleaning' ? 'pause' : 'start', { entity_id: c.entity }).catch(() => {}); }); k.append(a, knapp('', ikon('mdi:home-import-outline') + 'Till dockan', () => { kanna(); tjanst('vacuum', 'return_to_base', { entity_id: c.entity }).catch(() => {}); })); u.append(k, knapp('ak-mer', ikon('mdi:information-outline') + 'Rum och scheman', () => merInfo(c.entity))); patch.push(() => { const q = s(), st = !!q && q.state === 'cleaning', n = st ? 'Pausa' : 'Starta'; if (a._n !== n) { a._n = n; a.innerHTML = ikon(st ? 'mdi:pause' : 'mdi:play') + n; } }); },
       visning: () => { huvud('Visning', () => 'Gäller bara den här skärmen'); const v4 = (namn, falt, lista, sen) => { const s = Seg(lista, () => val[falt], (x) => { val[falt] = x; spara(); kanna(); uppdatera(); if (sen) sen(); }, 'bred'); sek(namn).append(s); patch.push(s.nytt); }; v4('Etiketter', 'etik', [['allt', 'Allt'], ['temp', 'Bara grader'], ['av', 'Inga']]); v4('Lampknappar', 'knappar', [[true, 'Visa'], [false, 'Dölj']]); if (!foto) v4('Vrid sakta av sig själv', 'snurr', [[false, 'Av'], [true, 'På']], () => { sist = 0; }); v4('Bildkvalitet', 'kval', [['auto', 'Auto'], ['hog', 'Hög'], ['latt', 'Lätt']], () => { val.autoLatt = false; spara(); omstart(); });
-        ark.append(knapp('ak-mer', ikon('mdi:palette-outline') + 'Färger och form i Anpassa Aura', () => ga(LANK.studio)), skapa('p', 'ak-not', 'Kartan följer paletten, knapparna och typsnittet du har valt i Anpassa Aura. Lätt bildkvalitet passar äldre surfplattor.')); },
+        ark.append(knapp('ak-mer', ikon('mdi:palette-outline') + 'Färger och form i Anpassa Aura', () => ga(LANK.studio)), knapp('ak-mer', ikon('mdi:rename-outline') + 'Byt namn på rum och saker', () => ga(LANK.studio + '#namn')), skapa('p', 'ak-not', 'Kartan följer paletten, knapparna och typsnittet du har valt i Anpassa Aura. Lätt bildkvalitet passar äldre surfplattor.')); },
     };
     const oppna = (vad) => { if (blad && blad.typ === vad.typ && blad.id === vad.id && blad.c === vad.c) return stang(); if (vad.typ !== 'rum') slackRum(); blad = vad; patch = []; iHand = null; ark.textContent = ''; BLAD[vad.typ](vad); rot.classList.add('bladpa'); ark.classList.add('oppen'); ark.scrollTop = 0; ark.style.removeProperty('--dy'); uppdatera(); requestAnimationFrame(() => { uppdatera(); if (!rord) rama(); }); };
     const stang = () => { if (!blad && !valt) return; blad = null; patch = []; rot.classList.remove('bladpa'); ark.classList.remove('oppen'); slackRum(); if (!rord) rama(); uppdatera(); };

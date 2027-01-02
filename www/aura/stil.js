@@ -204,6 +204,8 @@ const STIL = (() => {
     // Sidor, rum och genvägar
     sidordning: LISTA(SIDOR), sidDolda: LISTA(SIDOR), sidNamn: KARTA(18), sidIkon: KARTA(60), start: VAL('senaste', 'senaste', ...SIDOR), genvagar: { typ: 'genvagar', d: [] },
     rumOrdning: VAL('installd', 'installd', 'az', 'egen'), rumLista: { typ: 'fria', d: [] }, rumDolda: { typ: 'fria', d: [] },
+    // Egna namn på prylar och rum. Nyckeln är prylens entitet, rum:<namnet i dashboarden> eller sak:<värmepump, elbil, spabad>
+    namn: { typ: 'namn', d: {}, max: 40 },
     aktivitet: JA(false), haFarger: VAL('av', 'av', 'aura', 'alltid'),
   };
   // Det som bara gäller skärmen man sitter vid
@@ -214,6 +216,7 @@ const STIL = (() => {
   };
   const PID = /^(egen:[a-z0-9]{1,16}|[a-z]{2,16})$/;
   const BILD = /^(\/|https?:\/\/)[^\s"'()<>\\]{1,400}$/;
+  const NAMNID = /^((rum|sak):.{1,60}|[a-z_]+\.[a-z0-9_]{1,200})$/;
   const KOLLA = {
     val: (v, f) => { const n = typeof f.d === 'number' && v != null && v !== '' ? +v : v; return f.l.includes(n) ? n : f.d; },
     tal: (v, f) => { if (v == null || v === '') return f.tomt ? null : f.d; const n = +v; return isNaN(n) ? f.d : klamp(Math.round(n / f.steg) * f.steg, f.min, f.max); },
@@ -229,6 +232,7 @@ const STIL = (() => {
     bredder: (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => klamp(Math.round((+x || 1) * 4) / 4, 0.5, 3)) : []),
     farger: (v, f) => (Array.isArray(v) ? v.map((x) => KOLLA.farg(x)).filter(Boolean).slice(0, f.max) : []),
     karta: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const [n, x] of Object.entries(v)) if (SIDOR.includes(n) && typeof x === 'string' && x.trim()) o[n] = x.trim().slice(0, f.max); return o; },
+    namn: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(v).filter((x) => NAMNID.test(x)).sort().slice(0, 300)) { const x = typeof v[n] === 'string' ? v[n].replace(/\s+/g, ' ').trim().slice(0, f.max).trim() : ''; if (x) o[n] = x; } return o; },
     palett: (v) => (typeof v === 'string' && PID.test(v) && (PAL[v] || v.startsWith('egen:')) ? v : ''),
     matare: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(SORTER)) if (MATARE.includes(v[n])) o[n] = v[n]; return o; },
     bgsidor: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of SIDOR) { const x = v[n]; if (!x || typeof x !== 'object') continue; if (x.farg && HEX.test(x.farg)) o[n] = { farg: x.farg.toUpperCase() }; else if (typeof x.bild === 'string' && x.bild) o[n] = { bild: x.bild.slice(0, 400) }; } return o; },
@@ -603,25 +607,31 @@ const STIL = (() => {
     const gammalt = () => { let g = null, t = txt('aura.tema'); try { g = JSON.parse(txt('aura_custom_ui_v1') || 'null'); } catch (e) {} if (!t) { const d = las('aura_shared_theme_v1'); t = (d && d.mode) || ''; } return bara(franGammal(g, String(t))); };
     const start = () => { const h = las(LS.hus); return h && h.u ? { t: +h.t || 0, u: h.u } : { t: 0, u: gammalt() }; };
     L.hus = start(); L.enhet = las(LS.enhet) || {};
-    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? p : null; };
+    // Egna namn gäller alltid hela hemmet, också på en skärm med eget utseende
+    const utanNamn = ({ namn, ...u }) => u, egen = () => (L.enhet.eget && L.enhet.u ? { ...L.enhet.u, namn: L.hus.u.namn } : L.hus.u);
+    // Provet har egna namn bara om man ändrat några i det, annars följer det husets
+    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? { ...p, u: { ...p.u, namn: p.namn || L.hus.u.namn } } : null; };
     // Det som gäller på den här skärmen just nu: utkast (studions förhandsvisning) → prov → egen skärm → huset
-    L.gallande = () => { const p = L.utkast || (L.provar() || {}).u; return norm(p ? p : L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u); };
-    L.sparat = () => norm(L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u);
+    L.gallande = () => norm(L.utkast || (L.provar() || {}).u || egen());
+    L.sparat = () => norm(egen());
     L.enhetVal = () => normEnhet(L.utkastEnhet || L.enhet.v);
     const ta = (v, kalla) => { if (!v || v.v !== VERSION || !v.u || typeof v.u !== 'object') return; const t = +v.t || 0; L.kalla = kalla; if (t <= L.hus.t && lika(v.u, L.hus.u)) return; if (t < L.hus.t) return; L.hus = { t, u: bara(v.u) }; skriv(LS.hus, { v: VERSION, ...L.hus }); andrad(); };
     L.koppla = () => { const h = hamtaHass(); if (!h || !h.connection || !h.connection.subscribeMessage || L._ansl === h.connection) return; L._ansl = h.connection;
       const pren = (typ, kalla) => { try { Promise.resolve(h.connection.subscribeMessage((m) => ta(m && m.value, kalla), { type: typ, key: NYCKEL })).catch(() => {}); } catch (e) {} };
       pren('frontend/subscribe_system_data', 'hus'); pren('frontend/subscribe_user_data', 'person'); };
     // Sparar för alla skärmar. Går det inte (bara administratörer får ändra för huset) sparas valet på den egna inloggningen
-    L.sparaHus = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); skriv(LS.prov, null); andrad();
+    const husets = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); andrad();
       if (!h || !h.callWS) return 'enhet';
       try { await h.callWS({ type: 'frontend/set_system_data', key: NYCKEL, value: v }); L.kalla = 'hus'; return 'hus'; } catch (e) {}
       try { await h.callWS({ type: 'frontend/set_user_data', key: NYCKEL, value: v }); L.kalla = 'person'; return 'person'; } catch (e) { return 'enhet'; } };
-    L.sparaSkarm = (u) => { L.enhet = { ...L.enhet, eget: true, u: bara(u) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); andrad(); return 'enhet'; };
-    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || L.hus.u : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.spara = (u) => (L.enhet.eget ? Promise.resolve(L.sparaSkarm(u)) : L.sparaHus(u));
+    L.sparaHus = (u) => { skriv(LS.prov, null); return husets(u); };
+    L.sparaSkarm = async (u) => { const n = norm(u).namn; L.enhet = { ...L.enhet, eget: true, u: utanNamn(bara(u)) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); if (lika(n, norm(L.hus.u).namn)) andrad(); else await husets({ ...L.hus.u, namn: n }); return 'enhet'; };
+    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || utanNamn(L.hus.u) : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
+    L.spara = (u) => (L.enhet.eget ? L.sparaSkarm(u) : L.sparaHus(u));
+    // Byter ett namn direkt, utan att röra det man just nu har på prov. Tomt namn = tillbaka till det ursprungliga
+    L.bytNamn = (n, x) => { const satt = (o) => ({ ...o, namn: { ...o.namn, [n]: x || '' } }), p = las(LS.prov); if (p && p.namn) skriv(LS.prov, satt(p)); return husets(satt(L.hus.u)); };
     L.sparaEnhet = (v) => { L.enhet = { ...L.enhet, v: baraEnhet(v) }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.prova = (u) => { skriv(LS.prov, u ? { t: Date.now(), u: bara(u) } : null); andrad(); };
+    L.prova = (u) => { const n = norm(u).namn; skriv(LS.prov, u ? { t: Date.now(), u: utanNamn(bara(u)), ...(lika(n, norm(L.hus.u).namn) ? {} : { namn: n }) } : null); andrad(); };
     L.synk = (n) => { if (n && !Object.values(LS).includes(n)) return; const h = las(LS.hus); if (h && h.u) L.hus = { t: +h.t || 0, u: h.u }; L.enhet = las(LS.enhet) || {}; andrad(); };
     return L;
   };

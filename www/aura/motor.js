@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.29.2";
+const VER = "3.30.0";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -205,6 +205,8 @@ const STIL = (() => {
     // Sidor, rum och genvägar
     sidordning: LISTA(SIDOR), sidDolda: LISTA(SIDOR), sidNamn: KARTA(18), sidIkon: KARTA(60), start: VAL('senaste', 'senaste', ...SIDOR), genvagar: { typ: 'genvagar', d: [] },
     rumOrdning: VAL('installd', 'installd', 'az', 'egen'), rumLista: { typ: 'fria', d: [] }, rumDolda: { typ: 'fria', d: [] },
+    // Egna namn på prylar och rum. Nyckeln är prylens entitet, rum:<namnet i dashboarden> eller sak:<värmepump, elbil, spabad>
+    namn: { typ: 'namn', d: {}, max: 40 },
     aktivitet: JA(false), haFarger: VAL('av', 'av', 'aura', 'alltid'),
   };
   // Det som bara gäller skärmen man sitter vid
@@ -215,6 +217,7 @@ const STIL = (() => {
   };
   const PID = /^(egen:[a-z0-9]{1,16}|[a-z]{2,16})$/;
   const BILD = /^(\/|https?:\/\/)[^\s"'()<>\\]{1,400}$/;
+  const NAMNID = /^((rum|sak):.{1,60}|[a-z_]+\.[a-z0-9_]{1,200})$/;
   const KOLLA = {
     val: (v, f) => { const n = typeof f.d === 'number' && v != null && v !== '' ? +v : v; return f.l.includes(n) ? n : f.d; },
     tal: (v, f) => { if (v == null || v === '') return f.tomt ? null : f.d; const n = +v; return isNaN(n) ? f.d : klamp(Math.round(n / f.steg) * f.steg, f.min, f.max); },
@@ -230,6 +233,7 @@ const STIL = (() => {
     bredder: (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => klamp(Math.round((+x || 1) * 4) / 4, 0.5, 3)) : []),
     farger: (v, f) => (Array.isArray(v) ? v.map((x) => KOLLA.farg(x)).filter(Boolean).slice(0, f.max) : []),
     karta: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const [n, x] of Object.entries(v)) if (SIDOR.includes(n) && typeof x === 'string' && x.trim()) o[n] = x.trim().slice(0, f.max); return o; },
+    namn: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(v).filter((x) => NAMNID.test(x)).sort().slice(0, 300)) { const x = typeof v[n] === 'string' ? v[n].replace(/\s+/g, ' ').trim().slice(0, f.max).trim() : ''; if (x) o[n] = x; } return o; },
     palett: (v) => (typeof v === 'string' && PID.test(v) && (PAL[v] || v.startsWith('egen:')) ? v : ''),
     matare: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(SORTER)) if (MATARE.includes(v[n])) o[n] = v[n]; return o; },
     bgsidor: (v) => { const o = {}; if (v && typeof v === 'object') for (const n of SIDOR) { const x = v[n]; if (!x || typeof x !== 'object') continue; if (x.farg && HEX.test(x.farg)) o[n] = { farg: x.farg.toUpperCase() }; else if (typeof x.bild === 'string' && x.bild) o[n] = { bild: x.bild.slice(0, 400) }; } return o; },
@@ -604,25 +608,31 @@ const STIL = (() => {
     const gammalt = () => { let g = null, t = txt('aura.tema'); try { g = JSON.parse(txt('aura_custom_ui_v1') || 'null'); } catch (e) {} if (!t) { const d = las('aura_shared_theme_v1'); t = (d && d.mode) || ''; } return bara(franGammal(g, String(t))); };
     const start = () => { const h = las(LS.hus); return h && h.u ? { t: +h.t || 0, u: h.u } : { t: 0, u: gammalt() }; };
     L.hus = start(); L.enhet = las(LS.enhet) || {};
-    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? p : null; };
+    // Egna namn gäller alltid hela hemmet, också på en skärm med eget utseende
+    const utanNamn = ({ namn, ...u }) => u, egen = () => (L.enhet.eget && L.enhet.u ? { ...L.enhet.u, namn: L.hus.u.namn } : L.hus.u);
+    // Provet har egna namn bara om man ändrat några i det, annars följer det husets
+    L.provar = () => { const p = las(LS.prov); return p && p.u && Date.now() - p.t < 30 * 6e4 ? { ...p, u: { ...p.u, namn: p.namn || L.hus.u.namn } } : null; };
     // Det som gäller på den här skärmen just nu: utkast (studions förhandsvisning) → prov → egen skärm → huset
-    L.gallande = () => { const p = L.utkast || (L.provar() || {}).u; return norm(p ? p : L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u); };
-    L.sparat = () => norm(L.enhet.eget && L.enhet.u ? L.enhet.u : L.hus.u);
+    L.gallande = () => norm(L.utkast || (L.provar() || {}).u || egen());
+    L.sparat = () => norm(egen());
     L.enhetVal = () => normEnhet(L.utkastEnhet || L.enhet.v);
     const ta = (v, kalla) => { if (!v || v.v !== VERSION || !v.u || typeof v.u !== 'object') return; const t = +v.t || 0; L.kalla = kalla; if (t <= L.hus.t && lika(v.u, L.hus.u)) return; if (t < L.hus.t) return; L.hus = { t, u: bara(v.u) }; skriv(LS.hus, { v: VERSION, ...L.hus }); andrad(); };
     L.koppla = () => { const h = hamtaHass(); if (!h || !h.connection || !h.connection.subscribeMessage || L._ansl === h.connection) return; L._ansl = h.connection;
       const pren = (typ, kalla) => { try { Promise.resolve(h.connection.subscribeMessage((m) => ta(m && m.value, kalla), { type: typ, key: NYCKEL })).catch(() => {}); } catch (e) {} };
       pren('frontend/subscribe_system_data', 'hus'); pren('frontend/subscribe_user_data', 'person'); };
     // Sparar för alla skärmar. Går det inte (bara administratörer får ändra för huset) sparas valet på den egna inloggningen
-    L.sparaHus = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); skriv(LS.prov, null); andrad();
+    const husets = async (u) => { const v = { v: VERSION, t: Date.now(), u: bara(u) }, h = hamtaHass(); L.hus = { t: v.t, u: v.u }; skriv(LS.hus, v); andrad();
       if (!h || !h.callWS) return 'enhet';
       try { await h.callWS({ type: 'frontend/set_system_data', key: NYCKEL, value: v }); L.kalla = 'hus'; return 'hus'; } catch (e) {}
       try { await h.callWS({ type: 'frontend/set_user_data', key: NYCKEL, value: v }); L.kalla = 'person'; return 'person'; } catch (e) { return 'enhet'; } };
-    L.sparaSkarm = (u) => { L.enhet = { ...L.enhet, eget: true, u: bara(u) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); andrad(); return 'enhet'; };
-    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || L.hus.u : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.spara = (u) => (L.enhet.eget ? Promise.resolve(L.sparaSkarm(u)) : L.sparaHus(u));
+    L.sparaHus = (u) => { skriv(LS.prov, null); return husets(u); };
+    L.sparaSkarm = async (u) => { const n = norm(u).namn; L.enhet = { ...L.enhet, eget: true, u: utanNamn(bara(u)) }; skriv(LS.enhet, L.enhet); skriv(LS.prov, null); if (lika(n, norm(L.hus.u).namn)) andrad(); else await husets({ ...L.hus.u, namn: n }); return 'enhet'; };
+    L.egenSkarm = (pa) => { L.enhet = { ...L.enhet, eget: !!pa, u: pa ? L.enhet.u || utanNamn(L.hus.u) : undefined }; skriv(LS.enhet, L.enhet); andrad(); };
+    L.spara = (u) => (L.enhet.eget ? L.sparaSkarm(u) : L.sparaHus(u));
+    // Byter ett namn direkt, utan att röra det man just nu har på prov. Tomt namn = tillbaka till det ursprungliga
+    L.bytNamn = (n, x) => { const satt = (o) => ({ ...o, namn: { ...o.namn, [n]: x || '' } }), p = las(LS.prov); if (p && p.namn) skriv(LS.prov, satt(p)); return husets(satt(L.hus.u)); };
     L.sparaEnhet = (v) => { L.enhet = { ...L.enhet, v: baraEnhet(v) }; skriv(LS.enhet, L.enhet); andrad(); };
-    L.prova = (u) => { skriv(LS.prov, u ? { t: Date.now(), u: bara(u) } : null); andrad(); };
+    L.prova = (u) => { const n = norm(u).namn; skriv(LS.prov, u ? { t: Date.now(), u: utanNamn(bara(u)), ...(lika(n, norm(L.hus.u).namn) ? {} : { namn: n }) } : null); andrad(); };
     L.synk = (n) => { if (n && !Object.values(LS).includes(n)) return; const h = las(LS.hus); if (h && h.u) L.hus = { t: +h.t || 0, u: h.u }; L.enhet = las(LS.enhet) || {}; andrad(); };
     return L;
   };
@@ -669,7 +679,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     A.s = stilS; A.e = stilE; A.T = stilT; A.latt = STIL.arLatt(stilE); A.stilNyckel = stilV + '|' + stilM;
     return stilS;
   };
-  A.stilAndrad = () => { stilS = null; if (A.hass && A.k) A.patchaSnart(); };
+  A.stilAndrad = () => { stilS = null; A._halsa = null; if (A.hass && A.k) A.patchaSnart(); };
   // Förhandsvisningen i Anpassa Aura: visar ett utkast utan att spara det
   A.stilProv = (u, e) => { lager.utkast = u || null; lager.utkastEnhet = e || null; A.stilAndrad(); };
   // Färger för fönstren som läggs ovanpå dashboarden
@@ -708,7 +718,47 @@ if (!window.Aura || window.Aura.v !== VER) {
   const esc = A.esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tal = (id) => { const s = S(id); const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
   const ik = (i, px = 20) => `<ha-icon icon="${esc(i)}" style="--mdc-icon-size:${px}px;width:${px}px;height:${px}px;display:inline-flex;flex:none"></ha-icon>`;
-  const namn = (id) => { const s = S(id); return s ? (s.attributes.friendly_name || id) : id; };
+  const haNamn = (id) => { const s = S(id); return s ? String(s.attributes.friendly_name || id) : id; };
+  // ───────────── Egna namn ─────────────
+  // Det man döpt om med pennan eller i Anpassa Aura. Gäller bara i Aura, Home Assistant rörs inte.
+  // Nyckeln är entiteten, rum:<rummets namn i mitt_hem> eller sak:hem, sak:varmepump, sak:elbil och sak:spa
+  const TOMT = {}, STYRS = ['vacuum', 'lawn_mower', 'climate', 'water_heater', 'media_player', 'alarm_control_panel', 'lock', 'cover', 'camera', 'humidifier', 'fan', 'light', 'switch', 'siren', 'valve'];
+  const KANNER = /^(door|window|opening|garage_door|moisture|smoke|gas|carbon_monoxide|motion|occupancy|presence|vibration|tamper|safety|sound)$/, FOLJER = /^(power|energy|current|voltage|apparent_power|battery|temperature|humidity)$/;
+  const prylar = { reg: null, ids: {}, sak: {} };
+  // Vilken sak hör mätaren till? Pluggens effekt och energi följer pluggen, batteriet följer dörrgivaren.
+  // Bara när prylen har en enda sak att styra eller känna av – annars har mätaren sitt eget namn
+  A.sak = (id) => {
+    const reg = (A.hass && A.hass.entities) || TOMT, d = (reg[id] || TOMT).device_id, klass = (e) => (S(e) && S(e).attributes.device_class) || '', dc = d ? klass(id) : '';
+    if (!dc || !((id.startsWith('sensor.') && FOLJER.test(dc)) || (id.startsWith('binary_sensor.') && (KANNER.test(dc) || dc === 'battery')))) return id;
+    if (prylar.reg !== reg) { Object.assign(prylar, { reg, ids: {}, sak: {} }); Object.keys(reg).forEach(e => { const r = reg[e]; if (r.device_id && !r.hidden && !r.entity_category) (prylar.ids[r.device_id] = prylar.ids[r.device_id] || []).push(e); }); }
+    let x = prylar.sak[d];
+    if (x === undefined) { const l = prylar.ids[d] || [], en = (y) => y.length === 1 ? y[0] : '', av = (t, f) => l.filter(e => e.startsWith(t) && f(klass(e))), dom = STYRS.find(y => l.some(e => e.startsWith(y + '.')));
+      const kanner = dom ? [] : av('binary_sensor.', (c) => KANNER.test(c));
+      x = dom ? en(av(dom + '.', () => true)) : kanner.length ? en(kanner) : en(av('sensor.', (c) => c === 'temperature')) || en(av('sensor.', (c) => c === 'humidity'));
+      if (l.every(S)) prylar.sak[d] = x; }
+    return x || id;
+  };
+  let namnSist = null, namnFinns = false;
+  const egetNamn = (id) => { const N = A.s.namn || TOMT; if (N !== namnSist) { namnSist = N; namnFinns = Object.keys(N).length > 0; } return namnFinns && id ? N[id] || N[A.sak(id)] || '' : ''; };
+  const rumNamn = (t) => (t && (A.s.namn || TOMT)['rum:' + String(t).trim()]) || t;
+  const prylNamn = (id) => { const d = (A.hass.devices || TOMT)[((A.hass.entities || TOMT)[id] || TOMT).device_id]; return (d && (d.name_by_user || d.name)) || ''; };
+  const namn = (id) => { const org = haNamn(id), eget = egetNamn(id); if (!eget || (A.s.namn || TOMT)[id]) return eget || org;
+    // Mätaren följer sin sak: ”Uttag Kök Effekt” blir ”Kaffemaskinen Effekt”
+    const p = prylNamn(id); return p && org.toLowerCase().startsWith(p.toLowerCase()) ? (eget + org.slice(p.length)).trim() : eget; };
+  // Vad saken heter i Home Assistant. En givare som står för hela prylen heter som prylen: ”Klimat Garage”, inte ”Klimat Garage Temperatur”
+  const sakNamn = (id) => (/^(binary_)?sensor\./.test(id) && Object.values(prylar.sak).includes(id) && prylNamn(id)) || haNamn(id);
+  // Kort namn i listor: ändelser som ”Batterinivå” stryks, men aldrig ur ett namn man valt själv
+  const kortN = (id, bort) => egetNamn(id) || haNamn(id).replace(bort, '');
+  const BATTORD = /\s*(batteri(nivå)?|battery( level)?)$/i, GIVORD = /\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i;
+  // Läggs på sist i konfigurationen, så att bilder och rum hittas på de ursprungliga namnen (sparas i grundnamn)
+  const namnSatt = (k) => {
+    const N = A.s.namn || TOMT, satt = (o, id) => { if (!o) return; o.grundnamn = o.namn || ''; const n = egetNamn(id) || rumNamn(o.namn); if (n) o.namn = n; }, sak = (o, n, f = 'namn') => { if (o) { o.grundnamn = o[f]; o[f] = N['sak:' + n] || o[f]; } };
+    k.rum.forEach(r => { r.grundnamn = r.namn; r.namn = rumNamn(r.namn); r.lampor.forEach(l => satt(l, l.e)); satt(r.lacka, r.lacka && r.lacka.e); if (r.stad) r.stad.namn = rumNamn(r.stad.namn); });
+    [k.scener, k.varme, k.toppLaster, k.energiHistorik, k.portar, k.dammar].forEach(l => l.forEach(x => satt(x, x.e)));
+    k.dammar.forEach(d => { if (d.rum) d.rum = d.rum.map(r => ({ ...r, namn: rumNamn(r.namn) })); }); k.vaxter = k.vaxter.map(x => { const y = { ...x }; satt(y, y.sensor); return y; });
+    sak(k, 'hem'); sak(k.varmepump, 'varmepump'); sak(k.vpDrift, 'varmepump', 'titel'); sak(k.elbil, 'elbil'); sak(k.spa, 'spa');
+    return k;
+  };
   const lista = (x) => Array.isArray(x) ? x.filter(Boolean) : x ? [x] : [];
   const kr = (v, d = 2) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const wattFmt = (w) => { if (w == null || isNaN(w)) return '–'; const n = Math.round(w); return n.toLocaleString('sv-SE') + ' W'; };
@@ -864,7 +914,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     // Bilderna man valt i Anpassa Aura går före dem som står i mitt_hem
     rum.forEach(r => { r.grund = r.bild; const b = (A.s.rumBild || {})[r.namn]; if (b) r.bild = b; });
     const grund = A.bildUrl(v._bakgrundsbild);
-    return {
+    return namnSatt({
       tema, namn: v._hem_namn || 'Hemma', plats: v._plats || '', bild: A.s.hemBild || grund, bildGrund: grund,
       rum, scener, effekter, effektVal: v._ljuseffekt || '', effektScript: v._ljuseffekt_script || '',
       slack: v._slack_allt || '', slackMin: +v._slack_minuter || 5,
@@ -936,7 +986,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       vader: v._vader || '', pollen: v._pollen_prefix || '', pollenPlats: v._pollen_plats || v._plats || '',
       inne: v._temp_inne || '', fuktInne: v._fukt_inne || '', attGora: v._att_gora || '', handla: A.hlListor(v._handla).length ? A.hlListor(v._handla)[0].e : '', handlaListor: A.hlListor(v._handla),
       kalender: v._kalender || '', kalendrar: lista(v._kalendrar),
-      energiHistorik: lista(v._energi_historik).map(x => typeof x === 'string' ? { e: x, namn: namn(x) } : { e: x.entity || x.e, namn: x.namn || namn(x.entity || x.e || '') }).filter(x => x.e),
+      energiHistorik: lista(v._energi_historik).map(x => typeof x === 'string' ? { e: x, namn: haNamn(x) } : { e: x.entity || x.e, namn: x.namn || haNamn(x.entity || x.e || '') }).filter(x => x.e),
       // En eller flera robotdammsugare: entitet, eller { entity, namn, batteri, karta }. Tomt = alla vacuum.* hittas själv, false = inga
       dammar: (v._dammsugare === false ? [] : lista(v._dammsugare).length ? lista(v._dammsugare) : Object.keys(h.states).filter(id => id.startsWith('vacuum.'))).map((x, i) => {
         const d = typeof x === 'string' ? { e: x } : { e: x.entity || x.e, namn: x.namn, batteri: x.batteri, popup: x.popup, karta: x.karta,
@@ -955,7 +1005,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       rader: lista(v._musik_rader).length ? lista(v._musik_rader) : [
         { titel: 'Senast spelat', typ: 'playlist', sortering: 'last_played_desc' }, { titel: 'Favoritlistor', typ: 'playlist', favorit: true },
         { titel: 'Album', typ: 'album', sortering: 'last_played_desc' }, { titel: 'Artister', typ: 'artist', favorit: true }, { titel: 'Radio', typ: 'radio' }]
-    };
+    });
   };
   A.allaLampor = (k) => [...new Set(k.rum.flatMap(r => r.lampor.map(l => l.e)))].filter(id => S(id));
   A.lampInfo = (k, id) => { for (const r of k.rum) for (const l of r.lampor) if (l.e === id) return l; return { e: id }; };
@@ -1026,13 +1076,36 @@ if (!window.Aura || window.Aura.v !== VER) {
     const har = (x) => !!(Array.isArray(x) ? x.length : x), sorter = {};
     Object.keys(A.hass.states).forEach(id => { const t = A.sort(id); if (!t) return; const x = sorter[t] = sorter[t] || { n: 0, e: id }; x.n++; if (k.rum.some(r => r.temp === id || r.fukt === id) && !x.rum) { x.e = id; x.rum = true; } });
     const dim = A.allaLampor(k).find(id => A.ljus(id).dim);
-    return { ver: VER, sidor, dashTema: A.dashTema, hem: k.namn || k.hemNamn || '', rum: k.rum.map(r => ({ namn: r.namn, ikon: r.ikon, bild: r.grund || '' })), hemBild: k.bildGrund, bilder: [...new Set([k.bildGrund, ...k.rum.map(r => r.grund)].filter(Boolean))],
+    return { ver: VER, sidor, dashTema: A.dashTema, hem: k.namn || k.hemNamn || '', rum: k.rum.map(r => ({ namn: r.grundnamn, ikon: r.ikon, bild: r.grund || '' })), saker: A.saker(k), hemBild: k.bildGrund, bilder: [...new Set([k.bildGrund, ...k.rum.map(r => r.grund)].filter(Boolean))],
       har: { fukt: k.rum.some(r => r.fukt && S(r.fukt)), larm: !!S(k.larm), notiser: !!k.notiserVisa, godnatt: !!k.gn, vader: !!S(k.vader) }, sorter, lampa: dim || '',
       saknas: Object.entries({ vaderkort: k.vader, elmini: k.el, scener: k.scener, elnu: k.el, elgraf: k.el, elapp: k.el, elstat: k.el, topplaster: k.toppLaster, elbil: k.elbil, solkort: A.harSolBatt(k), vpdrift: k.vpDrift, elhist: k.el || har(k.energiHistorik), larm: k.larm, kameror: k.kameror, skydd: k.dorrar, varmepump: k.varmepump,
         varmekort: k.varme, portgrupp: k.portar, portlagen: k.portar, spa: k.spa, handla: k.handla, kaffe: k.kaffe, dammsugare: k.dammar, buss: k.buss, server: k.server, rumklimat: k.rum.some(r => r.daggpunkt || r.kondensrisk || r.frostvakt), vaxter: k.vaxter }).filter(([, x]) => !har(x)).map(([n]) => n) }; };
   // Rummen i den ordning man valt: [rummet, dess plats i mitt_hem]
-  A.rumVisa = (k) => { const s = A.s, d = new Set(s.rumDolda), l = k.rum.map((r, i) => [r, i]).filter(([r]) => !d.has(r.namn)), p = (n) => { const i = s.rumLista.indexOf(n); return i < 0 ? 500 : i; };
-    return s.rumOrdning === 'az' ? l.sort((a, b) => a[0].namn.localeCompare(b[0].namn, 'sv')) : s.rumOrdning === 'egen' ? l.sort((a, b) => p(a[0].namn) - p(b[0].namn) || a[1] - b[1]) : l; };
+  A.rumVisa = (k) => { const s = A.s, d = new Set(s.rumDolda), l = k.rum.map((r, i) => [r, i]).filter(([r]) => !d.has(r.grundnamn)), p = (n) => { const i = s.rumLista.indexOf(n); return i < 0 ? 500 : i; };
+    return s.rumOrdning === 'az' ? l.sort((a, b) => a[0].namn.localeCompare(b[0].namn, 'sv')) : s.rumOrdning === 'egen' ? l.sort((a, b) => p(a[0].grundnamn) - p(b[0].grundnamn) || a[1] - b[1]) : l; };
+  // Allt man kan byta namn på, i den ordning det syns i Aura: n = nyckeln, namn = det som står där från början
+  A.saker = (k) => {
+    const ut = [], sett = new Set(), st = A.hass.states, reg = A.hass.entities || {};
+    const lagg = (n, namn_, grupp, ikon, w) => { if (!n || !namn_ || sett.has(n)) return; sett.add(n); ut.push({ n, namn: String(namn_), grupp, ikon: ikon || 'mdi:tag-outline', ha: S(n) ? sakNamn(n) : '', w: w || '' }); };
+    const ent = (id, namn_, grupp, ikon, w, bort = BATTORD) => { if (!S(id)) return; const e = A.sak(id); lagg(e, namn_ || sakNamn(e).replace(bort, ''), grupp, ikon || S(e).attributes.icon, w); };
+    if (k.namn) lagg('sak:hem', k.grundnamn, 'Hemmet och rummen', 'mdi:home-variant-outline');
+    k.rum.forEach(r => lagg('rum:' + r.grundnamn, r.grundnamn, 'Hemmet och rummen', r.ikon));
+    k.rum.forEach(r => { r.lampor.forEach(l => ent(l.e, l.grundnamn, r.grundnamn, l.ikon || (l.e.startsWith('light.') ? 'mdi:lightbulb-outline' : 'mdi:power-socket-eu'), S(l.effekt) ? l.effekt : '')); if (r.lacka) ent(r.lacka.e, r.lacka.grundnamn, r.grundnamn, 'mdi:water-check-outline'); });
+    k.varme.forEach(x => ent(x.e, x.grundnamn, 'Värme', 'mdi:thermostat'));
+    [...k.toppLaster, ...k.energiHistorik].forEach(x => ent(x.e, x.grundnamn, 'El', 'mdi:flash-outline', A.sort(x.e) === 'effekt' ? x.e : ''));
+    if (k.varmepump || k.vpDrift) lagg('sak:varmepump', (k.varmepump || k.vpDrift).grundnamn, 'El', 'mdi:heat-pump-outline');
+    if (k.elbil) lagg('sak:elbil', k.elbil.grundnamn, 'El', 'mdi:car-electric'); if (k.spa) lagg('sak:spa', k.spa.grundnamn, 'Värme', 'mdi:hot-tub');
+    k.scener.forEach(x => ent(x.e, x.grundnamn, 'Scener', x.ikon || 'mdi:palette-outline'));
+    (k.spelare.length ? k.spelare : A.spelarLista(k) || []).forEach(x => ent(x, '', 'TV och högtalare', A.arTV(x) && S(x) && S(x).attributes.device_class !== 'speaker' ? 'mdi:television' : 'mdi:speaker'));
+    k.dammar.forEach(x => ent(x.e, x.grundnamn, 'Dammsugare', 'mdi:robot-vacuum'));
+    k.portar.forEach(x => ent(x.e, x.grundnamn, 'Gardiner och portar', 'mdi:curtains'));
+    [[k.las, 'mdi:lock-outline'], [k.kameror, 'mdi:cctv'], [k.dorrar, 'mdi:door'], [k.fonster, 'mdi:window-closed-variant'], [k.rorelse, 'mdi:motion-sensor'], [k.larmgivare, 'mdi:shield-check-outline']].forEach(([l, i]) => l.forEach(x => ent(x, '', 'Larm och givare', i, '', GIVORD)));
+    k.vaxter.forEach(x => ent(x.sensor, x.grundnamn, 'Växter', 'mdi:sprout-outline'));
+    Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !isNaN(parseFloat(st[id].state)) && !(reg[id] || {}).hidden && !A.raknatBatt(id)).forEach(id => ent(id, '', 'Givare och batterier', 'mdi:battery-heart-variant'));
+    A.kalMetas(k).forEach(x => lagg(x.e, x.grundnamn || haNamn(x.e), 'Kalendrar', 'mdi:calendar-blank-outline'));
+    Object.keys(st).filter(id => id.startsWith('person.')).forEach(id => lagg(id, haNamn(id), 'Personer', 'mdi:account-outline'));
+    return ut;
+  };
 
   // ═════════════ Produktbilder (ritade, tänds och rör sig) ═════════════
   const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1069,7 +1142,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   </defs></svg>`;
   A.lamptyp = (l, s) => {
     if (l.typ) return l.typ;
-    const t = ((l.ikon || '') + ' ' + (l.namn || '') + ' ' + (s ? s.entity_id + ' ' + (s.attributes.friendly_name || '') : '')).toLowerCase();
+    const t = ((l.ikon || '') + ' ' + (l.grundnamn || '') + ' ' + (s ? s.entity_id + ' ' + (s.attributes.friendly_name || '') : '')).toLowerCase();
     if (/julgran|gran\b|christmas|xmas|pine-tree/.test(t)) return 'gran';
     if (/stjärn|stjarn|\bstar\b|adventsstj/.test(t)) return 'stjarna';
     if (/svamp|mushroom|panthella/.test(t)) return 'svamp';
@@ -1403,6 +1476,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     .aura.aurora .nav-logo { background:linear-gradient(145deg, #D3FFF3, #8FE3CF 55%, #3FA88F); color:#062B24; }
     @media (prefers-reduced-motion: reduce) { .aura.aurora .bg::before { animation:none; } }
     .aura *, .aura *::before, .aura *::after { box-sizing:border-box; }
+    /* button-card sätter margin:auto på alla ikoner. I en knapp som är bredare än sitt innehåll knuffar det isär ikon och text */
+    .aura ha-icon { margin:0; }
     :where(.aura button) { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; -webkit-tap-highlight-color:transparent; text-align:inherit; }
     :where(.aura h1, .aura h2, .aura h3, .aura p) { margin:0; font-weight:inherit; }
     .bg { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; background:var(--bg); }
@@ -1511,7 +1586,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     /* ── Kort ── */
     .kort { position:relative; background:var(--yta); border-radius:var(--r); padding:18px; box-shadow:var(--skugga); border:1px solid var(--kant); overflow:hidden; }
     .kh { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
-    .kh-t { display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    /* 2 px luft runt om så att ringen runt ikonen inte klipps av overflow */
+    .kh-t { display:flex; align-items:center; gap:10px; padding:2px; margin:-2px; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .kh-ik { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--dim);
       background:linear-gradient(150deg, color-mix(in srgb, var(--yta2) 85%, #fff 15%), var(--yta2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px var(--kant); }
     .kh-ik ha-icon { --mdc-icon-size:15px !important; width:15px !important; height:15px !important; }
@@ -3042,11 +3118,11 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.kalMetas = (k) => {
     let raw = lista(k.kalendrar);
     if (!raw.length && k.kalender) raw = [k.kalender];
-    if (!raw.length) return Object.keys(A.hass.states).filter(id => id.startsWith('calendar.')).map((e, i) => ({ e, namn: namn(e), farg: PALETT[i % PALETT.length] }));
+    if (!raw.length) return Object.keys(A.hass.states).filter(id => id.startsWith('calendar.')).map((e, i) => ({ e, grundnamn: haNamn(e), namn: namn(e), farg: PALETT[i % PALETT.length] }));
     return raw.map((x, i) => {
-      if (typeof x === 'string') return { e: x, namn: namn(x), farg: PALETT[i % PALETT.length] };
+      if (typeof x === 'string') return { e: x, grundnamn: haNamn(x), namn: namn(x), farg: PALETT[i % PALETT.length] };
       const e = x.entity || x.e || '';
-      return { e, namn: x.namn || namn(e), farg: A.fcss(x.farg || PALETT[i % PALETT.length]) };
+      return { e, grundnamn: x.namn || haNamn(e), namn: egetNamn(e) || x.namn || haNamn(e), farg: A.fcss(x.farg || PALETT[i % PALETT.length]) };
     }).filter(x => x.e);
   };
   A.kalKalNyttig = (e) => !/^vecka\s*\d+/i.test((e && e.titel) || '');
@@ -3452,14 +3528,14 @@ if (!window.Aura || window.Aura.v !== VER) {
     else if (kvallNu && vad) add(`kvall:${new Date(Date.now() - (h < 4 ? 864e5 : 0)).toDateString()}`, { t: 'Dags att runda av kvällen?', s: `${vad} är fortfarande på. Släck allt${tvPa.length ? ' och stäng av tv:n' : ''} om ${k.kvallMin} min?`, knapp: `Släck om ${k.kvallMin} min`, a: 'data-a="kvall"' });
     if (pers.length && !hemma && tanda.length) add(`borta:${pers.map(id => S(id).last_changed).sort().pop()}`, { t: 'Ingen är hemma', s: `Men ${tanda.length} ${tanda.length === 1 ? 'lampa är tänd' : 'lampor är tända'}. Vill du släcka?`, knapp: 'Släck allt', a: 'data-a="allaav"' });
     oppna.forEach(id => {
-      const st = S(id), min = Math.max(0, Math.floor((Date.now() - Date.parse(st.last_changed)) / 6e4)), n = namn(id).replace(/\s*(öppning|kontakt|sensor|contact|opening)$/i, '');
+      const st = S(id), min = Math.max(0, Math.floor((Date.now() - Date.parse(st.last_changed)) / 6e4)), n = kortN(id, GIVORD);
       if (!sent && min < k.oppenMin) return;
       add(`oppen:${id}:${st.last_changed}`, { t: `${n} står öppen`, s: sent && min < k.oppenMin ? 'Det är sent – stäng innan du går och lägger dig.'
         : `Den har varit öppen i ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + (min % 60) + ' min'}.${sent ? ' Det är sent – dags att stänga.' : ''}`, knapp: 'Visa', a: `data-a="info" data-e="${id}"` });
     });
     torra.forEach(v => add(`vaxt:${v.sensor}:${dag}`, { t: `${v.namn || namn(v.sensor)} behöver vatten`, s: `Jorden är nere på ${Math.round(tal(v.sensor))} % fukt.`, knapp: 'Visa växterna', a: 'data-a="sida" data-v="hushall"' }));
     if (h >= 18 && h < 23 && tanda.length && scener[0] && Date.now() - senast > 3 * 36e5) add(`varva:${dag}`, { t: 'Dags att varva ner', s: `Dämpa ljuset med scenen ${scener[0].namn || namn(scener[0].e)}.`, knapp: 'Aktivera', a: `data-a="scen" data-e="${scener[0].e}"` });
-    if (h >= 23 && tanda.length) { const gn = scener.find(s => /natt/i.test((s.namn || '') + s.e));
+    if (h >= 23 && tanda.length) { const gn = scener.find(s => /natt/i.test((s.grundnamn || '') + s.e));
       add(`natt:${dag}`, { t: 'God natt?', s: `${tanda.length} lampor är fortfarande tända.`, knapp: gn ? 'God natt' : 'Släck allt', a: gn ? `data-a="scen" data-e="${gn.e}"` : 'data-a="allaav"' }); }
     if (dam && pers.length && !hemma) add(`stada:${dag}`, { t: 'Passa på att städa', s: 'Ingen är hemma – perfekt läge för dammsugaren.', knapp: 'Starta', a: `data-a="tj" data-d="vacuum.start" data-e="${dam.entity_id}"` });
     if (el && el.basta && el.niva === 'varn') add(`el:${dag}:${el.basta.i}`, { t: `Billig el kl ${el.basta.txt}`, s: `Snittpris ${kr(el.basta.p)} kr/kWh – kör disk och tvätt då.`, knapp: 'Visa elpriset', a: 'data-a="sida" data-v="energi"' });
@@ -3473,8 +3549,8 @@ if (!window.Aura || window.Aura.v !== VER) {
     const sol = S('sun.sun'), solEl = sol ? sol.attributes.elevation : null, mork = sol ? sol.state === 'below_horizon' || (solEl != null && solEl < 4) : (h < 7 || h >= 18);
     const tim = k.vader && S(k.vader) ? A.prognos(k.vader, 'hourly') : [];
     const lista = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' och ' + l[l.length - 1] : l[0] || '';
-    const kortNamn = (id) => namn(id).replace(/\s*(öppning|kontakt|sensor|contact|opening)$/i, '');
-    const forNamn = (id) => String(S(id).attributes.friendly_name || '').split(' ')[0];
+    const kortNamn = (id) => kortN(id, GIVORD);
+    const forNamn = (id) => egetNamn(id) || String(S(id).attributes.friendly_name || '').split(' ')[0];
     const senastHem = pers.filter(id => S(id).state === 'home').map(id => ({ id, t: Date.parse(S(id).last_changed) || 0 })).sort((a, b) => b.t - a.t)[0];
     const nyssHem = !!senastHem && nu - senastHem.t < 15 * 6e4;
     if (del === 1) {
@@ -3520,13 +3596,13 @@ if (!window.Aura || window.Aura.v !== VER) {
       }
       // Välkommen hem när det är mörkt
       if (nyssHem && mork) {
-        const rum = k.rum.filter(r => /hall|entr|kök|kok/i.test(r.namn)), hl = rum.flatMap(r => r.lampor.map(l => l.e)).filter(id => S(id) && !A.ljus(id).on);
+        const rum = k.rum.filter(r => /hall|entr|kök|kok/i.test(r.grundnamn)), hl = rum.flatMap(r => r.lampor.map(l => l.e)).filter(id => S(id) && !A.ljus(id).on);
         if (hl.length) add(`hem:${senastHem.id}:${senastHem.t}`, { t: `Välkommen hem${forNamn(senastHem.id) ? ', ' + forNamn(senastHem.id) : ''}!`,
           s: `Det är mörkt ute. Tända i ${lista(rum.flatMap(r => r.namn.toLowerCase().split(/ *(?:&|,| och ) */)).filter(Boolean))}?`, knapp: 'Ja, tänd', a: `data-a="tandlista" data-v="${hl.join(',')}"` });
       }
       // Solen går snart ner – mysbelysning
       if (sol && sol.state === 'above_horizon' && (!pers.length || hemma)) {
-        const ner = Date.parse(sol.attributes.next_setting) - nu, mys = scener.find(x => /mys/i.test((x.namn || '') + x.e)) || scener[0];
+        const ner = Date.parse(sol.attributes.next_setting) - nu, mys = scener.find(x => /mys/i.test((x.grundnamn || '') + x.e)) || scener[0];
         if (mys && ner > 0 && ner < 20 * 6e4 && nu - senast > 3 * 36e5) { const mn = mys.namn || namn(mys.e);
           add(`sol:${dag}`, { t: `Solen går ner om ${Math.max(1, Math.round(ner / 6e4))} min`, s: `Tända ${/mys/i.test(mn) ? 'mysbelysningen' : 'scenen ' + mn} innan det blir mörkt?`, knapp: `Tänd ${mn}`, a: `data-a="scen" data-e="${mys.e}"` }); }
       }
@@ -3563,9 +3639,9 @@ if (!window.Aura || window.Aura.v !== VER) {
       }
       // Låga batterier (telefonerna räknas inte)
       if (h >= 8 && h < 21) { const reg = A.hass.entities || {}, st = A.hass.states;
-        const lag = Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !(reg[id] && reg[id].platform === 'mobile_app') && parseFloat(st[id].state) < k.battVarn)
+        const lag = Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !(reg[id] && reg[id].platform === 'mobile_app') && parseFloat(st[id].state) < k.battVarn && !A.raknatBatt(id))
           .sort((a, b) => parseFloat(st[a].state) - parseFloat(st[b].state));
-        if (lag.length) { const vecka = Math.floor((idag - new Date(idag.getFullYear(), 0, 1)) / 6048e5), n0 = namn(lag[0]).replace(/\s*(batteri(nivå)?|battery( level)?)$/i, '');
+        if (lag.length) { const vecka = Math.floor((idag - new Date(idag.getFullYear(), 0, 1)) / 6048e5), n0 = kortN(lag[0], BATTORD);
           add(`batt:${lag[0]}:${vecka}`, { t: `Byt batteri: ${n0}`, s: `Nere på ${Math.round(parseFloat(st[lag[0]].state))} %${lag.length > 1 ? ` – och ${lag.length - 1} till under ${k.battVarn} %` : ''}.`, knapp: 'Visa batterierna', a: 'data-a="sida" data-v="hushall"' }); }
       }
       // Elbilen behöver laddas
@@ -3808,7 +3884,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.morgonTand = minne('morgon') || ''; A.morgonKaffeKlar = minne('morgonkaffe') || '';
   A.morgonLampor = (k) => {
     const egna = k.morgonLampor.filter(id => S(id));
-    return egna.length ? egna : k.rum.filter(r => /vardag|kök|kok|hall|entré|entre/i.test(r.namn)).flatMap(r => r.lampor.map(l => l.e)).filter(id => S(id));
+    return egna.length ? egna : k.rum.filter(r => /vardag|kök|kok|hall|entré|entre/i.test(r.grundnamn)).flatMap(r => r.lampor.map(l => l.e)).filter(id => S(id));
   };
   A.morgon = (k) => {
     const nu = new Date(), m = nu.getHours() * 60 + nu.getMinutes(), dag = nu.toDateString();
@@ -3995,7 +4071,7 @@ if (!window.Aura || window.Aura.v !== VER) {
           tgl: `<button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="vacuum.${pa ? 'return_to_base' : 'start'}" data-e="${d.entity_id}" aria-label="Starta eller skicka hem"></button>` })); });
       const sp = S(A.valdSpelare(k));
       if (sp) { const pa = sp.state === 'playing';
-        rutor.push(enhet({ namn: sp.attributes.friendly_name || 'Högtalare', sub: pa ? esc(sp.attributes.media_title || 'Spelar') : sp.state === 'paused' ? 'Pausad' : 'Tyst',
+        rutor.push(enhet({ namn: namn(sp.entity_id), sub: pa ? esc(sp.attributes.media_title || 'Spelar') : sp.state === 'paused' ? 'Pausad' : 'Tyst',
           ikon: 'mdi:speaker', pa, produkt: A.produkt(/sonos/i.test(sp.entity_id + ' ' + (sp.attributes.friendly_name || '')) ? 'sonos' : 'hogtalare', pa), c: '150,140,255', attr: 'data-a="sida" data-v="media"',
           tgl: `<button class="vxl ${pa ? 'pa' : ''}" data-a="media" data-d="media_play_pause" aria-label="Spela eller pausa"></button>` })); }
       if (k.kaffe) { const dr = S(`sensor.${k.kaffe}_driftstatus`), st = S(`switch.${k.kaffe}_av_pa`);
@@ -4171,7 +4247,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const hemma = pers.filter(id => S(id).state === 'home').length;
     return kh('mdi:account-group-outline', 'Hushållet', `<span class="pill ${hemma ? 'ok' : ''}">${hemma === pers.length ? 'Alla hemma' : `${hemma} av ${pers.length} hemma`}</span>`)
       + `<div class="avatarer">${pers.slice(0, 6).map(id => { const s = S(id), b = s.attributes.entity_picture;
-        return `<button class="av ${s.state === 'home' ? 'hemma' : ''}" data-a="info" data-e="${id}" ${b ? `style="background-image:url('${esc(b)}')"` : ''} title="${esc(s.attributes.friendly_name)}">${b ? '' : esc((s.attributes.friendly_name || '?')[0])}</button>`; }).join('')}</div>`;
+        return `<button class="av ${s.state === 'home' ? 'hemma' : ''}" data-a="info" data-e="${id}" ${b ? `style="background-image:url('${esc(b)}')"` : ''} title="${esc(namn(id))}">${b ? '' : esc(namn(id)[0])}</button>`; }).join('')}</div>`;
   };
 
   R.elmini = (_, k) => {
@@ -4326,7 +4402,7 @@ if (!window.Aura || window.Aura.v !== VER) {
         <input type="range" min="0" max="100" value="${vol}" data-vol="${id}" style="--v:${vol}%" oninput="this.style.setProperty('--v', this.value + '%'); this.nextElementSibling.textContent = this.value"
           onchange="window.Aura.volym(this)" onpointerdown="window.Aura.lasa(this)"><span>${vol}</span></div>
       <div class="hogrow">${A.spelarLista(k).map(x => { const t = S(x), vald = x === id, iGr = !vald && medl.includes(x);
-        return `<button class="hog ${vald ? 'vald' : ''} ${iGr ? 'grupp' : ''}" data-a="spelare" data-e="${x}" title="Tryck: välj · Dubbeltryck: spela här också"><span class="hog-ik">${ik(A.arTV(x) ? 'mdi:television-play' : t.state === 'playing' ? 'mdi:speaker-wireless' : 'mdi:speaker', 16)}</span>${esc(t.attributes.friendly_name || x)}</button>`; }).join('')}</div>
+        return `<button class="hog ${vald ? 'vald' : ''} ${iGr ? 'grupp' : ''}" data-a="spelare" data-e="${x}" title="Tryck: välj · Dubbeltryck: spela här också"><span class="hog-ik">${ik(A.arTV(x) ? 'mdi:television-play' : t.state === 'playing' ? 'mdi:speaker-wireless' : 'mdi:speaker', 16)}</span>${esc(namn(x))}</button>`; }).join('')}</div>
     </div>`;
   };
   R.mflikar = () => {
@@ -4409,7 +4485,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const s = S(id), a = s.attributes, rem = A.fjarr(id), av = ['off', 'standby'].includes(s.state), appar = a.source_list || [];
     const f = (v, i, kl = '') => `<button class="${kl}" data-a="fjarr" data-e="${rem}" data-v="${v}" aria-label="${v}">${ik(i, 26)}</button>`;
     return `<div class="tvp">
-      <div class="tvp-topp"><div><b>${esc(a.friendly_name || id)}</b><small>${av ? 'Avstängd' : esc(a.app_name || a.source || (s.state === 'playing' ? 'Spelar' : 'På'))}</small></div>
+      <div class="tvp-topp"><div><b>${esc(namn(id))}</b><small>${av ? 'Avstängd' : esc(a.app_name || a.source || (s.state === 'playing' ? 'Spelar' : 'På'))}</small></div>
         <button class="tvp-pa ${av ? '' : 'pa'}" data-a="tvtj" data-d="${av ? 'turn_on' : 'turn_off'}">${ik('mdi:power', 22)}</button></div>
       ${rem ? `<div class="dpad">${f('up', 'mdi:chevron-up', 'u')}${f('left', 'mdi:chevron-left', 'l')}${f('select', 'mdi:circle-medium', 'ok')}${f('right', 'mdi:chevron-right', 'r')}${f('down', 'mdi:chevron-down', 'd')}</div>
       <div class="tvp-rad">${f('menu', 'mdi:arrow-left', 'rund')}${f('home', 'mdi:television', 'rund')}${f('play_pause', 'mdi:play-pause', 'rund')}${f('volume_down', 'mdi:volume-minus', 'rund')}${f('volume_up', 'mdi:volume-plus', 'rund')}</div>`
@@ -5079,12 +5155,13 @@ if (!window.Aura || window.Aura.v !== VER) {
     let n = String(L.attributes.changed_by || '').trim();
     if (!n || /^(alarmo|system|automation|home assistant)/i.test(n)) {
       const p = Object.keys(A.hass.states).filter(id => id.startsWith('person.') && S(id).state === 'home').sort((a, b) => Date.parse(S(b).last_changed) - Date.parse(S(a).last_changed))[0];
+      if (p && egetNamn(p)) return egetNamn(p);
       n = p ? String(S(p).attributes.friendly_name || '') : ''; }
     n = n.split(' ')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
   };
   // Vad hände medan larmet var på? Dörrar, fönster, lås, rörelse, givare och det kamerorna såg
   A.valkomstHant = async (k, fran, till) => {
-    const ut = [], kort_ = (id) => namn(id).replace(/\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i, '');
+    const ut = [], kort_ = (id) => kortN(id, GIVORD);
     const ids = [k.larm, ...k.dorrar, ...k.fonster, ...k.las, ...k.rorelse, ...k.larmgivare].filter(id => id && S(id));
     try {
       const r = await A.hass.callWS({ type: 'logbook/get_events', start_time: new Date(fran).toISOString(), end_time: new Date(till).toISOString(), entity_ids: ids });
@@ -5222,9 +5299,9 @@ if (!window.Aura || window.Aura.v !== VER) {
     A.hand.t = Date.now(); A.hand.laddar = false; A.patchaSnart();
   };
   A.handLista = (k) => {
-    const anvNamn = {}; Object.keys(A.hass.states).filter(id => id.startsWith('person.')).forEach(id => { const u = S(id).attributes.user_id; if (u) anvNamn[u] = String(S(id).attributes.friendly_name || '').split(' ')[0]; });
+    const anvNamn = {}; Object.keys(A.hass.states).filter(id => id.startsWith('person.')).forEach(id => { const u = S(id).attributes.user_id; if (u) anvNamn[u] = egetNamn(id) || String(S(id).attributes.friendly_name || '').split(' ')[0]; });
     const typ = (id) => id === k.larm ? 'larm' : k.dorrar.includes(id) ? 'dorr' : k.fonster.includes(id) ? 'fonster' : k.las.includes(id) ? 'las' : k.rorelse.includes(id) ? 'rorelse' : k.larmgivare.includes(id) ? 'givare' : '';
-    const kort = (id) => namn(id).replace(/\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i, '');
+    const kort = (id) => kortN(id, GIVORD);
     const LARM = { armed_away: ['Larmet på – borta', 'mdi:shield-lock', 'var(--acc)'], armed_home: ['Larmet på – hemma', 'mdi:shield-home', 'var(--acc)'], armed_night: ['Larmet på – natt', 'mdi:shield-moon', 'var(--info)'],
       armed_vacation: ['Larmet på – semester', 'mdi:shield-airplane', 'var(--acc)'], disarmed: ['Larmet av', 'mdi:shield-off-outline', 'var(--ok)'], pending: ['Inpassering – ange kod', 'mdi:shield-alert', '#F08A24'],
       triggered: ['LARMET GICK', 'mdi:alarm-light', 'var(--fel)'], arming: ['Larmet slås på', 'mdi:shield-sync', 'var(--varn)'] };
@@ -5900,7 +5977,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const G = A.larmG(k);
     if (!G.length) return '';
     const larmat = larmSt.startsWith('armed'), att = A.larmKoll(k).length;
-    const kort_ = (id) => namn(id).replace(/\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i, '');
+    const kort_ = (id) => kortN(id, GIVORD);
     return `<div class="rl"><div class="rl-h"><span>${larmat ? 'Bevakas' : 'Redo att larma'}</span>${att ? `<span class="pill varn">${att} att se över</span>` : '<span class="pill ok">Allt ok</span>'}</div>
       ${G.map((g, gi) => { const ej = g.l.filter(x => ej_(S(x))), pa = g.l.filter(x => !ej_(S(x)) && g.fel(S(x))), oppen = A.sakOppen === g.id;
         const status = ej.length ? `<em class="fel">${ej.length === 1 ? esc(kort_(ej[0])) : ej.length} svarar inte</em>` : pa.length ? `<em class="${g.info ? 'inf' : 'varn'}">${pa.length === 1 ? `${esc(kort_(pa[0]))} ${g.felTxt}` : `${pa.length} ${g.felTxt}`}</em>` : `<em class="ok">${g.okTxt(g.l.length)}</em>`;
@@ -5913,7 +5990,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     let varn = 0;
     const ruta2 = (id, ikon, pa, txt, f, raknas = true) => { if (pa && raknas) varn++; const s = S(id);
       rutor.push(`<button class="sk ${pa ? 'pa' : ''}" data-a="info" data-e="${id}" style="--sf:${f}"><span class="sk-ik">${ik(ikon, 20)}</span>
-        <div style="min-width:0"><b>${esc(namn(id).replace(/\s*(öppning|oppning|kontakt|sensor|occupancy|rörelse)$/i, ''))}</b><small>${txt} · ${sedan(Date.parse(s.last_changed)).replace(' sedan', '')}</small></div></button>`); };
+        <div style="min-width:0"><b>${esc(kortN(id, GIVORD))}</b><small>${txt} · ${sedan(Date.parse(s.last_changed)).replace(' sedan', '')}</small></div></button>`); };
     k.dorrar.filter(S).forEach(id => { const on = S(id).state === 'on'; ruta2(id, on ? 'mdi:door-open' : 'mdi:door-closed', on, on ? 'Öppen' : 'Stängd', 'var(--varn)'); });
     k.fonster.filter(S).forEach(id => { const on = S(id).state === 'on'; ruta2(id, on ? 'mdi:window-open-variant' : 'mdi:window-closed-variant', on, on ? 'Öppet' : 'Stängt', 'var(--varn)'); });
     k.las.filter(S).forEach(id => { const s = S(id).state; ruta2(id, s === 'locked' ? 'mdi:lock' : 'mdi:lock-open-variant', s !== 'locked', { locked: 'Låst', unlocked: 'Olåst', jammed: 'Fastnat!', open: 'Öppen' }[s] || s, 'var(--varn)'); });
@@ -5927,7 +6004,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const l = k.kameror.filter(S);
     if (!l.length) return kh('mdi:cctv', 'Kameror') + tom('Inga kameror', 'mdi:cctv-off');
     const info = (id) => { const s = S(id), a = s.attributes, on = !ej(s) && s.state !== 'off', tok = a.access_token, kn = a.camera_name || id.replace('camera.', '');
-      const pers = S(`binary_sensor.${kn}_person_occupancy`); return { s, on, src: tok ? `/api/camera_proxy/${id}?token=${tok}` : a.entity_picture, kn, person: pers && pers.state === 'on', namn: a.friendly_name || id }; };
+      const pers = S(`binary_sensor.${kn}_person_occupancy`); return { s, on, src: tok ? `/api/camera_proxy/${id}?token=${tok}` : a.entity_picture, kn, person: pers && pers.state === 'on', namn: namn(id) }; };
     const huvud = l.includes(A.kamVald) ? A.kamVald : (l.find(id => info(id).person) || l.find(id => info(id).on) || l[0]), h = info(huvud);
     const senast = (A.hand.frigate || []).filter(e => e.camera === h.kn).sort((x, y) => y.start_time - x.start_time)[0];
     const LAB = { person: 'Person', car: 'Bil', dog: 'Hund', cat: 'Katt', bicycle: 'Cykel' };
@@ -7181,10 +7258,12 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (ex) return ex;
     return rules.find(r => r.match && id.includes(r.match)) || null;
   };
+  // En hjälpare som räknar ut hemmets lägsta eller genomsnittliga batteri är inget eget batteri
+  A.raknatBatt = (id) => !((A.hass.entities || {})[id] || {}).device_id && /l[äa]gsta|minsta|lowest|minimum|medel|snitt|average/i.test(id + ' ' + S(id).attributes.friendly_name);
   R.batterier = (_, k) => {
     const h = A.hass.states, rules = (k && k.battInfo) || [];
-    const l = Object.keys(h).filter(id => id.startsWith('sensor.') && h[id].attributes.device_class === 'battery' && !isNaN(parseFloat(h[id].state)))
-      .map(id => ({ id, v: parseFloat(h[id].state), n: namn(id).replace(/\s*(batteri(nivå)?|battery( level)?)$/i, '') })).sort((a, b) => a.v - b.v);
+    const l = Object.keys(h).filter(id => id.startsWith('sensor.') && h[id].attributes.device_class === 'battery' && !isNaN(parseFloat(h[id].state)) && !A.raknatBatt(id))
+      .map(id => ({ id, v: parseFloat(h[id].state), n: kortN(id, BATTORD) })).sort((a, b) => a.v - b.v);
     const f = (v) => v < 20 ? 'var(--fel)' : v < 50 ? 'var(--varn)' : 'var(--ok)';
     return l.map(b => { const info = A.battInfoFor(b.id, rules);
       const meta = info ? `<span class="bat-meta">${info.typ ? `<em>${esc(info.typ)}</em>` : ''}${info.livslangd ? esc(info.livslangd) : ''}</span>` : '';
@@ -7267,7 +7346,7 @@ if (!window.Aura || window.Aura.v !== VER) {
             const mall = `grid-template-columns:${k.spa ? 'minmax(0, 1.3fr) ' : ''}minmax(0, ${n === 2 ? 1 : 1.4}fr) repeat(${kol}, minmax(0, 1fr))`;
             return `<div class="lay hhlay ${k.spa ? 'medspa' : ''} ${k.handla ? 'medhl' : ''}" style="${mall}">${[...hoga, ...ovr].join('')}</div>`; })}
           ${sida('system', () => `<div class="lay syslay medsrv">${[k.server ? s('server', 'kort sys-srv') : '', s('halsa', 'kort rull-y sys-halsa')].join('') ? `<div class="sys-vanster">${k.server ? s('server', 'kort sys-srv') : ''}${s('halsa', 'kort rull-y sys-halsa')}</div>` : ''}
-            ${bortvald('tema') ? '' : `<div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}${k.anpassaUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.anpassaUrl)}">${ik('mdi:palette', 22)}<span><b>Anpassa utseende</b><small>Färger, kort, diagram, sidor och skärmar</small></span><em>→</em></button>` : ''}</div>`}
+            ${bortvald('tema') ? '' : `<div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}${k.anpassaUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.anpassaUrl)}">${ik('mdi:palette', 22)}<span><b>Anpassa utseende</b><small>Färger, kort, diagram, sidor och skärmar</small></span><em>→</em></button><button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.anpassaUrl)}#namn">${ik('mdi:rename-outline', 22)}<span><b>Byt namn</b><small>Rum, lampor, pluggar och allt annat i Aura</small></span><em>→</em></button>` : ''}</div>`}
             ${bortvald('batterier') ? '' : `<div class="kort flex-kol sys-batt">${kh('mdi:battery-heart-variant', 'Batterier')}<div class="rull-y sys-batt-l">${s('batterier', 'bat-lista')}</div>
               <div class="lankar">${LANKAR.map(([n, ikon, l, f]) => `<button class="lank" data-a="lank" data-v="${l}" style="--lc:${f}"><span class="lank-ik">${ik(ikon, 18)}</span>${n}</button>`).join('')}</div></div>`}</div>`)}
         </div>
@@ -7604,17 +7683,17 @@ if (!window.Aura || window.Aura.v !== VER) {
     Object.entries(per).forEach(([nyckel, ids]) => { const borta = ids.filter(id => st[id].state === 'unavailable');
       // En pryl räknas som nere när (nästan) allt den har slutat svara – inte när enstaka tillval saknas
       if (!borta.length || borta.length < Math.max(1, ids.length * .8)) return;
-      const d = dev[nyckel], namn = (d && (d.name_by_user || d.name)) || (st[borta[0]].attributes.friendly_name || borta[0]);
-      if (ign.some(x => namn.toLowerCase().includes(x) || borta[0].includes(x))) return;
+      const d = dev[nyckel], org = (d && (d.name_by_user || d.name)) || haNamn(borta[0]), namn = ids.map(egetNamn).find(Boolean) || org;
+      if (ign.some(x => org.toLowerCase().includes(x) || borta[0].includes(x))) return;
       const saker = ids.some(id => /^(alarm_control_panel|lock|camera|siren)\./.test(id) || (id.startsWith('binary_sensor.') && SAKER.includes(st[id].attributes.device_class)));
       const anv = ids.some(id => aura.has(id));
       const x = { namn, id: borta[0], t: Math.min(...borta.map(id => Date.parse(st[id].last_changed) || Date.now())), varfor: saker ? 'säkerhet' : anv ? 'används i Aura' : '' };
       (saker || anv ? viktigt : ovrigt).push(x); });
     viktigt.sort((a, b) => a.t - b.t); ovrigt.sort((a, b) => a.t - b.t);
     // Låga batterier (brandvarnare, dörrgivare …)
-    const batt = Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !(reg[id] || {}).hidden)
-      .map(id => ({ id, v: parseFloat(st[id].state), namn: String(st[id].attributes.friendly_name || id).replace(/\s*(batteri(nivå)?|battery( level)?)$/i, '') }))
-      .filter(x => !isNaN(x.v) && x.v < 15 && !/iphone|telefon|phone|tab|ipad|sm-/i.test(x.namn + x.id) && !ign.some(y => x.namn.toLowerCase().includes(y)));
+    const batt = Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !(reg[id] || {}).hidden && !A.raknatBatt(id))
+      .map(id => ({ id, v: parseFloat(st[id].state), namn: kortN(id, BATTORD), org: haNamn(id) }))
+      .filter(x => !isNaN(x.v) && x.v < 15 && !/iphone|telefon|phone|tab|ipad|sm-/i.test(x.org + x.id) && !ign.some(y => x.org.toLowerCase().includes(y)));
     const auto = Object.keys(st).filter(id => id.startsWith('automation.') && st[id].state === 'unavailable');
     const repar = A.repar.l.filter(x => ['error', 'critical'].includes(x.severity)), reparV = A.repar.l.length - repar.length;
     const upd = Object.keys(st).filter(id => id.startsWith('update.') && st[id].state === 'on' && !(reg[id] || {}).hidden)
@@ -7636,7 +7715,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       h.auto.length ? rad('mdi:robot-confused-outline', 'var(--fel)', `${h.auto.length} ${h.auto.length === 1 ? 'automation fungerar' : 'automationer fungerar'} inte`, 'radera eller rätta', 'data-a="lank" data-v="/config/automation/dashboard"') : ''].filter(Boolean);
     const dg = h.dg, auraRad = rad('mdi:stethoscope', dg.saknas.length ? 'var(--varn)' : 'var(--ok)', `Aura v${esc(dg.ver)}`, dg.saknas.length ? `${dg.saknas.length} ${dg.saknas.length === 1 ? 'inställning saknar' : 'inställningar saknar'} sin pryl` : `inställningarna ok${dg.start ? ' · start ' + esc(dg.start.split(' · ')[0]) : ''}`, 'data-a="diagnos"');
     const upd = h.upd.map(x => rad('mdi:package-up', 'var(--varn)', x.namn, x.ny ? `ny version ${esc(String(x.ny))}` : 'uppdatering finns', `data-a="info" data-e="${esc(x.id)}"`));
-    const ovr = h.ovrigt.length ? `<button class="hl-r hl-ovr" data-a="halsaalla" style="--hf:var(--dim)"><span>${ik('mdi:devices', 17)}</span><b>${h.ovrigt.length} andra ${h.ovrigt.length === 1 ? 'pryl svarar' : 'prylar svarar'} inte</b><small>${ik(A.halsaAlla ? 'mdi:chevron-up' : 'mdi:chevron-down', 16)}</small></button>`
+    const ovr = h.ovrigt.length ? `<button class="hl-r hl-ovr" data-a="halsaalla" style="--hf:var(--dim)"><span>${ik('mdi:devices', 17)}</span><b>${h.ovrigt.length === 1 ? '1 annan pryl svarar' : h.ovrigt.length + ' andra prylar svarar'} inte</b><small>${ik(A.halsaAlla ? 'mdi:chevron-up' : 'mdi:chevron-down', 16)}</small></button>`
       + (A.halsaAlla ? h.ovrigt.map(x => rad('mdi:lan-disconnect', 'var(--dim)', x.namn, `${sedanTxt(x.t)}`, `data-a="info" data-e="${esc(x.id)}"`)).join('') : '') : '';
     const pill = h.nViktigt ? `<span class="pill fel">${h.nViktigt} viktigt</span>` : h.upd.length ? `<span class="pill varn">${h.upd.length} ${h.upd.length === 1 ? 'uppdatering' : 'uppdateringar'}</span>` : `<span class="pill ok">Allt fungerar</span>`;
     return kh('mdi:heart-pulse', 'Hälsa', pill) + `<div class="hl-rader">
@@ -8003,7 +8082,8 @@ if (!window.Aura || window.Aura.v !== VER) {
       .lp-topp small { display:block; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:${T.dim}; }
       .lp-topp b { display:block; font-size:22px; font-weight:800; letter-spacing:-.03em; }
       .lp-x { width:40px; height:40px; border-radius:50%; background:${T.y2} !important; font-size:18px; }
-      .lp-vxl { position:relative; width:52px; height:30px; border-radius:999px; background:${T.y3} !important; transition:background .3s; margin-left:auto; }
+      .lp-topp > div { flex:1; min-width:0; } .lp-penna { flex:none; display:grid; place-items:center; color:${T.dim} !important; }
+      .lp-vxl { flex:none; position:relative; width:52px; height:30px; border-radius:999px; background:${T.y3} !important; transition:background .3s; margin-left:auto; }
       .lp-vxl::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.2); transition:transform .45s cubic-bezier(.34,1.56,.64,1); }
       .lp-vxl.pa { background:${T.acc} !important; } .lp-vxl.pa::after { transform:translateX(22px); }
       .lp-bild { height:190px; display:grid; place-items:center; margin:8px 0 6px; border-radius:24px; background:${T.y2}; transition:background .4s; }
@@ -8019,7 +8099,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .lp-mer { width:100%; margin-top:20px; padding:14px; border-radius:16px; background:${T.y2} !important; font-weight:800 !important; font-size:14px; }
     </style>
     <div class="lp">
-      <div class="lp-topp"><button class="lp-x" data-v="x" aria-label="Stäng">✕</button><div><small>${esc((k.rum.find(r => r.lampor.some(l => l.e === id)) || {}).namn || 'Lampa')}</small><b>${esc(info.namn || namn(id))}</b></div>
+      <div class="lp-topp"><button class="lp-x" data-v="x" aria-label="Stäng">✕</button><div><small>${esc((k.rum.find(r => r.lampor.some(l => l.e === id)) || {}).namn || 'Lampa')}</small><b data-namnid="${esc(id)}" data-namnkort="1">${esc(info.namn || namn(id))}</b></div>${A.namnSak(id) ? `<button class="lp-x lp-penna" data-v="namn" aria-label="Byt namn">${ik('mdi:pencil-outline', 18)}</button>` : ''}
         <button class="lp-vxl ${L.on ? 'pa' : ''}" data-v="tgl" aria-label="Tänd eller släck"></button></div>
       <div class="lp-bild"></div>
       ${L.dim ? `<div class="lp-rad">Ljusstyrka<span data-pct>${L.on ? L.pct : 0} %</span></div>${reglage('ljus', 1, 100, L.on ? L.pct : 60, `linear-gradient(90deg, ${T.y3}, #FFE3A8)`)}${reglageOrd(['Svagt', 'Mjukt', 'Halvt', 'Starkt', 'Fullt'])}` : ''}
@@ -8051,11 +8131,46 @@ if (!window.Aura || window.Aura.v !== VER) {
       const b = e.target.closest('[data-v]');
       if (!b) return;
       if (b.dataset.v === 'x') return stang();
+      if (b.dataset.v === 'namn') return A.namnRuta(id);
       if (b.dataset.v === 'mer') { stang(); return A.info([...A.kort].find(x => x.isConnected) || document.body, id); }
       if (b.dataset.v === 'tgl') { pa = !pa; b.classList.toggle('pa', pa); visa(pa, farg); A.opt[id] = { on: pa, till: Date.now() + 4000 }; A.vibb(10);
         A.tj('homeassistant', pa ? 'turn_on' : 'turn_off', { entity_id: id }); A.patchaSnart(); }
     });
     document.body.appendChild(m); A.reglageV(m); m.addEventListener('input', () => A.reglageV(m));
+  };
+
+  // ═════════════ Byt namn: pennan i detaljbladet och ljuspanelen ═════════════
+  // Saken som entiteten hör till, om den finns i listan över det man kan döpa om
+  A.namnSak = (id) => { if (lager.utkast || !A.k) return null; const n = A.sak(id); return A.saker(A.k).find(x => x.n === n) || null; };
+  A.namnRuta = (id) => {
+    const x = A.namnSak(id); if (!x) return;
+    document.getElementById('aura-namn')?.remove();
+    const nu = (A.s.namn || TOMT)[x.n] || '', org = rumNamn(x.namn), m = document.createElement('div'); m.id = 'aura-namn';
+    m.innerHTML = `<style>
+      #aura-namn { position:fixed; inset:0; z-index:10001; display:grid; justify-items:center; align-items:start; padding:calc(max(9dvh, 20px) + env(safe-area-inset-top, 0px)) 14px 14px; overflow-y:auto; background:rgba(8,7,5,.5); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); font-family:Manrope,system-ui,sans-serif; color:var(--text); animation:nmin .25s ease both; }
+      @keyframes nmin { from { opacity:0; } } @keyframes nmner { from { transform:translateY(-22px) scale(.97); opacity:0; } }
+      #aura-namn * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; } #aura-namn button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+      .nm { width:min(440px, 100%); padding:20px 20px 18px; border-radius:calc(28px * var(--rk, 1)); background:var(--yta); border:1px solid var(--kant); box-shadow:0 40px 100px rgba(0,0,0,.42); animation:nmner .4s cubic-bezier(.22,1,.36,1) both; }
+      .nm-t { display:flex; align-items:center; gap:12px; } .nm-t > span { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent); } .nm-t > div { min-width:0; } .nm-t small { display:block; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); } .nm-t b { display:block; font-size:20px; font-weight:800; letter-spacing:-.03em; line-height:1.2; }
+      #aura-namn input { display:block; width:100%; height:54px; margin:16px 0 0; padding:0 16px; border:0; border-radius:calc(16px * var(--rk, 1)); outline:none; background:var(--yta2); box-shadow:inset 0 0 0 1.5px var(--kant); color:var(--text); font:700 17px Manrope,system-ui,sans-serif; letter-spacing:-.01em; -webkit-appearance:none; appearance:none; } #aura-namn input:focus { box-shadow:inset 0 0 0 2px var(--acc); } #aura-namn input::placeholder { color:var(--svag); font-weight:600; }
+      .nm p { margin:11px 3px 0; font-size:13px; line-height:1.45; font-weight:600; color:var(--dim); } .nm p b { color:var(--text); font-weight:700; overflow-wrap:anywhere; }
+      .nm-k { display:flex; gap:9px; margin-top:16px; } #aura-namn .nm-k button { flex:1; min-height:50px; padding:0 12px; border-radius:calc(16px * var(--rk, 1)); background:var(--yta2); font-weight:800; font-size:14.5px; } #aura-namn .nm-k .prim { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); } #aura-namn .nm-k button:active { transform:scale(.97); }
+      #aura-namn .nm-ater { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:44px; margin:9px 0 -6px; font-size:13.5px; font-weight:750; color:var(--dim); }
+    </style><form class="nm" role="dialog" aria-modal="true" aria-label="Byt namn"><div class="nm-t"><span>${ik('mdi:pencil-outline', 21)}</span><div><small>${esc(x.grupp)}</small><b>Byt namn</b></div></div>
+      <input type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Nytt namn" placeholder="${esc(org)}" value="${esc(nu || org)}">
+      <p>Det nya namnet syns överallt i Aura.${x.ha ? ` I Home Assistant heter den fortfarande <b>${esc(x.ha)}</b>.` : ''}</p>
+      <div class="nm-k"><button type="button" data-v="x">Avbryt</button><button type="submit" class="prim">Spara</button></div>
+      ${nu ? `<button type="button" class="nm-ater" data-v="ater">${ik('mdi:restore', 17)}<span>Ta tillbaka ”${esc(org)}”</span></button>` : ''}</form>`;
+    const f = m.querySelector('input'), stang = () => { document.removeEventListener('keydown', tang, true); m.style.transition = 'opacity .2s'; m.style.opacity = '0'; m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 200); };
+    const tang = (e) => { if (e.key === 'Escape') { e.stopPropagation(); stang(); } };
+    const spara = (v) => { const t = v.replace(/\s+/g, ' ').trim(), ny = t === org ? '' : t; stang(); if (ny === nu) return; A.vibb(12);
+      lager.bytNamn(x.n, ny).then(() => A.meddela(ny ? `Nu heter den ${ny} i Aura` : `Nu heter den ${org} igen`));
+      // Det öppna bladet under rutan får det nya namnet direkt
+      requestAnimationFrame(() => document.querySelectorAll('[data-namnid]').forEach(el => { const i = el.dataset.namnid; el.textContent = el.dataset.namnkort ? A.lampInfo(A.k, i).namn || namn(i) : namn(i); })); };
+    m.addEventListener('submit', (e) => { e.preventDefault(); spara(f.value); });
+    m.addEventListener('keydown', (e) => e.stopPropagation());
+    m.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (e.target === m || (b && b.dataset.v === 'x')) return stang(); if (b && b.dataset.v === 'ater') spara(''); });
+    document.addEventListener('keydown', tang, true); document.body.appendChild(m); A.vibb(8); f.focus(); f.select();
   };
 
   // ═════════════ Detaljblad: mätare, historik och när något hände ═════════════
@@ -8088,7 +8203,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .ad::-webkit-scrollbar { display:none; } .ad.ut { transform:translateY(40px); opacity:0; transition:transform .25s ease, opacity .2s ease; }
       @media (max-width:600px) { #aura-detalj { place-items:end center; } .ad { width:100vw; border-radius:calc(32px * var(--rk, 1)) calc(32px * var(--rk, 1)) 0 0; border-width:1px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)); } .ad::before { content:''; display:block; width:38px; height:4px; margin:-8px auto 12px; border-radius:4px; background:var(--tog); } }
       .ad-topp { display:flex; align-items:center; gap:12px; } .ad-topp > div { flex:1; min-width:0; } .ad-topp small { display:block; font-size:11.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); } .ad-topp b { display:block; font-size:20px; font-weight:800; letter-spacing:-.03em; line-height:1.2; overflow-wrap:anywhere; }
-      .ad-ik { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent); } #aura-detalj .ad-x { width:40px; height:40px; flex:none; border-radius:50%; background:var(--yta2); display:grid; place-items:center; } .ad-x:active, .ad-mer:active { transform:scale(.95); }
+      .ad-ik { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent); } #aura-detalj .ad-x { width:40px; height:40px; flex:none; border-radius:50%; background:var(--yta2); display:grid; place-items:center; } .ad-x:active, .ad-mer:active { transform:scale(.95); } #aura-detalj .ad-penna { color:var(--dim); margin-right:-4px; }
       .ad-mat { width:196px; height:196px; margin:14px auto 4px; --dbg:var(--yta); } .ad-nar { text-align:center; font-size:12.5px; font-weight:700; color:var(--dim); }
       .ad-status { display:grid; justify-items:center; gap:10px; margin:22px 0 6px; font-size:26px; font-weight:800; letter-spacing:-.03em; text-align:center; } .ad-status > span { width:92px; height:92px; border-radius:50%; display:grid; place-items:center; color:var(--sf); background:color-mix(in srgb, var(--sf) 16%, transparent); box-shadow:0 0 0 10px color-mix(in srgb, var(--sf) 7%, transparent); }
       .ad-tid { display:flex; gap:3px; margin:18px 0 12px; padding:3px; border-radius:var(--rp, 999px); background:var(--yta2); } #aura-detalj .ad-tid button { flex:1; padding:9px 0; border-radius:var(--rp, 999px); font-size:12.5px; font-weight:800; color:var(--dim); transition:background .25s, color .25s; } #aura-detalj .ad-tid button.pa { background:linear-gradient(135deg, var(--acc2), var(--acc) 62%); color:var(--acc-ink); }
@@ -8102,7 +8217,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .ad-lista { margin-top:10px; } .ad-lista div { display:flex; align-items:center; gap:10px; padding:9px 2px; border-top:1px solid var(--rad); font-size:13.5px; font-weight:700; } .ad-lista div:first-child { border:0; } .ad-lista i { width:9px; height:9px; border-radius:50%; flex:none; background:var(--tog); } .ad-lista i.pa { background:var(--sf); } .ad-lista span { flex:1; } .ad-lista small { font-size:12px; color:var(--dim); font-weight:700; }
       #aura-detalj .ad-mer { width:100%; margin-top:16px; padding:14px; border-radius:calc(16px * var(--rk, 1)); background:var(--yta2); font-weight:800; font-size:14px; }
     </style><div class="ad" role="dialog" aria-modal="true" aria-label="${esc(namn(id))}">
-      <div class="ad-topp"><span class="ad-ik">${ik(s0.attributes.icon || ti, 22)}</span><div><small>${esc(rum ? rum.namn : tn)}</small><b>${esc(namn(id))}</b></div><button class="ad-x" data-v="x" aria-label="Stäng">${ik('mdi:close', 20)}</button></div>
+      <div class="ad-topp"><span class="ad-ik">${ik(s0.attributes.icon || ti, 22)}</span><div><small>${esc(rum ? rum.namn : tn)}</small><b data-namnid="${esc(id)}">${esc(namn(id))}</b></div>${A.namnSak(id) ? `<button class="ad-x ad-penna" data-v="namn" aria-label="Byt namn">${ik('mdi:pencil-outline', 18)}</button>` : ''}<button class="ad-x" data-v="x" aria-label="Stäng">${ik('mdi:close', 20)}</button></div>
       <div class="ad-nu"></div>${hist ? `<div class="ad-tid">${[4, 12, 24, 48, 168].map(t => `<button data-t="${t}">${{ 4: '4 h', 12: '12 h', 24: 'Dygn', 48: '2 dygn', 168: 'Vecka' }[t]}</button>`).join('')}</div><div class="ad-hist"></div>` : ''}
       <button class="ad-mer" data-v="mer">Öppna i Home Assistant</button></div>`;
     const q = (x) => m.querySelector(x), dagtid = (t) => { const d = new Date(t); return D.tim > 24 ? d.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', '') + ' ' + hm(d) : hm(d); };
@@ -8143,7 +8258,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => m.addEventListener(t, (e) => { D.drar = false; if (e.pointerType !== 'mouse') setTimeout(() => { if (!D.drar) q('.ad-sk')?.classList.remove('pa'); }, 1600); }));
     const stang = () => { if (A._detalj === D) A._detalj = null; document.removeEventListener('keydown', tang); m.style.transition = 'opacity .25s'; m.style.opacity = '0'; q('.ad').classList.add('ut'); setTimeout(() => m.remove(), 240); }, tang = (e) => { if (e.key === 'Escape') stang(); };
     m.addEventListener('click', (e) => { if (e.target === m) return stang(); const t = e.target.closest('[data-t]'), b = e.target.closest('[data-v]');
-      if (t) { D.tim = +t.dataset.t; D.forsta = true; D.nyckel = ''; D.sist = -1; A.vibb(6); return rita(); } if (!b) return; if (b.dataset.v === 'mer') A.haInfo([...A.kort].find(x => x.isConnected) || document.body, id); stang(); });
+      if (t) { D.tim = +t.dataset.t; D.forsta = true; D.nyckel = ''; D.sist = -1; A.vibb(6); return rita(); } if (!b) return; if (b.dataset.v === 'namn') return A.namnRuta(id); if (b.dataset.v === 'mer') A.haInfo([...A.kort].find(x => x.isConnected) || document.body, id); stang(); });
     document.addEventListener('keydown', tang); document.body.appendChild(m); D.rita = rita; A._detalj = D; A.vibb(8); rita();
   };
 
@@ -8202,7 +8317,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   // ═════════════ Innan man larmar: står något öppet, är något olåst eller svarar inte? ═════════════
   A.larmKoll = (k) => {
     const ut = [], sett = new Set(), ej = (st) => !st || ['unavailable', 'unknown'].includes(st.state);
-    const kort = (id) => namn(id).replace(/\s*(öppning|kontakt|sensor|contact|opening|rörelse|motion)$/i, '');
+    const kort = (id) => kortN(id, GIVORD);
     const lagg = (id, typ, txt) => { if (!sett.has(id)) { sett.add(id); ut.push({ id, typ, txt, namn: kort(id) }); } };
     k.dorrar.concat(k.fonster).forEach(id => { const st = S(id); if (ej(st)) lagg(id, 'ej', 'svarar inte'); else if (st.state === 'on') lagg(id, 'oppen', 'står öppen'); });
     k.las.forEach(id => { const st = S(id); if (ej(st)) lagg(id, 'ej', 'svarar inte'); else if (st.state === 'unlocked' || st.state === 'open') lagg(id, 'olast', 'är olåst'); });
@@ -8236,7 +8351,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       <small>${fortsatt ? `Innan du larmar${rubrik ? ' · ' + esc(rubrik) : ''}` : 'Larmet'}</small>
       <h2>${kl.some(x => x.typ === 'oppen') ? 'Något står öppet' : kl.some(x => x.typ === 'olast') ? 'Något är olåst' : 'Några givare svarar inte'}</h2>
       <p>${fortsatt ? 'Du kan larma ändå, men kontrollera gärna först.' : 'Det här bör du kolla innan du larmar.'}${kl.some(x => x.typ === 'ej') ? ' Givare som inte svarar kan inte upptäcka intrång.' : ''}</p>
-      ${kl.map(x => `<div class="lk-rad" style="--f:${F[x.typ][0]}"><span>${ik(x.typ === 'oppen' && /fönster|fonster|window/i.test(x.id + x.namn) ? 'mdi:window-open-variant' : F[x.typ][1], 19)}</span><div><b>${esc(x.namn)}</b><i>${x.txt}</i></div></div>`).join('')}
+      ${kl.map(x => `<div class="lk-rad" style="--f:${F[x.typ][0]}"><span>${ik(x.typ === 'oppen' && /fönster|fonster|window/i.test(x.id + haNamn(x.id)) ? 'mdi:window-open-variant' : F[x.typ][1], 19)}</span><div><b>${esc(x.namn)}</b><i>${x.txt}</i></div></div>`).join('')}
       <div class="lk-knappar">${fortsatt ? '<button data-v="nej">Avbryt</button><button class="lk-ja" data-v="ja">Larma ändå</button>' : '<button data-v="nej">Stäng</button>'}</div></div>`;
     const stang = () => { m.style.transition = 'opacity .2s'; m.style.opacity = '0'; setTimeout(() => m.remove(), 200); };
     m.addEventListener('click', (e) => {
@@ -8361,7 +8476,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="al-kn"><button class="al-av" onclick="window.Aura.larmAv()">${st === 'arming' ? 'Avbryt' : 'Slå av larmet'}</button><button class="al-dolj" onclick="window.Aura.larmDolj()">Dölj</button></div></div>`;
   };
   // ═════════════ Vattenläcka, brand och gas: helskärm som inbrottslarmet ═════════════
-  A.givareTyp = (id) => { const s = S(id), dc = (s && s.attributes.device_class) || '', t = (id + ' ' + namn(id)).toLowerCase();
+  A.givareTyp = (id) => { const s = S(id), dc = (s && s.attributes.device_class) || '', t = (id + ' ' + haNamn(id)).toLowerCase();
     if (dc === 'problem') return /värmepump|varme|värme|nibe|heat.?pump|\bvp\b/.test(t) ? 'vp' : 'drift';
     return dc === 'moisture' || /vatten|lacka|läcka|leak|water|fukt/.test(t) ? 'vatten' : dc === 'carbon_monoxide' || /kolmonoxid|co_|carbon/.test(t) ? 'co' : dc === 'gas' || /gas/.test(t) ? 'gas' : 'brand'; };
   const GIVARE = { vatten: ['mdi:water-alert', '#2D8CFF', 'VATTENLÄCKA', 'Vatten har upptäckts'], brand: ['mdi:fire-alert', '#E5484D', 'BRANDLARM', 'Brandvarnaren larmar'],
@@ -8393,7 +8508,7 @@ if (!window.Aura || window.Aura.v !== VER) {
       .gv-kn { display:grid; gap:10px; margin-top:18px; } .gv-kn button, .gv-kn a { display:flex; align-items:center; justify-content:center; gap:8px; height:54px; border:0; border-radius:18px; font:800 15px Manrope,sans-serif; cursor:pointer; text-decoration:none; }
       .gv-ventil { background:${stangd ? '#2FA36B' : G[1]}; color:#fff; } .gv-112 { background:#E5484D; color:#fff; } .gv-dolj { background:${y2}; color:${tx}; }
     </style><div class="gv"><div class="gv-ik">${ik(G[0], 46)}</div><h2>${G[2]}</h2><p>${esc(G[3])}${pa.length > 1 ? ` på ${pa.length} ställen` : ''}</p>
-      <div class="gv-lista">${pa.map(id => `<div>${ik(GIVARE[A.givareTyp(id)][0], 20)}${esc(namn(id).replace(/\s*(sensor|givare|larm|detector)$/i, ''))}<small>${hm(new Date(S(id).last_changed))}</small></div>`).join('')}</div>
+      <div class="gv-lista">${pa.map(id => `<div>${ik(GIVARE[A.givareTyp(id)][0], 20)}${esc(kortN(id, /\s*(sensor|givare|larm|detector)$/i))}<small>${hm(new Date(S(id).last_changed))}</small></div>`).join('')}</div>
       <div class="gv-kn">${ventil && typer.includes('vatten') ? `<button class="gv-ventil" onclick="window.Aura.stangVentil()" ${stangd ? 'disabled' : ''}>${ik(stangd ? 'mdi:check-circle' : 'mdi:pipe-valve', 20)}${stangd ? 'Huvudkranen är stängd' : 'Stäng huvudkranen'}</button>` : ''}
         ${huvud !== 'vatten' ? `<a class="gv-112" href="tel:112">${ik('mdi:phone', 20)}Ring 112</a>` : ''}
         <button class="gv-dolj" onclick="window.Aura.givareDolj()">Dölj</button></div></div>`;

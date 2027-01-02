@@ -183,6 +183,7 @@ Så ser den ut:
 - **Tryck** på rutan: tänd eller släck.
 - **Dra fingret i sidled** på rutan: dimra (bara dimbara lampor).
 - **Tryck på den lilla ikonen** (den har en färgprick) eller **håll inne** på rutan: färgpanelen öppnas med ljusstyrka, varm/kall ton och färg.
+- **Pennan** i panelen byter namn på lampan, se 9.3.3.
 
 ---
 
@@ -854,7 +855,7 @@ Under **System → Utseende** byter du tema med ett tryck. Valet sparas i just d
 
 I studion **Anpassa Aura** väljer du exakt hur Hem ska se ut. Förhandsvisningen är din riktiga dashboard, så du ser resultatet direkt.
 
-1. Välj en flik: Utseende, Diagram, Kort, Sidor, Skärm eller Mer.
+1. Välj en flik: Utseende, Diagram, Kort, Sidor, Namn, Skärmen eller Mer.
 2. Ändra något. Förhandsvisningen går själv till sidan där det syns.
 3. Tryck på ögat eller huset om du vill se det i Hem först. Provet gäller bara din enhet och försvinner av sig självt efter 30 minuter.
 4. Tryck **Spara** när du är nöjd, eller **Ångra** för att backa ett steg i taget.
@@ -872,6 +873,19 @@ Under **Mer** kan du spara utseendet som en fil, läsa in det på nytt, se allt 
 5. Under **Visning** väljer du vilka etiketter och lampknappar som syns, om huset ska vrida sig sakta och hur fin bilden ska vara.
 
 Går kartan trögt på en äldre surfplatta: öppna **Visning** och välj **Lätt** under Bildkvalitet. Hur din egen modell läggs in står i README under ”3D-kartan”.
+
+### 9.3.3 Byt namn
+
+Rum, lampor, pluggar, termostater, givare, scener, högtalare och allt annat kan få ett eget namn i Aura.
+
+- **Snabbt:** tryck på pluggen eller mätaren och sedan på **pennan** bredvid namnet. På en lampa öppnar du färgpanelen, där sitter pennan högst upp.
+- **Allt på ett ställe:** tryck på **Byt namn** under *System → Utseende*, eller öppna fliken **Namn** i Anpassa Aura. Sök, eller öppna ett rum, och skriv direkt i rutan. Raden under visar vad saken heter i Home Assistant och hur den är just nu, så att du ser vilken plugg som är vilken.
+
+Namnet byts överallt i Aura samtidigt: på rummets sida, under Energi, i historiken, bland batterierna och i 3D-kartan. Det gäller alla skärmar hemma. Mätaren följer med sin plugg: heter pluggen *Kaffemaskinen* heter mätaren *Kaffemaskinen Effekt*.
+
+- Töm rutan, eller tryck på **Ta tillbaka**, så heter saken som förut.
+- I Home Assistant, i notiserna och för röstassistenten heter allt som vanligt.
+- Namnen ligger kvar när du byter stil eller trycker **Börja om från början**, och följer med när du sparar en kopia.
 
 ### 9.4 Diagnos
 
