@@ -282,7 +282,7 @@ node scripts/test-customize-parse.mjs # studion och äldre sparade val
 - **Tryck på en lampa** för att tända eller släcka. Ljuset i bilden ändras direkt.
 - **Tryck på ett rum** för lampor med reglage, värme, uttag, vattenskydd och historik.
 - **Dra, nyp och vrid** för att se dig omkring. Ett plan i taget eller båda, snett uppifrån eller rakt ovanifrån.
-- **Ljuset följer solen**, eller stå kvar på Dag eller Kväll.
+- **Ljuset följer solen**, eller står kvar på Dag eller Kväll.
 - **Foto-vyn** (`_lage: foto`) visar en färdig bild av hemmet direkt och går sedan över i det levande ljuset.
 - Färger och typsnitt följer det du valt i Anpassa Aura.
 

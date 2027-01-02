@@ -445,8 +445,8 @@ const STIL = (() => {
     if (s.ikonNiva) k(`${kol('.enh.dim.pa .enh-ik')} { background:radial-gradient(circle, ${t.glas ? t.yta : 'var(--yta)'} 0 61%, transparent 63%), conic-gradient(${C} var(--fyll), color-mix(in srgb, var(--text) 14%, transparent) 0); } ${kol('.enh.dim.pa button.enh-ik::after')} { display:none; }`);
     if (s.otillganglig === 'streckad') k(`${kol('.enh.av')} { opacity:.82; background:transparent; box-shadow:none; outline:1.5px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset:-1.5px; }`);
     if (s.otillganglig === 'somav') k(`${kol('.enh.av')} { opacity:1; }`);
-    if (s.lampor === 'rader') k(`${kol('.enheter, .tiles')} { grid-template-columns:1fr !important; grid-auto-rows:auto !important; gap:6px !important; align-content:start; } ${kol('.enh')} { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:56px; padding:9px 12px; border-radius:calc(16px * var(--rk)); } ${kol('.enh-topp')} { display:contents; } ${kol('.enh .vxl')} { order:3; } ${kol('.enh .enh-sl')} { display:none; } ${kol('.enh .enh-txt')} { flex:1; min-width:0; margin:0; } ${kol('.enh .enh-namn')} { -webkit-line-clamp:1; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:0; right:0; bottom:0; width:100%; height:3px; border-radius:0; } ${kol('.enh .enh-foto, .enh.foto::before')} { display:none; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; grid-template-columns:repeat(2, minmax(0, 1fr)) !important; grid-template-rows:none !important; } }`);
-    if (s.lampor === 'runda') k(`${kol('.enh')} { align-items:center; justify-content:center; gap:8px; text-align:center; } ${kol('.enh .enh-topp')} { justify-content:center; } ${kol('.enh .enh-topp .vxl')} { display:none; } ${kol('.enh .enh-ik')} { width:58px; height:58px; } ${kol('.enh .enh-ik ha-icon')} { --mdc-icon-size:26px !important; width:26px !important; height:26px !important; } ${kol('.enh.pa .enh-ik')} { background:${C}; color:#17130D; box-shadow:0 12px 26px -10px ${C}; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:28%; width:44%; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; grid-template-columns:repeat(auto-fill, minmax(138px, 1fr)) !important; grid-template-rows:none !important; grid-auto-rows:138px !important; } }`);
+    if (s.lampor === 'rader') k(`${kol('.enheter, .tiles')} { grid-template-columns:1fr !important; grid-auto-rows:auto !important; gap:6px !important; align-content:start; } ${kol('.enh')} { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:56px; padding:9px 12px; border-radius:calc(16px * var(--rk)); } ${kol('.enh-topp')} { display:contents; } ${kol('.enh .vxl')} { order:3; } ${kol('.enh .enh-sl')} { display:none; } ${kol('.enh .enh-txt')} { flex:1; min-width:0; margin:0; } ${kol('.enh .enh-namn')} { -webkit-line-clamp:1; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:0; right:0; bottom:0; width:100%; height:3px; border-radius:0; } ${kol('.enh .enh-foto, .enh.foto::before')} { display:none; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; min-height:0; grid-template-columns:repeat(2, minmax(0, 1fr)) !important; grid-template-rows:none !important; } }`);
+    if (s.lampor === 'runda') k(`${kol('.enh')} { align-items:center; justify-content:center; gap:8px; text-align:center; } ${kol('.enh .enh-topp')} { justify-content:center; } ${kol('.enh .enh-topp .vxl')} { display:none; } ${kol('.enh .enh-ik')} { width:58px; height:58px; } ${kol('.enh .enh-ik ha-icon')} { --mdc-icon-size:26px !important; width:26px !important; height:26px !important; } ${kol('.enh.pa .enh-ik')} { background:${C}; color:#17130D; box-shadow:0 12px 26px -10px ${C}; } ${kol('.enh .produkt')} { display:none; } ${kol('.enh .enh-bar')} { left:28%; width:44%; } ${kol('.enh-plugg .enh-txt')} { max-width:none; } ${BORD} { ${kol('.ljuslay .rumsek')} { flex:none; min-height:0; margin-bottom:18px; } ${kol('.ljuslay .tiles')} { flex:none; min-height:0; grid-template-columns:repeat(auto-fill, minmax(138px, 1fr)) !important; grid-template-rows:none !important; grid-auto-rows:138px !important; } }`);
     if (s.lampor === 'slider') k(`${kol('.enh.dim .enh-bar')} { left:14px; width:calc(100% - 28px); bottom:12px; height:8px; border-radius:99px; } ${kol('.enh.dim .enh-txt')} { margin-bottom:16px; } ${kol('.enh-sl')} { position:absolute; left:10px; right:10px; bottom:2px; width:calc(100% - 20px); height:28px !important; opacity:.001; cursor:ew-resize; z-index:3; }`);
     k(`@media (max-width:639px) { ${s.mobilkol !== 2 ? `${kol('.enheter')} { grid-template-columns:repeat(${s.mobilkol}, minmax(0, 1fr)) !important; }` : ''} ${s.mobilkol === 3 ? `${kol('.enh')} { padding:10px; } ${kol('.enh .enh-namn')} { font-size:12.5px; } ${kol('.enh .vxl')} { transform:scale(.82); transform-origin:100% 0; }` : ''} }`);
     // Strömbrytare
@@ -1614,7 +1614,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .hero-fel { display:inline-flex; align-items:center; gap:6px; margin-right:auto; padding:6px 12px; border-radius:999px; background:rgba(0,0,0,.4); backdrop-filter:blur(8px); color:#fff; font-size:12px; font-weight:800; }
     .hero-topp .vxl { background:rgba(255,255,255,.28); } .hero-topp .vxl.pa { background:var(--acc); }
     .enheter { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
-    @media (min-width:1000px) and (min-height:580px) { .enheter-kort { display:flex; flex-direction:column; } .enheter { flex:1; min-height:0; grid-auto-rows:calc((100% - 12px) / 2); overflow-y:auto; scrollbar-width:none; } }
+    @media (min-width:1000px) and (min-height:580px) { .enheter-kort { display:flex; flex-direction:column; } .enheter { flex:1; min-height:0; grid-auto-rows:calc((100% - 12px) / 2); overflow-y:auto; scrollbar-width:none; } .enheter.en-rad { grid-auto-rows:min(100%, 196px); } }
     @media not all and (min-width:1000px) and (min-height:580px) { .enheter { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:168px; } }
     .enh { position:relative; isolation:isolate; border-radius:22px; background:var(--yta2); padding:14px; display:flex; flex-direction:column; justify-content:space-between;
       overflow:hidden; min-height:0; cursor:pointer; touch-action:pan-y; user-select:none; -webkit-user-select:none; transition:background .5s var(--ease), transform .35s var(--fjader), box-shadow .5s; }
@@ -1925,12 +1925,13 @@ if (!window.Aura || window.Aura.v !== VER) {
     /* Surfplatta: alla rum delar på höjden så att allt får plats utan att skrolla */
     @media (min-width:1000px) and (min-height:580px) {
       .ljuslay > [data-s="ljusrum"] { display:flex; flex-direction:column; }
-      .ljuslay .rumsek { flex:var(--rader, 1) 1 0; min-height:calc(var(--rader, 1) * 112px + 30px); display:flex; flex-direction:column; margin-bottom:12px; }
+      .ljuslay .rumsek { flex:var(--rader, 1) 0 auto; display:flex; flex-direction:column; margin-bottom:12px; }
       .ljuslay .rumsek:last-child { margin-bottom:0; }
       .ljuslay .rr { margin:0 2px 8px; } .ljuslay .rr > div { display:flex; align-items:baseline; gap:10px; min-width:0; } .ljuslay .rr h2 { font-size:17px; white-space:nowrap; }
       .ljuslay .rr .dim { font-size:12.5px; white-space:nowrap; } .ljuslay .rr .vxl { transform:scale(.85); transform-origin:right center; }
-      .ljuslay .tiles { flex:1; min-height:0; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:repeat(var(--rader, 1), minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); gap:10px; }
+      .ljuslay .tiles { flex:1 0 0px; min-height:calc(var(--rader, 1) * 115px - 10px); grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:repeat(var(--rader, 1), minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); gap:10px; }
       .ljuslay .tiles .enh { padding:12px; } .ljuslay .tiles .enh .produkt { top:max(22%, 38px); height:min(46%, calc(100% - 74px)); }
+      .ljuslay .tiles .enh-plugg .enh-txt { max-width:78%; } .ljuslay .tiles .enh-plugg .enh-namn { -webkit-line-clamp:1; }
     }
 
     /* ── Media ── */
@@ -2198,7 +2199,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .vp-tal:active { transform:scale(.97); } .vp-tal small { display:block; font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
     .vp-tal b { display:block; margin-top:4px; font-size:20px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
     .vp-tal.wide { grid-column:1/-1; }
-  .rum-ext { display:grid; gap:8px; margin-top:4px; }
+  .rum-ext { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; flex:none; } .rum-ext > .rum-ext-rad, .rum-ext > .frost-rad { flex:1 1 auto; width:auto; } .rum-ext-t { min-width:0; } .rum-ext-t b, .rum-ext .frost-txt b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rum-ext-rad { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; background:var(--yta2); text-align:left; width:100%; }
     .rum-ext-rad > span:first-child { width:34px; height:34px; border-radius:12px; display:grid; place-items:center; background:var(--yta); color:var(--acc); flex:none; }
     .rum-ext-rad b { font-size:14px; font-weight:800; } .rum-ext-rad small { display:block; font-size:12px; font-weight:600; color:var(--dim); margin-top:2px; }
@@ -2227,16 +2228,26 @@ if (!window.Aura || window.Aura.v !== VER) {
     .damm-rum button.vald { background:color-mix(in srgb, var(--acc) 22%, var(--yta2)); color:var(--acc); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent); }
     .hh-bild.har-karta { flex:none; min-height:290px; height:290px; margin-bottom:12px; padding:6px; display:block; }
     .hh-bild.har-karta .produkt { display:none !important; }
+    /* Dammsugaren på surfplatta: bilden och listorna ger plats, knapparna syns alltid */
+    @media (min-width:1000px) and (min-height:580px) { .hk-damm .hh { min-height:0; } .hk-damm .hh > :not(.hh-bild, .damm-mitt) { flex:none; } .hk-damm .hh-bild:not(.har-karta) { flex:1 1 110px; min-height:84px; grid-template:minmax(0, 1fr) / minmax(0, 1fr); } .hk-damm .hh > .knapprad:last-child .knapp { flex:1 1 auto; justify-content:center; padding-inline:11px; } .hk-damm .knapp > ha-icon { margin:0; } .hk-damm .hh-bild:not(.har-karta) .produkt { scale:1.3; } .hk-damm .damm-slit { gap:7px; } .hk-damm .damm-rum { margin-top:9px; } .damm-mitt { flex:0 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none; margin-bottom:12px; } .damm-mitt::-webkit-scrollbar { display:none; } .damm-mitt > :first-child { margin-top:0; } .damm-mitt > :last-child { margin-bottom:0; } }
     .hh-bild .damm-karta { position:absolute; inset:6px; border-radius:16px; background:center/contain no-repeat var(--yta2); box-shadow:inset 0 0 0 1px var(--kant); width:auto; height:auto; }
     @media (min-width:1000px) and (min-height:580px) { .hh-bild.har-karta { height:320px; min-height:320px; } }
     .rum-extra { display:grid; gap:10px; }
     .rum-extra > .vmkort { gap:10px; }
+    /* Rummets sidokort på surfplatta: fyller sin kolumn, och elementet och graderna delar rad när det är trångt */
+    @media (min-width:1000px) and (min-height:580px) {
+      .rumvy .kort.rum-extra { flex:0 1 auto; display:flex; flex-direction:column; } .rumvy .kort.rum-extra > .rum-extra { flex:1; min-height:0; display:flex; flex-direction:column; }
+      .rumvy:not(.tre) .rm-term .vm-topp { flex-direction:row; align-items:center; gap:14px; } .rumvy:not(.tre) .rm-term .vm-bild { width:104px; height:74px; flex:none; padding:7px; border-radius:15px; } .rumvy:not(.tre) .rm-term .vm-nu { flex-wrap:wrap; gap:2px 8px; padding:0; }
+      .rumvy.tre .kort.rum-extra { flex:1 1 0; } .rumvy.tre .rm-term, .rumvy.tre .rm-term .vm-topp { flex:1; min-height:0; } .rumvy.tre .rm-term .vm-bild { flex:1 1 60px; height:auto; min-height:60px; max-height:none; } .rumvy.tre .rm-term .vm-bild svg { max-height:190px; }
+      .rumvy .rum-extra > :last-child:not(.rm-term) { margin-top:auto; }
+    }
+    @media (min-width:1000px) and (min-height:580px) and (max-height:790px) { .rumvy:not(.tre) .rm-term .vm-chips.pre { display:none; } }
     .rum-lacka { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; background:var(--yta2); width:100%; text-align:left; }
     .rum-lacka-ik { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:var(--yta); color:var(--acc); flex:none; }
     .rum-lacka.alarm .rum-lacka-ik { background:color-mix(in srgb, var(--fel) 16%, var(--yta)); color:var(--fel); }
     .rum-lacka-namn { font-size:14px; font-weight:800; min-width:0; justify-self:start; }
     .rum-lacka .pill { margin:0; justify-self:end; }
-    .rum-vp .vp-rad.kompakt { grid-template-columns:repeat(3, minmax(0, 1fr)); } .rum-vp .vp-tal b { font-size:16px; }
+    .rum-extra > * + .rum-vp { margin-top:6px; } .rum-vp .vp-rad.kompakt { grid-template-columns:repeat(3, minmax(0, 1fr)); } .rum-vp .vp-tal { padding:10px 9px; min-width:0; } .rum-vp .vp-tal small { font-size:9.5px; letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis; } .rum-vp .vp-tal b { font-size:16px; }
     .knapp.rm-stad { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center; }
     .knapp.rm-stad ha-icon { flex:none; margin:0; } .knapp.rm-stad span { flex:0 1 auto; text-align:center; }
     .chip.notbell { position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--kant); background:var(--yta2); min-height:40px; flex:none; }
@@ -2957,10 +2968,17 @@ if (!window.Aura || window.Aura.v !== VER) {
       .ellay .eh-hdr { flex-direction:row; align-items:center; } .ellay .eh-hdr-r1 { flex:1; flex-wrap:nowrap; } .ellay .eh-hdr-r2 { flex:0 0 210px; } .ellay .eh-seg button { padding:6px 10px; text-align:center; } .ellay .eh-staplar { height:clamp(84px, 13vh, 140px); margin-top:16px; } .ellay .eh-kpi > div { padding:7px 12px; }
       .ellay:has(> [data-s="elapp"][style*="none"]) > [data-s="vpdrift"] { grid-row:2; } .ellay:has(> [data-s="elapp"][style*="none"]) > [data-s="elhist"] { grid-row:3; } .ellay:has(> [data-s="elapp"][style*="none"]) > [data-s="elstat"] { grid-row:4; }
       /* Värme: med många termostater läggs bild och temperatur bredvid varandra så att inget kapas */
-      .vmlay { grid-template-rows:max-content; grid-auto-rows:minmax(196px, 1fr); } .vmlay > .vmkort:not(.met-kompakt) { container:vm / size; } }
+      .vmlay { grid-template-rows:max-content; grid-auto-rows:minmax(193px, 1fr); } .vmlay > .vmkort:not(.met-kompakt) { container:vm / size; }
+      /* Mätarkorten: många värden får dubbel bredd, låga kort blir tätare, och det som ändå inte ryms går att rulla fram */
+      .vmlay > .met-kompakt { container:mk / size; overflow-y:auto; scrollbar-width:none; padding-block:13px; } .vmlay > .met-kompakt::-webkit-scrollbar { display:none; }
+      .vmlay > .met-kompakt:has(.vd-m:nth-child(5)) { grid-column:span 2; } .vmlay > .met-kompakt:has(.vd-m:nth-child(5)) .vd-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+      .vmlay .vd-m:nth-child(4n+3):last-child:nth-child(n+5), .vmlay .vd-m:nth-child(4n+1):nth-last-child(2):nth-child(n+5), .vmlay .vd-m:nth-child(4n+2):last-child:nth-child(n+5) { grid-column:span 2; } .vmlay .vd-m:nth-child(4n+1):last-child:nth-child(n+5) { grid-column:span 4; } }
+    @container mk (max-height:210px) and (max-width:420px) { .met-kompakt-in .vd-hdr { margin-bottom:8px; } .met-kompakt-in .vd-grid { gap:6px; } .met-kompakt-in .vd-m { padding:6px 10px; border-radius:13px; } .met-kompakt-in .vd-m small { font-size:9.5px; } .met-kompakt-in .vd-m b { margin-top:2px; font-size:15px; line-height:1.15; }
+      .met-kompakt-in .vd-fot { margin-top:6px; } .met-kompakt-in .vd-frost { padding:2px 4px 2px 10px; border-radius:13px; } }
     @container vm (max-height:290px) { .vm-topp { flex-direction:row; align-items:center; gap:14px; flex:1; min-height:0; } .vm-bild { width:94px; height:64px !important; flex:none; border-radius:15px; padding:6px; } .vm-nu { padding:0; flex-wrap:wrap; gap:2px 8px; } .vm-nu b { font-size:36px; } .vm-chips.pre { display:none; } }
     @container vm (max-height:232px) { .vm-chips { display:none; } .vm-mal { padding:4px; } .vm-mal button { width:38px; height:38px; } .vm-mal b { font-size:20px; line-height:1.1; } }
     .enheter > .enh, .tiles > .enh { container:enh / inline-size; } @container enh (max-width:96px) { .produkt { display:none; } .enh-txt { max-width:none !important; } }
+    @media (min-width:1000px) and (min-height:580px) { @container enh (max-width:150px) { .ljuslay .produkt { display:none; } .ljuslay .enh-txt { max-width:none !important; } } }   /* smala brickor på Ljus: namnet går före bilden */
     .enh-plugg .enh-sub { display:inline-block; margin-right:7px; vertical-align:middle; } .enh-plugg .enh-watt { margin-top:0; padding:2px 8px 2px 6px; vertical-align:middle; }
     .flik.medik { display:inline-flex; align-items:center; gap:7px; padding-inline:13px; }
     /* Utseende på System-sidan */
@@ -3856,11 +3874,11 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (!r) return '';
     const ut = [];
     const dp = r.daggpunkt && S(r.daggpunkt), dpV = dp && tal(r.daggpunkt);
-    if (dp) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.daggpunkt)}">${ik('mdi:water-thermometer-outline', 18)}<span><b>Daggpunkt</b><small>${dpV != null ? grad(dpV) + ' °C' : esc(dp.state)}</small></span></button>`);
+    if (dp) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.daggpunkt)}"><span>${ik('mdi:water-thermometer-outline', 18)}</span><span class="rum-ext-t"><b>Daggpunkt</b><small>${dpV != null ? grad(dpV) + ' °C' : esc(dp.state)}</small></span></button>`);
     const kr = r.kondensrisk && S(r.kondensrisk);
-    if (kr) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.kondensrisk)}">${ik('mdi:weather-rainy', 18)}<span><b>Kondensrisk</b><small>${kr.state === 'on' ? 'Risk just nu' : 'Lugn'}</small></span></button>`);
+    if (kr) ut.push(`<button class="rum-ext-rad" data-a="info" data-e="${esc(r.kondensrisk)}"><span>${ik('mdi:weather-rainy', 18)}</span><span class="rum-ext-t"><b>Kondensrisk</b><small>${kr.state === 'on' ? 'Risk just nu' : 'Lugn'}</small></span></button>`);
     const fv = r.frostvakt && S(r.frostvakt);
-    if (fv) { const pa = fv.state === 'on'; ut.push(`<div class="frost-rad">${ik('mdi:snowflake-thermometer', 18)}<div class="frost-txt"><b>${esc(r.frostvaktNamn)}</b><small>${pa ? 'På' : 'Av'}</small></div><button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="automation.toggle" data-e="${esc(r.frostvakt)}" aria-label="Frostvakt"></button></div>`); }
+    if (fv) { const pa = fv.state === 'on'; ut.push(`<div class="frost-rad"><span>${ik('mdi:snowflake-thermometer', 18)}</span><div class="frost-txt"><b>${esc(r.frostvaktNamn)}</b><small>${pa ? 'På' : 'Av'}</small></div><button class="vxl ${pa ? 'pa' : ''}" data-a="tj" data-d="automation.toggle" data-e="${esc(r.frostvakt)}" aria-label="Frostvakt"></button></div>`); }
     return ut.length ? `<div class="rum-ext">${ut.join('')}</div>` : '';
   };
 
@@ -3992,7 +4010,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const rub = r ? 'Lampor' : 'Mina enheter';
     const pill = rutor.length ? `<span class="pill acc">${aktiva} aktiva</span>` : '';
     return kh(r ? r.ikon : 'mdi:view-grid-outline', rub, pill)
-      + (rutor.length ? `<div class="enheter ${rutor.length > 6 && rutor.length <= 8 ? 'fyra' : ''}">${rutor.join('')}</div>` : '')
+      + (rutor.length ? `<div class="enheter ${rutor.length > 6 && rutor.length <= 8 ? 'fyra' : r && rutor.length <= 3 ? 'en-rad' : ''}">${rutor.join('')}</div>` : '')
       + extra;
   };
   A.rumVarmepump = (vp) => {
@@ -4272,10 +4290,11 @@ if (!window.Aura || window.Aura.v !== VER) {
   R.ljusrum = (_, k) => {
     const alla = A.allaLampor(k), tanda = alla.filter(id => A.ljus(id).on).length;
     return kh('mdi:lightbulb-group-outline', `${tanda} av ${alla.length} tända`, `<div class="knapprad">${tanda ? `<button class="knapp" data-a="allaav">${ik('mdi:lightbulb-off-outline', 17)}Släck alla</button>` : ''}<button class="knapp prim" data-a="allapa">${ik('mdi:lightbulb-on-outline', 17)}Tänd alla</button></div>`)
-      + A.rumVisa(k).map(([r, i]) => { const L = r.lampor.map(l => A.ljus(l.e)).filter(x => x.finns), on = L.filter(x => x.on).length, t = tal(r.temp);
-        return `<div class="rumsek" data-rumsek="${i}" style="--rader:${Math.max(1, Math.ceil(r.lampor.length / 4))}"><div class="rr"><div><h2>${esc(r.namn)}</h2><span class="dim">${[t != null ? grad(t) + '°' : '', `${on} av ${L.length} tända`].filter(Boolean).join(' · ')}</span></div>
+      + A.rumVisa(k).map(([r, i]) => { const L = r.lampor.map(l => A.ljus(l.e)).filter(x => x.finns), on = L.filter(x => x.on).length, t = tal(r.temp), ext = A.rumExtra(r);
+        if (!r.lampor.length && !ext) return '';   // rum utan lampor hör inte hemma på Ljus
+        return `<div class="rumsek" data-rumsek="${i}" style="--rader:${Math.max(1, Math.ceil(r.lampor.length / 4))}"><div class="rr"><div><h2>${esc(r.namn)}</h2><span class="dim">${[t != null ? grad(t) + '°' : '', L.length ? `${on} av ${L.length} tända` : ''].filter(Boolean).join(' · ')}</span></div>
           ${L.length ? `<button class="vxl ${on ? 'pa' : ''}" data-a="rumtgl" data-i="${i}" aria-label="Tänd eller släck rummet"></button>` : ''}</div>
-          <div class="tiles">${r.lampor.map(l => enhetRad(l.e, k)).join('')}</div>${A.rumExtra(r)}</div>`; }).join('');
+          <div class="tiles">${r.lampor.map(l => enhetRad(l.e, k)).join('')}</div>${ext}</div>`; }).join('');
   };
 
   // Media-sidan
@@ -6686,7 +6705,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     return `<div class="hh">${kh('mdi:robot-vacuum', esc(x.namn || a.friendly_name || 'Dammsugare'), `<span class="pill ${f}">${txt}</span>`)}${val}
       <div class="hh-bild ${kartaUrl ? 'har-karta' : ''}" ${bildAttr}>${kartaUrl ? `<div class="damm-karta" style="background-image:url('${esc(kartaUrl)}')"></div>` : A.produkt('robot', s === 'cleaning', '', { hh: true, lage: s, batt })}</div>
       <div class="knapprad" style="margin-bottom:12px">${batt != null ? `${ik('mdi:battery-outline', 18)}<div class="batt"><i style="width:${batt}%;background:${bf}"></i></div><b style="font-size:13px;color:${bf}">${Math.round(batt)} %</b>` : ''}</div>
-      ${slit ? `<div class="damm-slit">${slit}</div>` : ''}${rumKnappar ? `<div class="damm-rum"><small style="width:100%;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:2px">Rumsstädning</small>${rumKnappar}</div>` : ''}
+      <div class="damm-mitt">${slit ? `<div class="damm-slit">${slit}</div>` : ''}${rumKnappar ? `<div class="damm-rum"><small style="width:100%;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:2px">Rumsstädning</small>${rumKnappar}</div>` : ''}</div>
       <div class="knapprad">${knappar}${instKnapp}${kartaKnapp}</div></div>`;
   };
   R.rumklimat = (_, k) => {
@@ -7191,13 +7210,15 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.hemLayKey = (k) => {
     const r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
     if (!r) return `o|${k.vader ? 1 : 0}|${k.el ? 1 : 0}`;
-    return `r|${r.media ? 1 : 0}|${A.rumHarKort(r) ? 1 : 0}`;
+    return `r|${r.media ? 1 : 0}|${A.rumHarKort(r) ? 1 : 0}|${r.lampor.length ? 1 : 0}`;
   };
   A.hemHtml = (k) => {
     aktSida = 'hem';
     const s = kortSlott, st = A.s, r = A.rum !== 'oversikt' && k.rum[+A.rum] ? k.rum[+A.rum] : null;
-    if (r) return hemRad([s('klimat', 'kort klimat fa o4') + (r.media ? s('mediamini', 'kort mmkort fa o6') : ''),
-      s('hero', 'kort hero f1 o1') + s('enheter', 'kort enheter-kort f15 o2') + (A.rumHarKort(r) ? s('rumkort', 'kort rum-extra o3') : '')], ['', ''], 'rumvy');
+    if (r) { // Ett rum: lamporna får mitten. Värme, läckvakt och städning ligger vid sidan, i en egen kolumn när spelaren också ska få plats
+      const kl = s('klimat', 'kort klimat fa o4'), mitt = s('hero', 'kort hero f1 o1') + s('enheter', 'kort enheter-kort f15 o2'), sido = A.rumHarKort(r) ? s('rumkort', 'kort rum-extra o3') : '', mm = r.media ? s('mediamini', 'kort mmkort fa o6') : '';
+      if (!r.lampor.length) return hemRad([kl + mm, mitt + sido], ['minmax(260px, 320px)', MITTKOL], 'rumvy');   // utan lampor finns platsen redan under bilden
+      return mm ? hemRad([kl + mm, mitt, sido], [SIDKOL, MITTKOL, SIDKOL], 'rumvy tre') : hemRad([kl + sido, mitt], ['minmax(260px, 320px)', MITTKOL], 'rumvy'); }
     const egna = st.hemKol.length ? st.hemKol : STIL.HEMSTD, b = st.hemBredd, std = !st.hemKol.length || st.hemKol.length === 3 && !b.length;
     return hemRad(egna.map(kol => kol.map(n => hemKort(k, n)).join('')), b.length ? egna.map((_, i) => `minmax(0, ${b[i] || 1}fr)`) : std ? [SIDKOL, MITTKOL, SIDKOL] : []);
   };
@@ -7238,10 +7259,10 @@ if (!window.Aura || window.Aura.v !== VER) {
             const ovr = [k.kaffe && s('kaffe', 'kort hk-kaffe'), k.dammar.length && s('dammsugare', 'kort hk-damm'),
               k.buss && !bortvald('buss') && `<div class="kort busskort hk-buss">${s('buss', 'buss-in')}${s('busspaminn', 'buss-st')}</div>`, k.vaxter.length && s('vaxter', 'kort rull-y hk-vaxt'),
               !bortvald('kalender') && `<div class="kort flex-kol hk-kal">${s('kalender', 'rull-y')}</div>`].filter(Boolean);
-            const n = ovr.length, kol = Math.max(1, Math.ceil(n / 2));
+            const n = ovr.length, kol = n === 2 ? 2 : Math.max(1, Math.ceil(n / 2));   // två kort får var sin hel kolumn
             if (n % 2 && n > 1) ovr[n - 1] = ovr[n - 1].replace('class="kort ', 'class="kort hk-bred ');
-            if (n === 1) ovr[0] = ovr[0].replace('class="kort ', 'class="kort hk-hog ');
-            const mall = `grid-template-columns:${k.spa ? 'minmax(0, 1.3fr) ' : ''}minmax(0, 1.4fr) repeat(${kol}, minmax(0, 1fr))`;
+            if (n <= 2) ovr.forEach((h, i) => { ovr[i] = h.replace('class="kort ', 'class="kort hk-hog '); });
+            const mall = `grid-template-columns:${k.spa ? 'minmax(0, 1.3fr) ' : ''}minmax(0, ${n === 2 ? 1 : 1.4}fr) repeat(${kol}, minmax(0, 1fr))`;
             return `<div class="lay hhlay ${k.spa ? 'medspa' : ''} ${k.handla ? 'medhl' : ''}" style="${mall}">${[...hoga, ...ovr].join('')}</div>`; })}
           ${sida('system', () => `<div class="lay syslay medsrv">${[k.server ? s('server', 'kort sys-srv') : '', s('halsa', 'kort rull-y sys-halsa')].join('') ? `<div class="sys-vanster">${k.server ? s('server', 'kort sys-srv') : ''}${s('halsa', 'kort rull-y sys-halsa')}</div>` : ''}
             ${bortvald('tema') ? '' : `<div class="kort rull-y sys-tema">${kh('mdi:palette-swatch-outline', 'Utseende', s('diagpill', 'diag-slot'))}${s('tema', 'tema-slot')}${k.automationerUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.automationerUrl)}">${ik('mdi:robot-outline', 22)}<span><b>Automationer</b><small>Överblick, scheman &amp; Plejd-labb</small></span><em>→</em></button>` : ''}${k.anpassaUrl ? `<button type="button" class="sys-nav-rad" data-a="lank" data-v="${esc(k.anpassaUrl)}">${ik('mdi:palette', 22)}<span><b>Anpassa utseende</b><small>Färger, kort, diagram, sidor och skärmar</small></span><em>→</em></button>` : ''}</div>`}
