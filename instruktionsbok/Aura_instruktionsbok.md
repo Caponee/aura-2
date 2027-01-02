@@ -205,6 +205,7 @@ _slack_minuter: 5
 ```
 
 - **`_scener: []`** visar alla scener du har.
+- **Utseendet** väljer du i Anpassa Aura → *Kort* → *Scener*: sex utseenden, hur många i bredd, ordning, vilka som syns, och egen ikon och färg per scen. Se 9.3.1.
 - **`_slack_allt`** blir knappen *Släck allt om 5 min* på Ljus-sidan. Den visas bara om du har stängt av God natt-knappen (`_godnatt: false`), se 7.3.
 
 **Ljuseffekter** (valfritt) kräver två saker i Home Assistant:
@@ -239,12 +240,14 @@ _party_lampor: []                 # tom = alla färglampor i dina rum
 _mediaspelare:
   - media_player.vardagsrum_sonos
   - media_player.apple_tv_vardagsrum
+  - entity: media_player.google_tv            # fjärrkontrollen ligger på en annan apparat
+    fjarr: remote.google_tv
 _party_skarm: https://app.music-assistant.io/stable/#/party
 _party_url: ''
 ```
 
 - **Music Assistant-spelare** får sök, bibliotek, album, spellistor, kö och party.
-- **Apple TV, Chromecast, smart-tv** får i stället en fjärrkontroll, en styrplatta och knappar för appar. Fjärrkontrollen (`remote.`) hittas automatiskt när den hör till samma apparat i Home Assistant. Knapparna fungerar för Apple TV, Philips-tv och Android TV/Google TV.
+- **Apple TV, Chromecast, smart-tv** får i stället en fjärrkontroll, en styrplatta och knappar för appar. Fjärrkontrollen (`remote.`) hittas automatiskt när den hör till samma apparat i Home Assistant. Ligger den på en annan, vilket är vanligt för Google TV, skriver du den själv efter `fjarr:`. Knapparna fungerar för Apple TV, Philips-tv och Android TV/Google TV.
 - **Tv:n är avstängd:** kan den inte slås på från Home Assistant visas ett besked i stället för knappar som inte gör något.
 - **`_mediaspelare: []`** tar med alla spelare. Har du Music Assistant tas bara dess spelare med.
 - **Byta spelare:** tryck på en spelare i raden under mediaspelaren. **Dubbeltrycker** du på en annan högtalare spelar den samma musik (gruppering).
@@ -360,6 +363,8 @@ Energi-sidan visar nu också mer om elpriset:
 _el_effekt: ''              # vad huset drar just nu (W)
 _el_forbrukning_idag: ''    # förbrukat idag (kWh)
 _el_kostnad_idag: ''        # kostnad idag (kr)
+_el_omfattar: ''            # vad som mäts, om det inte är hela huset – t.ex. elpatronen och fyra pluggar
+_el_pris_ar: ''             # vad priset är – t.ex. elbörsens, utan moms, skatt och elnät
 _el_apparater:
   - namn: Diskmaskin
     ikon: mdi:dishwasher
@@ -372,6 +377,8 @@ _el_apparater:
 ```
 
 - **Tibber Pulse:** effekten och förbrukningen hittas automatiskt via `_el_prefix`, så de tre första raderna kan vara tomma.
+- **Mäter du bara några apparater:** skriv vilka i `_el_omfattar`. Då står det *Uppmätt just nu* och *Uppmätt idag* i stället för *Huset drar nu* och *Förbrukat idag*, så att ingen tror att det är hela huset.
+- **Priset just nu** är alltid timmens snitt, samma siffra på Hem, under Energi och i diagrammet, även när priserna sätts per kvart.
 - **Utan förbrukningssensorer** visas bara de delar som går att räkna ut från elpriset.
 
 ---
@@ -802,6 +809,23 @@ _vaxter:
 - `sensor.kaffemaskin_driftstatus` (status)
 - `select.kaffemaskin_aktivt_program` (välja dryck)
 
+**Vanlig kaffebryggare på en smart plugg:** kortet visar när den brygger, när kaffet är klart och när den startar nästa gång.
+
+```yaml
+_kaffebryggare:
+  kontakt: switch.kaffebryggaren             # pluggen
+  effekt: sensor.kaffebryggaren_effekt       # pluggens effekt i W
+  tid: input_datetime.kaffe_startar          # valfritt: klockslaget, ändras med − och + i kortet
+  schema: input_boolean.kaffe_pa_morgonen    # valfritt: kaffe på morgonen, på eller av
+  arbetsdag: binary_sensor.arbetsdag         # valfritt: integrationen Workday, så att röda dagar hoppas över
+  senast: automation.kaffet_ar_klart         # valfritt: en automation som startar när bryggningen börjar
+```
+
+- **Brygger eller klart?** Effekten avslöjar det: över 1 000 W brygger den, och några tiotals watt är värmeplattan.
+- **Brygg nu** kräver två tryck, så att den inte startar av misstag. Bryggaren måste vara laddad och ha sin egen knapp på.
+- **Schemat:** Aura visar och ändrar tiden, men det är din egen automation i Home Assistant som slår på pluggen. Låt den utlösas av `tid` och kontrollera `schema` och `arbetsdag` som villkor.
+- **Pluggen lämnas i fred** av rummets knapp, *Tänd alla*, *Släck alla* och God natt, även om den ligger bland rummets lampor.
+
 Har du ingen kaffemaskin, dammsugare eller växter lämnar du raden tom (`''` eller `[]`).
 
 ### 9.1 Bussen och röstpåminnelse
@@ -860,6 +884,13 @@ I studion **Anpassa Aura** väljer du exakt hur Hem ska se ut. Förhandsvisninge
 2. Ändra något. Förhandsvisningen går själv till sidan där det syns.
 3. Tryck på ögat eller huset om du vill se det i Hem först. Provet gäller bara din enhet och försvinner av sig självt efter 30 minuter.
 4. Tryck **Spara** när du är nöjd, eller **Ångra** för att backa ett steg i taget.
+
+**Scenerna på Ljus-sidan** ligger under *Kort* → *Scener*:
+
+- Välj bland sex utseenden: brickor, rutnät, runda, band, piller eller rader.
+- Välj hur många brickor, rutor eller runda som ska stå i bredd, och om scenerna ska komma före eller efter lamporna.
+- Dra scenerna i den ordning du vill, och stäng av dem du inte vill se. De finns kvar i Home Assistant.
+- Tryck på **pennan** för att ge en scen ett eget namn, en egen färg eller en egen ikon.
 
 Under **Mer** kan du spara utseendet som en fil, läsa in det på nytt, se allt du har ändrat och återställa.
 

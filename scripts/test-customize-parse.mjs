@@ -26,6 +26,6 @@ krav(new Set(SEK.map((s) => s.id)).size === SEK.length, 'två delar har samma id
 
 // De färdiga stilarna använder bara giltiga värden och rör inte det man ordnat själv
 for (const s of STILAR) { const u = s.u || s[3] || {}; krav(lika(bara(norm(u)), bara({ ...norm({}), ...u })) && Object.keys(u).every((x) => STIL.SCHEMA[x] && !BEHALL.includes(x)), `stilen ${s.id || s[0]}`); for (const [x, v] of Object.entries(u)) krav(lika(norm(u)[x], v), `stilen ${s.id || s[0]}: ${x}`); }
-krav(['egen', 'matare', 'bild', 'sidbg', 'sida', 'genvag', 'export', 'lasin', 'nolla', 'andringar'].every((x) => typeof BLAD[x] === 'function'), 'ett blad saknas');
+krav(['egen', 'matare', 'bild', 'sidbg', 'sida', 'scen', 'genvag', 'export', 'lasin', 'nolla', 'andringar'].every((x) => typeof BLAD[x] === 'function'), 'ett blad saknas');
 console.log(`customize OK: ${SEK.length} delar, ${hus.size + enhet.size} val, ${STILAR.length} färdiga stilar`);
 process.exit(0); // studion har en klocka som annars håller skriptet igång

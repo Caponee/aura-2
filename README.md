@@ -88,7 +88,7 @@ En större uppdatering med nya teman, smartare handling och massor av finjusteri
 | **Energi** | Elpris per timme, billigaste tider, *Vad kostar det?* för dina maskiner, månadsprognos, förbrukning, solceller, hembatteri och elbil |
 | **Säkerhet** | Larm med egen knappsats, dörrar, fönster, lås, rörelse, larmgivare, kameror och händelser |
 | **Väder** | Himmelskort som följer vädret och dygnet, *Väderkoll* med SMHI-varningar, *Ute idag*, *Vädra eller inte*, prognos, sol och måne, natthimmel med norrsken och kompass |
-| **Hushåll** | Att handla (ICA, med erbjudanden och flera butiker), spabad (Gecko), kaffemaskin (Home Connect), robotdammsugare, växter, buss med röstpåminnelse, kalender, att göra, server, tema och batterier |
+| **Hushåll** | Att handla (ICA, med erbjudanden och flera butiker), spabad (Gecko), kaffemaskin (Home Connect) eller en vanlig bryggare på smart plugg, robotdammsugare, växter, buss med röstpåminnelse, kalender, att göra, server, tema och batterier |
 
 **God natt-knappen** finns på alla sidor: längst ner i menyn på surfplattan och uppe till höger på mobilen.
 
@@ -251,7 +251,7 @@ _buss: sensor.mot_centrum
 
 Med `_rum: []` hämtas rummen och lamporna automatiskt från dina områden i Home Assistant.
 
-**Valfria tillägg (v3.22+):** `_varmepump` (värmepumpskort på Värme), `_forrad` eller extra fält på rum (`daggpunkt`, `kondensrisk`, `frostvakt`), `effekt:` på uttag i `_rum`, utökad `_dammsugare` (`slitdelar`, `rum`, `installningar`, live `karta`), och `_notiser` med klocka i topplisten. Se kommenterade exempel i [`dashboard/aura_dashboard.yaml`](dashboard/aura_dashboard.yaml).
+**Valfria tillägg (v3.22+):** `_varmepump` (värmepumpskort på Värme), `_forrad` eller extra fält på rum (`daggpunkt`, `kondensrisk`, `frostvakt`), `effekt:` på uttag i `_rum`, `_kaffebryggare` (bryggare på smart plugg), `_el_omfattar` (vad som mäts när det inte är hela huset), `fjarr:` i `_mediaspelare`, utökad `_dammsugare` (`slitdelar`, `rum`, `installningar`, live `karta`), och `_notiser` med klocka i topplisten. Se kommenterade exempel i [`dashboard/aura_dashboard.yaml`](dashboard/aura_dashboard.yaml).
 
 📖 **Den fullständiga guiden**, med alla inställningar, lampbilder, ikoner och felsökning, finns i [`Aura_instruktionsbok.md`](instruktionsbok/Aura_instruktionsbok.md).
 
@@ -262,6 +262,7 @@ Studion `www/aura/customize.js` styr exakt hur Hem ska se ut, med en levande fö
 - **Utseende:** 24 färgteman i ljust och mörkt, egna teman, form, yta, bakgrund, typsnitt och bilder av hemmet.
 - **Diagram:** åtta diagramstilar, 14 mätare, serier, rutnät, tidsspann och reglage.
 - **Kort och sidor:** vad som visas, i vilken ordning och i hur många kolumner. Dra och släpp på dator, håll och dra på telefon.
+- **Scener:** sex utseenden för scenerna på Ljus-sidan, hur många i bredd, ordning, vilka som syns, och egen ikon och färg per scen.
 - **Namn:** döp om rum, lampor, pluggar och allt annat. Namnet byts överallt i Aura, också i 3D-kartan. I Hem räcker det att trycka på pluggen, eller hålla inne på lampan, och sedan trycka på pennan.
 - **Skärmen:** storlek, rörelser, viloskärm och natt, för just den enhet du sitter vid.
 - **Dela och ångra:** varje ändring kan tas tillbaka, och hela utseendet kan sparas som fil.

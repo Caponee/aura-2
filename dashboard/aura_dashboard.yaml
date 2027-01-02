@@ -132,6 +132,8 @@ button_card_templates:
       _mediaspelare:              # en eller flera – tom lista = alla mediaspelare
         - media_player.vardagsrum_3
         - media_player.vardagsrum_2   # Apple TV – visar fjärrkontroll och appar i stället för bibliotek
+        # - entity: media_player.google_tv   # ligger fjärrkontrollen på en annan apparat, t.ex. Google TV, skrivs den här
+        #   fjarr: remote.google_tv
       _party_skarm: https://app.music-assistant.io/stable/#/party   # Music Assistants partyskärm (flik "Party")
       _party_url: ""                # eller gästlänken till partyt – då visas en QR-kod i stället
 
@@ -169,6 +171,8 @@ button_card_templates:
       _el_effekt: ''              # vad huset drar just nu, W           (ex. sensor.symfonigatan_7_power)
       _el_forbrukning_idag: ''    # förbrukat idag, kWh
       _el_kostnad_idag: ''        # kostnad idag, kr
+      _el_omfattar: ''            # vad som mäts, om det inte är hela huset  (ex. elpatronen och fyra pluggar)
+      _el_pris_ar: ''             # vad priset är                            (ex. elbörsens, utan moms, skatt och elnät)
       _el_apparater:              # "Vad kostar det?" – ungefärlig förbrukning per körning
         - namn: Diskmaskin
           ikon: mdi:dishwasher
@@ -303,6 +307,14 @@ button_card_templates:
       # ---------- Hushållet (ta bort raden eller lämna tom om du inte har saken) ----------
       _kaffe: kaffemaskin         # början på Home Connect-entiteterna, t.ex. switch.kaffemaskin_av_pa
       _kaffe_modell: Siemens EQ900
+      # Vanlig kaffebryggare på en smart plugg (lämna då _kaffe tom):
+      # _kaffebryggare:
+      #   kontakt: switch.kaffebryggaren           # pluggen
+      #   effekt: sensor.kaffebryggaren_effekt     # pluggens effekt i W – visar när den brygger
+      #   tid: input_datetime.kaffe_startar        # valfritt – klockslaget, ändras i kortet
+      #   schema: input_boolean.kaffe_pa_morgonen  # valfritt – schemat på eller av. Din automation slår på pluggen
+      #   arbetsdag: binary_sensor.arbetsdag       # valfritt – Workday, hoppar över röda dagar
+      #   senast: automation.kaffet_ar_klart       # valfritt – automationen som startar när bryggningen börjar
       _dammsugare: []             # tom = alla robotdammsugare, batteri och karta hittas själv. false = visa ingen
         # Vill du välja själv:
         # - entity: vacuum.robot

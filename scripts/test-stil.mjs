@@ -49,6 +49,16 @@ const mork = (s, h, tid) => STIL.arMorkt(norm(s), h, new Date(`2027-01-01T${tid}
 kolla('klockslag: dag', mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '12:00') === false); kolla('klockslag: natt', mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '23:00') === true && mork({ lage: 'tid', dagFran: '07:00', nattFran: '21:00' }, hass, '05:00') === true);
 kolla('solen', mork({ lage: 'sol' }, { ...hass, states: { 'sun.sun': { state: 'above_horizon' } } }, '12:00') === false && mork({ lage: 'sol' }, { ...hass, states: { 'sun.sun': { state: 'below_horizon' } } }, '12:00') === true);
 
+// 5b. Scenerna: bara riktiga scener, en ikon och en färg var, och nya scener hamnar sist
+{
+  const s = norm({ scenOrdning: ['scene.b', 'scene.b', 'skräp', 7, 'script.c'], scenDolda: ['scene.a', '<b>'], scenIkon: { 'scene.a': 'mdi:sofa', 'scene.b': 'x"><script>', 'Inte en scen': 'mdi:sofa' }, scenFarg: { 'scene.a': '#12AB34', 'scene.b': 'röd;}body{' } });
+  kolla('scenernas ordning och vilka som döljs städas', lika(s.scenOrdning, ['scene.b', 'script.c']) && lika(s.scenDolda, ['scene.a']), [s.scenOrdning, s.scenDolda]);
+  kolla('bara riktiga ikoner och färger på scener', lika(s.scenIkon, { 'scene.a': 'mdi:sofa' }) && lika(s.scenFarg, { 'scene.a': '#12AB34' }), [s.scenIkon, s.scenFarg]);
+  kolla('scenval överlever att sparas', lika(norm(bara(s)), s)); kolla('inga egna scenval ger inget att spara', lika(bara(norm({ scenOrdning: [], scenIkon: {} })), {}));
+  kolla('scener i vald ordning, nya sist', lika(STIL.scenOrdna(s, ['scene.a', 'scene.b', 'script.c', 'scene.ny']), ['scene.b', 'script.c', 'scene.a', 'scene.ny']), STIL.scenOrdna(s, ['scene.a', 'scene.b', 'script.c', 'scene.ny']));
+  for (const scener of SCHEMA.scener.l) for (const scenKol of SCHEMA.scenKol.l) for (const x of [{}, { scenPlats: 'sist', scenText: false }]) { const v = norm({ scener, scenKol, ...x }); kolla(`scener ${scener} med ${scenKol} i bredd`, hel(STIL.css(v, STIL.aktuell(v, hass, 'glas', nu), { aktiv: '.aura[data-sida="hem"] .navk[data-v="hem"]', enhet: normEnhet({}), latt: false }))); }
+}
+
 // 6. Egna namn: bara riktiga saker, aldrig tomma, och alltid för hela hemmet
 kolla('namnen städas', lika(norm({ namn: { 'switch.kaffe': '  Kaffe   maskinen ', 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'light.a': ' ', 'light.b': 7, 'skräp': 'x', 'Switch.A': 'x' } }).namn, { 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'switch.kaffe': 'Kaffe maskinen' }), norm({ namn: { 'switch.kaffe': '  Kaffe   maskinen ', 'rum:Kök': 'Köket', 'sak:hem': 'Huset', 'light.a': ' ', 'light.b': 7, 'skräp': 'x', 'Switch.A': 'x' } }).namn);
 kolla('namn blir högst 40 tecken', norm({ namn: { 'switch.a': 'x'.repeat(90) } }).namn['switch.a'].length === 40);

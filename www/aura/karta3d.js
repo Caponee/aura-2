@@ -5,7 +5,7 @@
    Mount: custom:button-card → window.AuraKarta.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
 const AURA_KARTA = (() => {
-  const VER = '1.1.0', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
+  const VER = '1.1.1', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
   const klamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t, mjuk = (t) => { t = klamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const linj = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => linj(parseInt(h.slice(i, i + 2), 16) / 255));
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -504,7 +504,10 @@ const STIL = (() => {
     // Enheter och kort
     lampor: VAL('standard', 'standard', 'slider', 'rader', 'runda'), enhetBild: VAL('illustration', 'illustration', 'utan'), tillstand: VAL('aktiv', 'aktiv', 'aldrig', 'alltid'), tillstandSom: VAL('ton', 'ton', 'kant', 'fylld', 'knapp'), lampfarg: VAL('lampa', 'lampa', 'accent', 'aldrig'),
     ikonVila: VAL('neutral', 'neutral', 'accent'), ikonNiva: JA(false), otillganglig: VAL('blek', 'blek', 'streckad', 'somav'), vaxel: VAL('vipp', 'vipp', 'smal', 'kontur', 'knapp', 'punkt', 'varde'), mobilkol: VAL(2, 1, 2, 3),
-    hjalte: VAL('full', 'full', 'kompakt', 'dold'), termostat: VAL('standard', 'standard', 'kompakt', 'linjar', 'matare'), scener: VAL('brickor', 'brickor', 'chips', 'rader'), energi: VAL('standard', 'standard', 'kompakt', 'detaljerad'), dolda: { typ: 'fria', d: [] }, ordning: { typ: 'fria', d: [] }, hemKol: { typ: 'kolumner', d: [] }, hemBredd: { typ: 'bredder', d: [] },
+    hjalte: VAL('full', 'full', 'kompakt', 'dold'), termostat: VAL('standard', 'standard', 'kompakt', 'linjar', 'matare'), energi: VAL('standard', 'standard', 'kompakt', 'detaljerad'), dolda: { typ: 'fria', d: [] }, ordning: { typ: 'fria', d: [] }, hemKol: { typ: 'kolumner', d: [] }, hemBredd: { typ: 'bredder', d: [] },
+    // Scener: utseende, antal i bredd (0 = så många som får plats), raden under namnet, plats på Ljus-sidan, och egen ordning, ikon och färg per scen
+    scener: VAL('brickor', 'brickor', 'rutnat', 'ikoner', 'band', 'chips', 'rader'), scenKol: VAL(0, 0, 2, 3, 4, 5), scenText: JA(true), scenPlats: VAL('forst', 'forst', 'sist'),
+    scenOrdning: { typ: 'ider', d: [] }, scenDolda: { typ: 'ider', d: [] }, scenIkon: { typ: 'idkarta', d: {}, av: 'ikon' }, scenFarg: { typ: 'idkarta', d: {}, av: 'farg' },
     // Reglage
     reglage: VAL('tema', 'tema', 'linjal', 'stapel', 'vatska', 'fyll'), reglageKnopp: VAL('rund', 'rund', 'visare', 'ingen'), reglageOrd: VAL('av', 'av', 'andar', 'alla'),
     // Diagram och mätare
@@ -530,6 +533,7 @@ const STIL = (() => {
   const PID = /^(egen:[a-z0-9]{1,16}|[a-z]{2,16})$/;
   const BILD = /^(\/|https?:\/\/)[^\s"'()<>\\]{1,400}$/;
   const NAMNID = /^((rum|sak):.{1,60}|[a-z_]+\.[a-z0-9_]{1,200})$/;
+  const ENTID = /^[a-z_]+\.[a-z0-9_]{1,200}$/, IKON = /^[a-z0-9]+:[a-z0-9-]{1,60}$/;
   const KOLLA = {
     val: (v, f) => { const n = typeof f.d === 'number' && v != null && v !== '' ? +v : v; return f.l.includes(n) ? n : f.d; },
     tal: (v, f) => { if (v == null || v === '') return f.tomt ? null : f.d; const n = +v; return isNaN(n) ? f.d : klamp(Math.round(n / f.steg) * f.steg, f.min, f.max); },
@@ -541,6 +545,9 @@ const STIL = (() => {
     klocka: (v, f) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : f.d),
     lista: (v, f) => (Array.isArray(v) ? [...new Set(v.map(String))].filter((x) => f.l.includes(x)) : []),
     fria: (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 60)))].slice(0, 80) : []),
+    ikon: (v) => (typeof v === 'string' && IKON.test(v) ? v : ''),
+    ider: (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && ENTID.test(x)))].slice(0, 80) : []),
+    idkarta: (v, f) => { const o = {}; if (v && typeof v === 'object') for (const n of Object.keys(v).filter((x) => ENTID.test(x)).sort().slice(0, 80)) { const x = KOLLA[f.av](v[n]); if (x) o[n] = x; } return o; },
     kolumner: (v) => { if (!Array.isArray(v)) return []; const sedda = new Set(), ut = v.slice(0, 4).map((k) => (Array.isArray(k) ? k.filter((n) => HEMKORT.includes(n) && !sedda.has(n) && sedda.add(n)) : [])); return sedda.size ? ut : []; },
     bredder: (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => klamp(Math.round((+x || 1) * 4) / 4, 0.5, 3)) : []),
     farger: (v, f) => (Array.isArray(v) ? v.map((x) => KOLLA.farg(x)).filter(Boolean).slice(0, f.max) : []),
@@ -559,6 +566,9 @@ const STIL = (() => {
   // Bara det som skiljer sig från standard sparas – då följer nya versioner med automatiskt
   const skillnad = (sch, n) => (v) => { const a = n(v), d = n({}), o = {}; for (const k of Object.keys(sch)) if (!lika(a[k], d[k])) o[k] = a[k]; return o; };
   const bara = skillnad(SCHEMA, norm), baraEnhet = skillnad(ENHET, normEnhet);
+
+  // Scenerna i den ordning man valt. En ny scen i dashboarden hamnar sist tills man flyttat den
+  const scenOrdna = (s, l, id = (x) => x) => { const p = (x) => { const i = s.scenOrdning.indexOf(id(x)); return i < 0 ? 500 : i; }; return l.map((x, i) => [x, i]).sort((a, b) => p(a[0]) - p(b[0]) || a[1] - b[1]).map((x) => x[0]); };
 
   // ───────────── Från de tidigare versionernas val ─────────────
   const FLIKAR = { belysning: 'ljus', klimat: 'varme', media: 'media', energi: 'energi', vader: 'vader', rutiner: 'hushall' };
@@ -774,8 +784,17 @@ const STIL = (() => {
     if (s.termostat === 'kompakt') k(`${kol('.vmkort .vm-bild')} { display:none; } ${kol('.vmkort .vm-topp')} { flex-direction:row; align-items:center; } ${kol('.vmkort .vm-nu b')} { font-size:34px; } ${kol('.vmkort .vm-mal')} { padding:4px; } ${kol('.vmkort .vm-mal button')} { width:38px; height:38px; } ${kol('.vmkort .vm-mal b')} { font-size:19px; } ${kol('.vmkort .vm-chips.pre')} { display:none; } ${BORD} { ${kol('.vmlay')} { grid-auto-rows:154px; align-content:start; } ${kol('.vmlay > .met-kompakt')} { overflow-y:auto; } }`);
     if (s.termostat === 'linjar' || s.termostat === 'matare') k(`${kol('.vmkort .vm-bild')} { display:none; }`);
     k(`.vm-linje { position:relative; width:100%; height:9px; margin:16px 0 12px; border-radius:99px; background:linear-gradient(90deg, #5BA8F0, #7FC4C0 34%, #D9B25F 56%, #EE9A4A 76%, #E8694A); } .vm-linje i { position:absolute; top:50%; left:var(--nu); width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#fff; box-shadow:0 0 0 4px var(--yta), 0 6px 14px rgba(0,0,0,.35); transition:left .8s cubic-bezier(.22,1,.36,1); } .vm-linje u { position:absolute; top:-7px; bottom:-7px; left:var(--mal); width:3px; margin-left:-1.5px; border-radius:3px; background:var(--text); transition:left .5s cubic-bezier(.22,1,.36,1); } .vm-matare { width:min(168px, 100%); aspect-ratio:1; margin:-4px auto -8px; flex:none; } @container vm (max-height:290px) { .vm-matare { width:104px; margin:-8px 0; } .vm-topp:has(.vm-matare) .vm-nu b, .vm-topp:has(.vm-matare) .vm-nu small { display:none; } .vm-topp:has(.vm-linje) { flex-direction:column; align-items:stretch; gap:0; } .vm-linje { margin:12px 0 8px; } }`);
-    if (s.scener === 'chips') k(`${kol('[data-s="scener"] .scenlista')} { flex-direction:row; flex-wrap:wrap; } ${kol('[data-s="scener"] .scen')} { width:auto; flex:0 1 auto; border-radius:var(--rp); padding:6px 16px 6px 6px; } ${kol('[data-s="scener"] .scen small')} { display:none; } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; border-radius:50%; }`);
-    if (s.scener === 'rader') k(`${kol('[data-s="scener"] .scenlista')} { gap:0; } ${kol('[data-s="scener"] .scen')} { border-radius:0; background:none; padding:11px 4px; box-shadow:inset 0 -1px 0 var(--rad); } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; }`);
+    // Scener. Kolumnerna räknas på kortets egen bredd: så många man valt, men färre när en ruta annars blir för smal
+    const SL = '[data-s="scener"] .scenlista', SC = SL + ' > .scen', KP = { kompakt: 14, luftig: 22 }[s.tathet] || 18, spalter = (mal, minst, gap) => `repeat(auto-fill, minmax(${mal ? `max(${minst}px, calc((100% - ${(mal - 1) * gap}px) / ${mal}))` : minst + 'px'}, 1fr))`;
+    if (s.scener === 'brickor' && s.scenKol > 1) k(`${kol(SL)} { display:grid; grid-template-columns:${spalter(2, 132, 8)}; } ${kol(SC)} { gap:10px; padding:9px; font-size:13.5px; } ${kol(SC + ' > div')} { min-width:0; hyphens:auto; overflow-wrap:anywhere; } ${kol(SC + ' .scen-ik')} { width:36px; height:36px; border-radius:12px; }`);
+    if (s.scener === 'rutnat') k(`${kol(SL)} { display:grid; grid-template-columns:${spalter(s.scenKol, s.scenKol > 3 ? 74 : s.scenKol > 2 ? 80 : 94, 8)}; } ${kol(SC)} { flex-direction:column; align-items:flex-start; justify-content:space-between; gap:12px; min-height:92px; padding:${s.scenKol > 3 ? '10px 8px' : '11px 10px'}; font-size:${s.scenKol > 3 ? 11.5 : 13}px; line-height:1.18; text-align:left; } ${kol(SC + ' > div')} { width:100%; min-width:0; hyphens:auto; overflow-wrap:anywhere; } ${kol(SC + ' small')} { display:none; }${s.scenKol > 2 ? ` ${BORD} { ${kol('.ljuslay:not(.fritt) ' + SC)} { padding:10px 8px; font-size:11.5px; } }` : ''}`);
+    if (s.scener === 'ikoner') k(`${kol(SL)} { display:grid; grid-template-columns:${spalter(s.scenKol, s.scenKol > 4 ? 54 : 68, 6)}; gap:14px 6px; } ${kol(SC)} { flex-direction:column; justify-content:flex-start; gap:7px; padding:2px 0; font-size:12px; line-height:1.2; text-align:center; background:none; box-shadow:none; overflow:visible; } ${kol(SC + '.pa')} { background:none; box-shadow:none; } ${kol(SC + '.pa::after')} { display:none; } ${kol(SC + ' > div')} { width:100%; min-width:0; hyphens:auto; overflow-wrap:anywhere; } ${kol(SC + ' small')} { display:none; } ${kol(SC + ' .scen-ik')} { width:54px; height:54px; border-radius:50%; } ${kol(SC + ' .scen-ik ha-icon')} { --mdc-icon-size:24px !important; width:24px !important; height:24px !important; }`);
+    if (s.scener === 'band') k(`${kol(SL)} { flex-direction:row; align-items:stretch; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:none; margin-inline:-${KP}px; padding-inline:${KP}px; scroll-padding-inline:${KP}px; } ${kol(SL + '::-webkit-scrollbar')} { display:none; } ${kol(SC)} { flex:0 0 106px; width:106px; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:12px; min-height:96px; padding:11px; font-size:13px; line-height:1.18; text-align:left; scroll-snap-align:start; } ${kol(SC + ' > div')} { width:100%; min-width:0; hyphens:auto; overflow-wrap:anywhere; } ${kol(SC + ' small')} { display:none; }
+      ${BORD} { ${kol('.ljuslay:not(.fritt)')} { grid-template-columns:minmax(0, 1fr) !important; grid-template-rows:${s.scenPlats === 'sist' ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)'}; } ${kol('.ljuslay:not(.fritt) > [data-s="ljusrum"]')} { opacity:.999; /* Chrome målar annars svarta hörn */ } ${kol('.ljuslay:not(.fritt) ' + SL)} { flex-wrap:wrap; overflow:visible; margin-inline:0; padding-inline:0; } ${kol('.ljuslay:not(.fritt) ' + SC)} { flex:1 0 118px; max-width:200px; min-height:88px; } }`);
+    if (s.scener === 'chips') k(`${kol(SL)} { flex-direction:row; flex-wrap:wrap; } ${kol('[data-s="scener"] .scen')} { width:auto; flex:0 1 auto; border-radius:var(--rp); padding:6px 16px 6px 6px; } ${kol('[data-s="scener"] .scen small')} { display:none; } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; border-radius:50%; }`);
+    if (s.scener === 'rader') k(`${kol(SL)} { gap:0; } ${kol('[data-s="scener"] .scen')} { border-radius:0; background:none; padding:11px 4px; box-shadow:inset 0 -1px 0 var(--rad); } ${kol('[data-s="scener"] .scen-ik')} { width:32px; height:32px; }`);
+    if (!s.scenText) k(`${kol(SL + '.scenval > .scen:not(.pa) small')} { display:none; }`);
+    if (s.scenPlats === 'sist') k(`${kol('.ljuslay > [data-s="scener"]')} { order:2; } ${BORD} { ${kol('.ljuslay:not(.fritt)')} { grid-template-columns:minmax(0, 1fr) 300px; } }`);
     if (s.energi === 'kompakt') k(`${kol('.eh-brk, .met-kompakt .vd-fot')} { display:none; } ${kol('.eh-staplar')} { height:84px !important; } ${kol('.eh-kpi b')} { font-size:16px; }`);
     if (s.energi === 'detaljerad') k(`${kol('.eh-brk')} { gap:12px; } ${kol('.eh-kpi b')} { font-size:22px; } ${kol('.eh-brk-bar, .tl-bar')} { height:9px; border-radius:5px; }`);
     k(`${BORD} { ${R} .hem.egna > .kol { overflow-y:auto; scrollbar-width:none; } ${R} .hem.egna > .kol::-webkit-scrollbar { display:none; } ${R} .hem.egna > .kol > .kort { flex-shrink:0; flex-basis:auto; } ${R} .hem.egna > .kol > .enheter-kort { min-height:300px; } ${R} .hem.egna > .kol > .hero { min-height:170px; } ${R} .hem.egna > .kol > .forslag { flex-grow:.25; } }`);
@@ -951,7 +970,7 @@ const STIL = (() => {
   // Lätt läge på svaga skärmar (äldre väggplattor): ingen oskärpa, mindre rörelse
   const arLatt = (e) => { if (e.prestanda === 'latt') return true; if (e.prestanda === 'full') return false; const n = typeof navigator !== 'undefined' ? navigator : {}; return !!((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)); };
 
-  return { VERSION, NYCKEL, RYMD, LS, PALETTER, PAL, TEMAN, SERIER, SORTER, SORTNAMN, SIDOR, KORT, LANA, HEMKORT, HEMSTD, MATARE, MATARNAMN, SCHEMA, ENHET, TYPSNITT, BASTON, HEX, klamp, esc, norm, normEnhet, bara, baraEnhet, lika, franGammal, paletten, farger, tokCss, aktuell, arMorkt, arLjus, klass, gammaltTema, inomTid, serier, seriefarg, css, formCss, ytterCss, haCss, reglageCss, vaxelCss, DIA_CSS, diagram, kurvD, fack, matare, matareFor, typsnittLank, radieFaktor, KNAPP, Lager, arLatt, blanda, genom, kontrast, passa, blackPa, tillOk, franOk };
+  return { VERSION, NYCKEL, RYMD, LS, PALETTER, PAL, TEMAN, SERIER, SORTER, SORTNAMN, SIDOR, KORT, LANA, HEMKORT, HEMSTD, MATARE, MATARNAMN, SCHEMA, ENHET, TYPSNITT, BASTON, HEX, klamp, esc, norm, normEnhet, bara, baraEnhet, lika, scenOrdna, franGammal, paletten, farger, tokCss, aktuell, arMorkt, arLjus, klass, gammaltTema, inomTid, serier, seriefarg, css, formCss, ytterCss, haCss, reglageCss, vaxelCss, DIA_CSS, diagram, kurvD, fack, matare, matareFor, typsnittLank, radieFaktor, KNAPP, Lager, arLatt, blanda, genom, kontrast, passa, blackPa, tillOk, franOk };
 })();
 /* ── STIL: slut ── */
 
