@@ -21,7 +21,7 @@ En större uppdatering med nya teman, smartare handling och massor av finjusteri
 - 🛍️ **Butiksläget i mobilen:** stora rader att bocka av medan du handlar.
 - 🦌 **Skärmsläckare:** efter några minuter visar väggplattan ett väderlandskap med stor klocka och nästa buss. Vid skymning kliver djuren fram.
 - 🔴 **Prickar i menyn:** en färgad prick visar var något har hänt, till exempel billig el (grön), en öppen dörr (gul), en SMHI-varning (röd) eller en växt som behöver vatten (blå).
-- ✨ **Finjusteringar:** menyn glider mjukare, *Hälsa* visar bara det som är viktigt, du kan larma direkt från Hem och mobilen startar snabbare.
+- ✨ **Finjusteringar:** menyn glider mjukare, *Hälsa* visar bara det som är viktigt (prylar som inte svarar eller larmar om fel, låga batterier), du kan larma direkt från Hem och mobilen startar snabbare.
 
 | Sex teman | Handla med ICA |
 |---|---|

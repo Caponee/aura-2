@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.30.1";
+const VER = "3.31.0";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -749,7 +749,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   const sakNamn = (id) => (/^(binary_)?sensor\./.test(id) && Object.values(prylar.sak).includes(id) && prylNamn(id)) || haNamn(id);
   // Kort namn i listor: ändelser som ”Batterinivå” stryks, men aldrig ur ett namn man valt själv
   const kortN = (id, bort) => egetNamn(id) || haNamn(id).replace(bort, '');
-  const BATTORD = /\s*(batteri(nivå)?|battery( level)?)$/i, GIVORD = /\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i;
+  const BATTORD = /\s*(batteri(nivå)?|battery( level)?)$/i, FELORD = /\s*(fel|fault|problem|larm|alarm)$/i, GIVORD = /\s*(öppning|oppning|kontakt|sensor|contact|opening|occupancy|rörelse|motion)$/i;
   // Läggs på sist i konfigurationen, så att bilder och rum hittas på de ursprungliga namnen (sparas i grundnamn)
   const namnSatt = (k) => {
     const N = A.s.namn || TOMT, satt = (o, id) => { if (!o) return; o.grundnamn = o.namn || ''; const n = egetNamn(id) || rumNamn(o.namn); if (n) o.namn = n; }, sak = (o, n, f = 'namn') => { if (o) { o.grundnamn = o[f]; o[f] = N['sak:' + n] || o[f]; } };
@@ -1018,6 +1018,12 @@ if (!window.Aura || window.Aura.v !== VER) {
     const r = A.hass.entities || {}, d = r[id] && r[id].device_id, namn = 'remote.' + id.split('.')[1];
     return (d && Object.keys(r).find(x => x.startsWith('remote.') && r[x].device_id === d && S(x))) || (S(namn) ? namn : '');
   };
+  // Knapparna på fjärrkontrollen heter olika hos olika märken – här översätts Auras till dem som prylen förstår
+  const FJARRKOD = {
+    philips_js: { up: 'CursorUp', down: 'CursorDown', left: 'CursorLeft', right: 'CursorRight', select: 'Confirm', menu: 'Back', home: 'Home', play_pause: 'PlayPause', volume_up: 'VolumeUp', volume_down: 'VolumeDown' },
+    androidtv_remote: { up: 'DPAD_UP', down: 'DPAD_DOWN', left: 'DPAD_LEFT', right: 'DPAD_RIGHT', select: 'DPAD_CENTER', menu: 'BACK', home: 'HOME', play_pause: 'MEDIA_PLAY_PAUSE', volume_up: 'VOLUME_UP', volume_down: 'VOLUME_DOWN' }
+  };
+  A.fjarrKod = (id, v) => { const r = (A.hass.entities || {})[id], t = r && FJARRKOD[r.platform]; return (t && t[v]) || v; };
 
   A.SIDOR = [
     ['hem', 'Hem', 'mdi:home-variant-outline', 'Översikt'],
@@ -2028,7 +2034,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     .spelar .mp-vinyl { transform:translateX(26%); } .spelar .mp-vinyl-in { animation-play-state:running; }
     .mp-omslag { position:absolute; inset:0; border-radius:28px; background:var(--yta3) center/cover; display:grid; place-items:center; color:var(--svag); box-shadow:0 30px 50px -24px rgba(0,0,0,.6); }
     .mp-info { text-align:center; margin-top:18px; min-width:0; }
-    .mp-titel { font-size:26px; font-weight:800; letter-spacing:-.035em; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .mp-titel { font-size:26px; font-weight:800; letter-spacing:-.035em; line-height:1.15; padding-bottom:.12em; margin-bottom:-.12em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .mp-artist { font-size:14px; color:var(--dim); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
     .mp-prog { margin:12px 0 4px; } .mp-bar { cursor:pointer; padding:8px 0; } .mp-bar .prog { height:5px; }
     .mp-knappar { display:flex; justify-content:center; align-items:center; gap:10px; }
@@ -4482,12 +4488,12 @@ if (!window.Aura || window.Aura.v !== VER) {
       <div class="lat-k"><button data-a="spela" ${d} title="Spela nu">${ik('mdi:play', 20)}</button><button data-a="iko" ${d} title="Lägg i kön">${ik('mdi:playlist-plus', 20)}</button></div></div>`;
   };
   const tvHtml = (id) => {
-    const s = S(id), a = s.attributes, rem = A.fjarr(id), av = ['off', 'standby'].includes(s.state), appar = a.source_list || [];
+    const s = S(id), a = s.attributes, rem = A.fjarr(id), av = ['off', 'standby'].includes(s.state), sover = av && !((a.supported_features || 0) & 128), appar = a.source_list || [];
     const f = (v, i, kl = '') => `<button class="${kl}" data-a="fjarr" data-e="${rem}" data-v="${v}" aria-label="${v}">${ik(i, 26)}</button>`;
     return `<div class="tvp">
       <div class="tvp-topp"><div><b>${esc(namn(id))}</b><small>${av ? 'Avstängd' : esc(a.app_name || a.source || (s.state === 'playing' ? 'Spelar' : 'På'))}</small></div>
-        <button class="tvp-pa ${av ? '' : 'pa'}" data-a="tvtj" data-d="${av ? 'turn_on' : 'turn_off'}">${ik('mdi:power', 22)}</button></div>
-      ${rem ? `<div class="dpad">${f('up', 'mdi:chevron-up', 'u')}${f('left', 'mdi:chevron-left', 'l')}${f('select', 'mdi:circle-medium', 'ok')}${f('right', 'mdi:chevron-right', 'r')}${f('down', 'mdi:chevron-down', 'd')}</div>
+        ${sover ? '' : `<button class="tvp-pa ${av ? '' : 'pa'}" data-a="tvtj" data-d="${av ? 'turn_on' : 'turn_off'}">${ik('mdi:power', 22)}</button>`}</div>
+      ${sover ? tom('Slå på TV:n med dess egen fjärrkontroll, så går den att styra härifrån.', 'mdi:television-off') : rem ? `<div class="dpad">${f('up', 'mdi:chevron-up', 'u')}${f('left', 'mdi:chevron-left', 'l')}${f('select', 'mdi:circle-medium', 'ok')}${f('right', 'mdi:chevron-right', 'r')}${f('down', 'mdi:chevron-down', 'd')}</div>
       <div class="tvp-rad">${f('menu', 'mdi:arrow-left', 'rund')}${f('home', 'mdi:television', 'rund')}${f('play_pause', 'mdi:play-pause', 'rund')}${f('volume_down', 'mdi:volume-minus', 'rund')}${f('volume_up', 'mdi:volume-plus', 'rund')}</div>`
         : tom('Ingen fjärrkontroll (remote.*) hittades för spelaren – appar och uppspelning fungerar ändå.', 'mdi:remote-off')}
       ${appar.length ? `<div class="kh-t" style="margin-top:4px">Appar</div><div class="appar">${appar.map(x => `<button class="app ${x === (a.app_name || a.source) ? 'pa' : ''}" data-a="tvapp" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
@@ -7695,14 +7701,18 @@ if (!window.Aura || window.Aura.v !== VER) {
     const batt = Object.keys(st).filter(id => id.startsWith('sensor.') && st[id].attributes.device_class === 'battery' && !(reg[id] || {}).hidden && !A.raknatBatt(id))
       .map(id => ({ id, v: parseFloat(st[id].state), namn: kortN(id, BATTORD), org: haNamn(id) }))
       .filter(x => !isNaN(x.v) && x.v < 15 && !/iphone|telefon|phone|tab|ipad|sm-/i.test(x.org + x.id) && !ign.some(y => x.org.toLowerCase().includes(y)));
+    // Prylar som svarar men själva säger att något är fel (felgivare på dimrar, värmepump, robot …)
+    const larmar = Object.keys(st).filter(id => id.startsWith('binary_sensor.') && st[id].state === 'on' && st[id].attributes.device_class === 'problem' && !(reg[id] || {}).hidden)
+      .map(id => ({ id, namn: kortN(id, FELORD), org: haNamn(id), t: Date.parse(st[id].last_changed) || Date.now() }))
+      .filter(x => !ign.some(y => x.org.toLowerCase().includes(y) || x.id.includes(y))).sort((a, b) => a.t - b.t);
     const auto = Object.keys(st).filter(id => id.startsWith('automation.') && st[id].state === 'unavailable');
     const repar = A.repar.l.filter(x => ['error', 'critical'].includes(x.severity)), reparV = A.repar.l.length - repar.length;
     const upd = Object.keys(st).filter(id => id.startsWith('update.') && st[id].state === 'on' && !(reg[id] || {}).hidden)
       .map(id => ({ id, namn: String(st[id].attributes.title || st[id].attributes.friendly_name || id).replace(/\s*(uppdatering|update)$/i, ''), ny: st[id].attributes.latest_version, core: /home_assistant_(core|operating_system|supervisor)/.test(id) }))
       .sort((a, b) => b.core - a.core);
     const dg = A.diagnos();
-    const nViktigt = viktigt.length + batt.length + (auto.length ? 1 : 0) + (repar.length ? 1 : 0) + (dg.saknas.length ? 1 : 0);
-    const d = { viktigt, ovrigt, batt, auto, repar, reparV, upd, dg, nViktigt, antal: nViktigt };
+    const nViktigt = viktigt.length + larmar.length + batt.length + (auto.length ? 1 : 0) + (repar.length ? 1 : 0) + (dg.saknas.length ? 1 : 0);
+    const d = { viktigt, ovrigt, larmar, batt, auto, repar, reparV, upd, dg, nViktigt, antal: nViktigt };
     A._halsa = { t: Date.now(), d }; return d; };
   A.halsaAlla = false;
   R.halsa = (_, k) => {
@@ -7711,6 +7721,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     const rub = (t) => `<div class="hl-rub">${t}</div>`;
     const vik = [
       ...h.viktigt.map(x => rad('mdi:lan-disconnect', 'var(--fel)', x.namn, `svarar inte · ${sedanTxt(x.t)}`, `data-a="info" data-e="${esc(x.id)}"`)),
+      ...h.larmar.map(x => rad('mdi:alert-circle-outline', 'var(--fel)', x.namn, `larmar · ${sedanTxt(x.t)}`, `data-a="info" data-e="${esc(x.id)}"`)),
       ...h.batt.map(x => rad('mdi:battery-alert-variant-outline', 'var(--fel)', x.namn, `batteri ${Math.round(x.v)} %`, `data-a="info" data-e="${esc(x.id)}"`)),
       h.repar.length ? rad('mdi:wrench-outline', 'var(--fel)', `HA har ${h.repar.length} ${h.repar.length === 1 ? 'problem' : 'problem'} att reparera`, 'öppna reparationer', 'data-a="lank" data-v="/config/repairs"') : '',
       h.auto.length ? rad('mdi:robot-confused-outline', 'var(--fel)', `${h.auto.length} ${h.auto.length === 1 ? 'automation fungerar' : 'automationer fungerar'} inte`, 'radera eller rätta', 'data-a="lank" data-v="/config/automation/dashboard"') : ''].filter(Boolean);
@@ -7964,7 +7975,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'media') { if (b.classList.contains('vxl')) b.classList.toggle('pa'); return A.tj('media_player', b.dataset.d, Object.assign({ entity_id: A.valdSpelare(k) }, JSON.parse(b.dataset.x || '{}'))); }
     if (a === 'seek') { const r = b.getBoundingClientRect(), l = +b.dataset.l;
       if (l) A.tj('media_player', 'media_seek', { entity_id: A.valdSpelare(k), seek_position: Math.round(klamp((e.clientX - r.left) / r.width, 0, 1) * l) }); return; }
-    if (a === 'fjarr') { A.vibb(8); return A.tj('remote', 'send_command', { entity_id: b.dataset.e, command: b.dataset.v }); }
+    if (a === 'fjarr') { A.vibb(8); return A.tj('remote', 'send_command', { entity_id: b.dataset.e, command: A.fjarrKod(b.dataset.e, b.dataset.v) }); }
     if (a === 'tvapp') return A.tj('media_player', 'select_source', { entity_id: A.valdSpelare(k), source: b.dataset.v });
     if (a === 'tvtj') return A.tj('media_player', b.dataset.d, { entity_id: A.valdSpelare(k) });
     if (a === 'spelare') {

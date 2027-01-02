@@ -244,7 +244,8 @@ _party_url: ''
 ```
 
 - **Music Assistant-spelare** får sök, bibliotek, album, spellistor, kö och party.
-- **Apple TV, Chromecast, smart-tv** får i stället en fjärrkontroll, en styrplatta och knappar för appar. Fjärrkontrollen (`remote.`) hittas automatiskt.
+- **Apple TV, Chromecast, smart-tv** får i stället en fjärrkontroll, en styrplatta och knappar för appar. Fjärrkontrollen (`remote.`) hittas automatiskt när den hör till samma apparat i Home Assistant. Knapparna fungerar för Apple TV, Philips-tv och Android TV/Google TV.
+- **Tv:n är avstängd:** kan den inte slås på från Home Assistant visas ett besked i stället för knappar som inte gör något.
 - **`_mediaspelare: []`** tar med alla spelare. Har du Music Assistant tas bara dess spelare med.
 - **Byta spelare:** tryck på en spelare i raden under mediaspelaren. **Dubbeltrycker** du på en annan högtalare spelar den samma musik (gruppering).
 - **`_party_url`:** fyll i gästlänken från Music Assistant. Då visas en QR-kod som gästerna kan skanna.
@@ -1043,6 +1044,8 @@ En liten prick vid en sida i menyn visar att något har hänt där:
 | Blå | Hushåll | En växt behöver vatten |
 
 Tryck på sidan, så ser du vad det gäller. Prickarna räknas ut av sig själv; du behöver inte ställa in något.
+
+Under *Hälsa* räknas det här som viktigt: prylar som slutat svara, prylar som själva larmar om fel (till exempel en dimmer, en värmepump eller en robotdammsugare), batterier under 15 %, fel i Home Assistants reparationslista och automationer som inte fungerar. Ska något inte räknas med skriver du en del av namnet i `_halsa_ignorera`, till exempel `_halsa_ignorera: [gateway]`.
 
 ## 10. Bilder som väljs automatiskt
 
