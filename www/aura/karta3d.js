@@ -5,7 +5,7 @@
    Mount: custom:button-card → window.AuraKarta.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
 const AURA_KARTA = (() => {
-  const VER = '1.1.1', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
+  const VER = '1.1.2', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
   const klamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t, mjuk = (t) => { t = klamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const linj = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => linj(parseInt(h.slice(i, i + 2), 16) / 255));
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -1194,7 +1194,7 @@ const STIL = (() => {
     const klimatDel = (id) => { const s = sek('Värme'), k = skapa('div', 'ak-klimat', '<div><strong></strong><em></em></div>'), st = skapa('div', 'ak-steg'), mitt = skapa('span'); let vill = null, t1 = 0; const nu = k.querySelector('strong'), em = k.querySelector('em');
       const steg = (d) => { const a = (ent(id) || {}).attributes || {}, m = vill ?? tal(a.temperature); if (m == null) return merInfo(id); vill = klamp(Math.round((m + d) * 2) / 2, a.min_temp ?? 5, a.max_temp ?? 35); kanna(); uppdatera(); clearTimeout(t1); t1 = setTimeout(() => { tjanst('climate', 'set_temperature', { entity_id: id, temperature: vill }).catch(() => {}); t1 = setTimeout(() => { vill = null; uppdatera(); }, 3000); }, 600); };
       st.append(knapp('', ikon('mdi:minus'), () => steg(-0.5), 'Sänk'), mitt, knapp('', ikon('mdi:plus'), () => steg(0.5), 'Höj')); k.append(st); s.append(k);
-      patch.push(() => { const e = ent(id), a = (e && e.attributes) || {}, m = vill ?? tal(a.temperature), h = a.hvac_action || (e && e.state === 'off' ? 'off' : ''); text(nu, visaTal(tal(a.current_temperature)) + '°'); text(mitt, m == null ? '–' : visaTal(m) + '°'); text(em, !e || e.state === 'unavailable' ? 'Svarar inte' : MATT.varme[h] || 'Just nu'); em.classList.toggle('varm', h === 'heating'); }); };
+      patch.push(() => { const e = ent(id), a = (e && e.attributes) || {}, m = vill ?? tal(a.temperature), h = a.hvac_action || (e && e.state === 'off' ? 'off' : ''), c = tal(a.current_temperature); text(nu, visaTal(c) + '°'); text(mitt, m == null ? '–' : visaTal(m) + '°'); text(em, !e || e.state === 'unavailable' ? 'Svarar inte' : h === 'heating' && m != null && c != null && c >= m ? 'Varmt nog' : MATT.varme[h] || 'Just nu'); em.classList.toggle('varm', h === 'heating'); }); };
     const ruta = (till, namn, f) => { const d = skapa('div', '', `<span>${esc(namn)}</span><b></b>`); till.append(d); patch.push(() => text(d.lastChild, f())); };
     const varde = (id, enhet) => { const s = ent(id), n = s ? tal(s.state) : null; if (!s || /^(unavailable|unknown)$/.test(s.state)) return '–'; if (n == null || !/^[-\d.]+$/.test(s.state)) { let t = MATT.ord[s.state.toLowerCase()] || s.state; if (t === s.state && K.hass.formatEntityState) { try { t = K.hass.formatEntityState(s) || t; } catch (e) {} } return t.charAt(0).toUpperCase() + t.slice(1); } return visaTal(n, enhet === '%' || Number.isInteger(n) ? 0 : 1) + (enhet ? (enhet === '°' ? '°' : ' ' + enhet) : ''); };
     const BLAD = {
