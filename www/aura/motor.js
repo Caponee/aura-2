@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.29.0";
+const VER = "3.29.1";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -638,6 +638,7 @@ if (!window.Aura || window.Aura.v !== VER) {
   const A = window.Aura = {
     v: VER, kort: new Set(), opt: {}, kal: {}, kal14: {}, elHist: { cache: {} }, todo: {}, todoSub: {}, vader: {}, vaderSub: {},
     sida: 'hem', rum: 'oversikt', spelare: '', mflik: 'bib', sok: null, bib: {}, kalla: {}, album: {}, spar: {}, ko: {},
+    scenFeedback: null, _scenFeedbackT: null,
     kaffeVal: null, las: null, drag: null, skalK: null, skalC: '', S: {}
   };
   // Testversionen av Aura har ett eget utrymme i webbläsaren, men får läsa det vanliga som startvärde
@@ -3404,8 +3405,8 @@ if (!window.Aura || window.Aura.v !== VER) {
   A.forslagLista = (k) => {
     const h = new Date().getHours(), dag = new Date().toDateString(), alla = A.allaLampor(k), tanda = alla.filter(id => A.ljus(id).on);
     const pers = Object.keys(A.hass.states).filter(id => id.startsWith('person.')), hemma = pers.filter(id => S(id).state === 'home').length;
-    const L = S(k.larm), tid = (id) => Date.parse(S(id).state) || 0, sent = h >= 22 || h < 6 || !!(L && L.state.startsWith('armed'));
-    const scener = k.scener.filter(s => S(s.e)), senast = scener.reduce((m, s) => Math.max(m, tid(s.e)), 0);
+    const L = S(k.larm), sent = h >= 22 || h < 6 || !!(L && L.state.startsWith('armed'));
+    const scener = k.scener.filter(s => S(s.e)), senast = scener.reduce((m, s) => Math.max(m, A.scenSenastMs(s.e)), 0);
     const oppna = k.dorrar.concat(k.fonster).filter(id => S(id) && S(id).state === 'on');
     const torra = k.vaxter.filter(v => { const x = tal(v.sensor); return x != null && x < (+v.min || 30); });
     const el = k.el && A.elData(k), dam = k.dammar.map(x => S(x.e)).find(d => d && d.state === 'docked');
@@ -4164,16 +4165,54 @@ if (!window.Aura || window.Aura.v !== VER) {
       ${d.basta ? `<div class="elm-fot">Billigast ${esc(d.basta.txt)} · ${kr(d.basta.p)} kr</div>` : ''}</div>`;
   };
 
+  // Senast körning för scen/script (används av smarta förslag, inte scen-knappens undertext)
+  A.scenSenastMs = (id) => {
+    const s = S(id);
+    if (!s) return 0;
+    if (id.startsWith('script.')) {
+      const lt = s.attributes.last_triggered;
+      return lt ? Date.parse(lt) || 0 : 0;
+    }
+    if (id.startsWith('scene.')) {
+      const st = String(s.state || '');
+      if (st === 'unknown' || st === 'unavailable' || !st) return 0;
+      const ms = Date.parse(st);
+      return Number.isNaN(ms) ? 0 : ms;
+    }
+    return 0;
+  };
+  A.scenFeedbackAktiv = (id) => {
+    const f = A.scenFeedback;
+    if (!f || f.e !== id) return false;
+    if (Date.now() > f.until) {
+      A.scenFeedback = null;
+      return false;
+    }
+    return true;
+  };
+  A.scenSub = (id) => (A.scenFeedbackAktiv(id) ? 'Aktiverad' : 'Tryck för att aktivera');
+  A.scenTryck = (id) => {
+    A.scenFeedback = { e: id, until: Date.now() + 2800 };
+    clearTimeout(A._scenFeedbackT);
+    A._scenFeedbackT = setTimeout(() => {
+      if (A.scenFeedback && Date.now() >= A.scenFeedback.until) A.scenFeedback = null;
+      A.patchaSnart();
+    }, 2850);
+    A.patchaSnart();
+  };
+
   // Ljus-sidan
   R.scener = (_, k) => {
-    const fin = k.scener.filter(s => S(s.e)), tid = (id) => Date.parse(S(id).state) || 0;
-    const senaste = fin.reduce((a, s) => !a || tid(s.e) > tid(a.e) ? s : a, null);
-    const aktiv = senaste && Date.now() - tid(senaste.e) < 6 * 36e5 ? senaste.e : '';
+    if (A.scenFeedback && Date.now() > A.scenFeedback.until) A.scenFeedback = null;
+    const fin = k.scener.filter(s => S(s.e));
     const sl = S(k.slack), igang = sl && sl.state === 'on' && sl.attributes.last_triggered;
     const slut = igang ? Date.parse(sl.attributes.last_triggered) + k.slackMin * 6e4 : 0;
     const eff = S(k.effektVal) ? S(k.effektVal).state : '';
-    return kh('mdi:palette-outline', 'Scener') + `<div class="scenlista">${fin.map(s => `<button class="scen ${s.e === aktiv ? 'pa' : ''}" data-a="scen" data-e="${s.e}" style="--sc:${s.farg}">
-        <span class="scen-ik">${ik(s.ikon || S(s.e).attributes.icon || 'mdi:palette-outline', 20)}</span><div>${esc(s.namn || namn(s.e))}<small>${s.e === aktiv ? 'Aktiv nu' : 'Tryck för att aktivera'}</small></div></button>`).join('')}
+    return kh('mdi:palette-outline', 'Scener') + `<div class="scenlista">${fin.map(s => {
+      const pa = A.scenFeedbackAktiv(s.e);
+      return `<button class="scen ${pa ? 'pa' : ''}" data-a="scen" data-e="${s.e}" style="--sc:${s.farg}">
+        <span class="scen-ik">${ik(s.ikon || S(s.e).attributes.icon || 'mdi:palette-outline', 20)}</span><div>${esc(s.namn || namn(s.e))}<small>${esc(A.scenSub(s.e))}</small></div></button>`;
+    }).join('')}
       ${sl && !k.gn ? `<button class="scen ${igang ? 'pa' : ''}" data-a="tj" data-d="script.toggle" data-e="${k.slack}" style="--sc:#7C8DB5"><span class="scen-ik">${ik(igang ? 'mdi:timer-sand' : 'mdi:power-sleep', 20)}</span>
         <div>${igang ? `Släcks om <span data-ned="${slut}"></span>` : `Släck allt om ${k.slackMin} min`}<small>${igang ? 'Tryck för att avbryta' : 'Alla lampor och uttag'}</small></div></button>` : ''}</div>
       ${k.effekter.length ? `<div class="kh" style="margin-top:20px"><div class="kh-t"><span class="kh-ik">${ik('mdi:auto-fix', 17)}</span>Ljuseffekter</div></div><div class="scenlista">${k.effekter.map(x =>
@@ -7810,7 +7849,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (a === 'mflik') { A.mflik = b.dataset.v; return A.patchaAlla(); }
     A.vibb();
     if (a === 'tj') { const [dom, tj] = b.dataset.d.split('.'); if (b.classList.contains('vxl')) b.classList.toggle('pa'); return A.tj(dom, tj, Object.assign({ entity_id: id && id.includes(',') ? id.split(',') : id }, JSON.parse(b.dataset.x || '{}'))); }
-    if (a === 'scen') { b.classList.add('pa'); return A.tj('scene', 'turn_on', { entity_id: id }); }
+    if (a === 'scen') { A.scenTryck(id); const typ = id.split('.')[0]; return A.tj(typ === 'script' || typ === 'automation' ? typ : 'scene', typ === 'automation' ? 'trigger' : 'turn_on', { entity_id: id }); }
     if (a === 'effekt') { b.classList.add('pa'); return A.tj('script', 'turn_on', { entity_id: k.effektScript, variables: { effekt: b.dataset.v } }); }
     if (a === 'rumtgl') {
       const ids = k.rum[+b.dataset.i].lampor.map(l => l.e).filter(x => S(x)), pa = ids.some(x => A.ljus(x).on);
