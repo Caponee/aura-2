@@ -411,27 +411,33 @@ button_card_templates:
       # Snabbstart: en kopia av motorn sparas i enheten, så sidan visas direkt. Nya versioner hämtas i bakgrunden.
       motor: |
         [[[
-          const url = variables._motor_url || '/local/aura/motor.js', W = window;
+          const url = variables._motor_url || '/local/aura/motor.js', W = window, kort = this;
+          // Svarar inte jsDelivr hämtas samma fil direkt från GitHub
+          const reserv = url.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([^@]+)@/, 'https://raw.githubusercontent.com/$1/');
           const kor = (kod, kalla) => { new Function('hass', kod)(hass); W.__auraUrl = url; W.__auraKalla = url + ' · ' + kalla; W.__auraTid = W.__auraTid || { start: W.__auraStart, klar: performance.now(), kalla }; };
           if (W.Aura && W.Aura.render && W.__auraUrl === url) { W.Aura.hass = hass; return true; }
+          // Byts versionen medan sidan är öppen börjar hämtningen om, så att ingen omladdning behövs
+          if (W.__auraSokt !== url) { W.__auraSokt = url; W.__auraProvat = W.__auraHamtat = W.__auraKollat = false; }
           W.__auraStart = W.__auraStart || performance.now();
           let sparad = null; try { sparad = localStorage.getItem('aura.motor'); } catch (e) {}
           if (sparad && !W.__auraProvat) { W.__auraProvat = true; try { kor(sparad, 'sparad kopia'); } catch (e) { sparad = null; } }
           if (!sparad && !W.__auraHamtat) {
             // Första gången (ingen sparad kopia): hämta motorn direkt så att sidan kan visas i samma steg
             W.__auraHamtat = true; W.__auraKollat = true;
-            try {
-              const x = new XMLHttpRequest(); x.open('GET', url, false); x.setRequestHeader('Cache-Control', 'no-cache'); x.send();
-              if (x.status >= 200 && x.status < 300) { try { localStorage.setItem('aura.motor', x.responseText); } catch (e) {} kor(x.responseText, 'nedladdad'); W.__auraFel = ''; }
-              else W.__auraFel = 'HTTP ' + x.status;
-            } catch (e) { W.__auraFel = String((e && e.message) || e); }
+            for (const u of new Set([url, reserv])) {
+              try {
+                const x = new XMLHttpRequest(); x.open('GET', u, false); if (u[0] === '/') x.setRequestHeader('Cache-Control', 'no-cache'); x.send();
+                if (x.status >= 200 && x.status < 300) { try { localStorage.setItem('aura.motor', x.responseText); } catch (e) {} kor(x.responseText, 'nedladdad'); W.__auraFel = ''; break; }
+                W.__auraFel = 'HTTP ' + x.status;
+              } catch (e) { W.__auraFel = String((e && e.message) || e); }
+            }
           }
           if (!W.__auraKollat) {
             // Sparad kopia används – kolla i bakgrunden om motor.js har uppdaterats
             W.__auraKollat = true;
-            fetch(url, { cache: 'no-cache' })
-              .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-              .then(kod => { if (kod !== sparad) { try { localStorage.setItem('aura.motor', kod); } catch (e) {} kor(kod, 'nedladdad'); } })
+            const hamta = (u) => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+            hamta(url).catch(() => hamta(reserv))
+              .then(kod => { if (kod !== sparad) { try { localStorage.setItem('aura.motor', kod); } catch (e) {} kor(kod, 'nedladdad'); if (kort && kort.requestUpdate) kort.requestUpdate('_config', null); } })
               .catch(() => {});
           }
           return !!(W.Aura && W.Aura.render && W.__auraUrl === url);

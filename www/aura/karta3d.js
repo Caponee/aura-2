@@ -5,7 +5,7 @@
    Mount: custom:button-card → window.AuraKarta.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
 const AURA_KARTA = (() => {
-  const VER = '1.0.0', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
+  const VER = '1.0.1', W = window, RYMD = typeof AURA_RYMD === 'string' && AURA_RYMD ? '-' + AURA_RYMD : '';
   const klamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t, mjuk = (t) => { t = klamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const linj = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => linj(parseInt(h.slice(i, i + 2), 16) / 255));
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -1046,9 +1046,11 @@ const STIL = (() => {
   // Modellen ligger kvar i Home Assistant: den läses ur den dashboard som äger den och hålls sedan i minnet
   const HAMTAT = new Map(), en = (nyckel, f) => { if (!HAMTAT.has(nyckel)) { const p = f(); p.catch(() => HAMTAT.delete(nyckel)); HAMTAT.set(nyckel, p); } return HAMTAT.get(nyckel); };
   const iMall = (cfg, namn) => { for (const m of Object.values((cfg && cfg.button_card_templates) || {})) if (m && m.variables && m.variables[namn]) return m.variables[namn]; return null; };
-  const dash = (hass, vag) => hass.callWS({ type: 'lovelace/config', url_path: vag, force: false });
+  // Rummen och modellen ligger ofta i samma dashboard: den läses en gång och glöms strax efteråt
+  const LASTA = new Map(), dash = (hass, vag) => { let p = LASTA.get(vag); if (!p) { p = hass.callWS({ type: 'lovelace/config', url_path: vag, force: false }); LASTA.set(vag, p); p.then(() => setTimeout(() => LASTA.delete(vag), 8000), () => LASTA.delete(vag)); } return p; };
+  const modellnamn = (v) => v._modell || (v._glbGz ? 'egen' : 'hem-3d');
   const packaUr = async (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); if (u[0] !== 0x1f || u[1] !== 0x8b) return u.buffer; if (typeof DecompressionStream === 'undefined') throw new Error('Webbläsaren är för gammal för 3D-modellen. Uppdatera den och försök igen.'); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
-  const modellen = (hass, v) => en('modell:' + (v._glbGz ? 'egen' : v._modell || 'hem-3d'), async () => { const vag = v._modell || 'hem-3d', b = v._glbGz || iMall(await dash(hass, vag), '_glbGz'); if (!b) throw new Error(`Hittar ingen 3D-modell i dashboarden ”${vag}”.`); return lasGlb(await packaUr(b)); });
+  const modellen = (hass, v) => en('modell:' + modellnamn(v), async () => { const vag = modellnamn(v), b = v._glbGz || iMall(await dash(hass, vag), '_glbGz'); if (!b) throw new Error(`Hittar ingen 3D-modell i dashboarden ”${vag}”.`); return lasGlb(await packaUr(b)); });
   const bilderna = (hass, v) => (v._plan1 ? Promise.resolve({ 1: v._plan1, 2: v._plan2 }) : en('bilder:' + (v._bilder || 'hem-3d-foto'), async () => { const c = await dash(hass, v._bilder || 'hem-3d-foto'); return { 1: iMall(c, '_plan1'), 2: iMall(c, '_plan2') }; }));
 
   // Rummen och lamporna kan stå i en annan dashboard (_karta är då dess adress), så att de bara finns på ett ställe
@@ -1238,7 +1240,7 @@ const STIL = (() => {
 
     // ── Ritmotorn: delas av kartorna, räknar ljuset en gång och släpps en stund efter att man gått härifrån ──
     let synlig = false, omgang = 0, slappT = 0, tappar = 0, klocka = 0; const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => matt());
-    const lattNu = () => val.kval === 'latt' || (val.kval === 'auto' && !!(K.lattVal || val.autoLatt)), nyckeln = () => `${v._glbGz ? 'egen' : v._modell || 'hem-3d'}|${lattNu() ? 'latt' : 'full'}`;
+    const lattNu = () => val.kval === 'latt' || (val.kval === 'auto' && !!(K.lattVal || val.autoLatt)), nyckeln = () => `${modellnamn(v)}|${lattNu() ? 'latt' : 'full'}`;
     const tathet = () => { const l = lattNu(), h = val.kval === 'hog'; return Math.max(0.6, Math.min(W.devicePixelRatio || 1, l ? 1.5 : h ? 3 : 2, Math.sqrt((l ? 1.4e6 : h ? 9e6 : 4e6) / Math.max(1, B * H)))); };
     const sag = (t, andel) => { ladd.classList.remove('klar', 'fel'); text(ladd.lastChild, t); ladd.style.setProperty('--kvar', (100 - 100 * klamp(andel, 0, 1)).toFixed(1)); };
     const visaFel = (e) => { startar = false; if (foto && bilder && bilder[val.plan]) { ladd.classList.add('klar'); return; } ladd.classList.remove('klar'); ladd.classList.add('fel'); const d = ladd.lastChild; d._t = null; d.innerHTML = `<b>Kartan kunde inte visas</b><span>${esc(e instanceof Error ? e.message : e && e.code === 'unauthorized' ? 'Ditt konto får inte läsa dashboarden med 3D-modellen.' : e && e.code === 'config_not_found' ? 'Hittar inte dashboarden med 3D-modellen i Home Assistant.' : 'Huset gick inte att hämta från Home Assistant.')}</span><br>`; d.append(knapp('ak-k ak-gl', 'Försök igen', () => { d.textContent = ''; starta(); })); if (!foto && LANK.foto) d.append(knapp('ak-k ak-gl', 'Öppna Foto-vyn', () => ga(LANK.foto))); };

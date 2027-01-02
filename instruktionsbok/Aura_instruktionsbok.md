@@ -856,7 +856,7 @@ I studion **Anpassa Aura** väljer du exakt hur Hem ska se ut. Förhandsvisninge
 
 1. Välj en flik: Utseende, Diagram, Kort, Sidor, Skärm eller Mer.
 2. Ändra något. Förhandsvisningen går själv till sidan där det syns.
-3. Tryck **Prova på hela appen** om du vill se det i Hem först. Provet gäller bara din enhet och försvinner av sig självt efter 30 minuter.
+3. Tryck på ögat eller huset om du vill se det i Hem först. Provet gäller bara din enhet och försvinner av sig självt efter 30 minuter.
 4. Tryck **Spara** när du är nöjd, eller **Ångra** för att backa ett steg i taget.
 
 Under **Mer** kan du spara utseendet som en fil, läsa in det på nytt, se allt du har ändrat och återställa.

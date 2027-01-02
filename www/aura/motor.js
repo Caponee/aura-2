@@ -2,7 +2,7 @@
    AURA 2 · motorn bakom dashboarden
    Du behöver inte ändra något här – alla inställningar görs i "mitt_hem".
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER = "3.29.1";
+const VER = "3.29.2";
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -634,7 +634,9 @@ const STIL = (() => {
 /* ── STIL: slut ── */
 if (!window.Aura || window.Aura.v !== VER) {
   const gammal = window.Aura;
-  if (gammal && gammal.timer) clearInterval(gammal.timer);
+  // En äldre version i samma fönster lämnar över. Annars lever dess viloskärm och rubrikgömning kvar tills sidan laddas om
+  if (gammal) { clearInterval(gammal.timer);
+    try { const c = gammal.haChrome; if (gammal.vilo && gammal.vilo.pa) gammal.viloAv(); if (c) { if (c._mo) c._mo.disconnect(); c.aterstall(); } if (gammal.kort) gammal.kort.clear(); } catch (e) { console.error('Aura', e); } }
   const A = window.Aura = {
     v: VER, kort: new Set(), opt: {}, kal: {}, kal14: {}, elHist: { cache: {} }, todo: {}, todoSub: {}, vader: {}, vaderSub: {},
     sida: 'hem', rum: 'oversikt', spelare: '', mflik: 'bib', sok: null, bib: {}, kalla: {}, album: {}, spar: {}, ko: {},
@@ -7525,7 +7527,7 @@ if (!window.Aura || window.Aura.v !== VER) {
     if (!(window.matchMedia && matchMedia('(min-width:1000px) and (min-height:580px)').matches)) return;
     if (A.hlStor || document.querySelector('#aura-handla, #aura-butik, #aura-erbj, #aura-valkommen, #aura-larm, #aura-gn')) { A.vilo.t = Date.now(); return; }
     if (Date.now() - A.vilo.t > k.vilo * 6e4) A.viloPa(); };
-  setInterval(() => { A.viloKoll(); A.hemKoll(); }, 10000);
+  setInterval(() => { if (window.Aura !== A) return; A.viloKoll(); A.hemKoll(); }, 10000);
   window.addEventListener('aura-vila' + STIL.RYMD, () => { if (!A.vilo.pa) A.viloPa(); });
   A.viloPa = () => { const rot = A.viloRot(); if (!rot) return; A.vilo.pa = true;
     const v = document.createElement('div'); v.className = 'vilo'; v.setAttribute('role', 'button'); v.setAttribute('aria-label', 'Väck skärmen');
@@ -7697,7 +7699,7 @@ if (!window.Aura || window.Aura.v !== VER) {
         { duration: 520, easing: 'cubic-bezier(.3,1.25,.45,1)' });
   };
   // Vid ändrad storlek (vridd surfplatta m.m.) flyttas markeringen direkt, utan att glida
-  if (!window.__auraGlidStorlek) { window.__auraGlidStorlek = true; let t = 0;
+  { let t = 0;
     window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { A._glid = {}; A.kort.forEach(el => { const r = A.rot(el); if (r) A.glidare(r); }); }, 120); }); }
   A.patchaAlla = () => { A.kort.forEach(el => el.isConnected ? A.patcha(el) : A.kort.delete(el)); A.haChrome.sync(); };
   A.patchaSnart = () => { A._tvinga = true; if (A._snart) return; A._snart = requestAnimationFrame(() => { A._snart = 0; A.patchaAlla(); }); };

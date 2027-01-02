@@ -4,7 +4,7 @@
    förhandsvisningen är den riktiga dashboarden med hemmets egna värden.
    Kortet i dashboarden anropar window.AuraCustomize.render(kort, hass, variabler)
    ═══════════════════════════════════════════════════════════════════════════ */
-const AC_VER = '4.0.0';
+const AC_VER = '4.0.1';
 /* ── STIL: början (ändra i stil.js, kör sedan node scripts/bygg-stil.mjs) ── */
 const STIL = (() => {
   const VERSION = 4;
@@ -859,7 +859,7 @@ const AURA_STUDIO = (() => {
     { f: 'mer', id: 'kopia', ikon: 'mdi:content-save-outline', t: 'Spara undan & återställ', s: 'Ta med dig utseendet eller börja om', sok: 'export import säkerhetskopia backup dela återställ', h: () => ga('Spara en kopia', 'Som text eller fil', 'mdi:export-variant', 'blad', { v: 'export' }) + ga('Läs in en kopia', 'Också färgteman som någon delat', 'mdi:import', 'blad', { v: 'lasin' }) + ga('Börja om från början', 'Tar bort alla val, men sparar inget förrän du säger till', 'mdi:restore', 'blad', { v: 'nolla' }) },
     { f: 'mer', id: 'halsa', ikon: 'mdi:information-outline', t: 'Version & hälsa', s: 'Så att allt hänger ihop', sok: 'version fel problem', h: () => { const ant = Object.keys(bara(Z.su)).length, hv = Z.hemVer, me = Z.info && Z.info.ver, r = (i, t, s, ok) => `<div class="rad ro"><span class="ik l ${ok === false ? 'varn' : ''}">${ik(i, 19)}</span><span class="rt"><b>${t}</b><small>${s}</small></span>${ok == null ? '' : ik(ok ? 'mdi:check-circle-outline' : 'mdi:alert-circle-outline', 20)}</div>`;
       return r('mdi:palette-outline', `Anpassa Aura ${AC_VER}`, `${ant ? `${ant} egna val sparade` : 'Inga egna val sparade än'}`, true) + r('mdi:home-outline', 'Hem-dashboarden', hv === undefined ? (Z.fvFel ? 'Gick inte att läsa' : 'Kontrollerar …') : hv ? 'Använder samma version av Aura' : 'Använder en annan version av Aura. Nya val syns där först när den uppdaterats.', hv === undefined ? (Z.fvFel ? false : null) : hv) + (me ? r('mdi:engine-outline', `Aura ${esc(me)}`, 'Visas i förhandsvisningen', true) : ''); } },
-    { f: 'mer', id: 'hjalp', ikon: 'mdi:lifebuoy', t: 'Bra att veta', s: 'Tre korta saker', sok: 'hjälp ångra spara prova', h: () => `<ol class="hjalp"><li><b>Inget ändras förrän du trycker Spara.</b> Förhandsvisningen är din riktiga Aura, men trycken där styr inget i hemmet.</li><li><b>Prova på hela appen</b> visar utkastet i Hem-dashboarden, med knapparna Behåll och Ångra.</li><li><b>Ångra</b> backar ett steg i taget, och pilen bredvid varje rubrik tar tillbaka just den delen till början.</li></ol>` },
+    { f: 'mer', id: 'hjalp', ikon: 'mdi:lifebuoy', t: 'Bra att veta', s: 'Tre korta saker', sok: 'hjälp ångra spara prova', h: () => `<ol class="hjalp"><li><b>Inget ändras förrän du trycker Spara.</b> Förhandsvisningen är din riktiga Aura, men trycken där styr inget i hemmet.</li><li><b>Prova på hela appen</b> med ögat eller huset. Då syns det du valt i Hem, med knapparna Ångra och Spara.</li><li><b>Ångra</b> backar ett steg i taget, och pilen bredvid varje rubrik tar tillbaka just den delen till början.</li></ol>` },
   ];
 
   // ───────────── Blad: fönster som öppnas ovanpå ─────────────
@@ -1183,7 +1183,8 @@ const AURA_STUDIO = (() => {
     flik: (d) => { Z.flik = d.v; Z.har = null; minne('flik', d.v); rita(); tillTopp(); requestAnimationFrame(() => { const f = Z.rot.querySelector('.flik[aria-selected=true]'), r = f && f.parentNode; if (r) r.scrollTo({ left: f.offsetLeft - (r.clientWidth - f.clientWidth) / 2, behavior: 'smooth' }); }); if (d.v === 'kort') fvVisa('hem ljus/enheter', true); },
     hopp: (d) => { const s = Z.rot.querySelector('#sek-' + d.v); if (!s) return; Z.hoppar = Date.now(); Z.har = d.v; rita(); s.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     sok: () => { Z.sokPa = true; Z.sok = ''; Z.sokIx = null; rita(); setTimeout(() => { const i = Z.rot.querySelector('.sokf input'); if (i) i.focus(); }, 60); }, stangsok: () => { Z.sokPa = false; Z.sok = ''; rita(); },
-    hem: () => gaTill((Z.vars || {})._hem_url || '/hem-aura2'), meny: () => Z.host.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })),
+    // Har man valt något nytt visar huset det på prov i Hem, med knapparna Ångra och Spara
+    hem: () => (lika(bara(Z.u), bara(Z.su)) ? gaTill((Z.vars || {})._hem_url || '/hem-aura2') : prova()), meny: () => Z.host.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })),
     fvenhet: (d) => { Z.fv.enhet = d.v; minne('fv', d.v); rita(); }, fvljus: () => { const l = Z.fv.ljus == null ? Z.T.ljus : Z.fv.ljus; Z.fv.ljus = !l; rita(); visaSnart(); }, fvstor: () => fvStor(true), fvstang: () => fvStor(false), fvmini: () => { Z.fv.mini = !Z.fv.mini; minne('mini', Z.fv.mini ? '1' : '0'); rita(); }, fvom: () => { Z.fvIgang = false; fvStarta(); },
   };
   const fvStor = (pa) => { Z.fv.stor = pa; if (pa) Z.fv.mini = true; rita(); };
@@ -1247,5 +1248,7 @@ const AURA_STUDIO = (() => {
   };
   return { render, VERSION: AC_VER, SEK, STILAR, BEHALL, IKONER, BLAD, STIL, Z, _: { GOR, SKRIV, lager, andra, bara } };
 })();
+// En äldre studio i samma fönster släpper taget om rubrikraden
+if (window.AuraCustomize && window.AuraCustomize._cleanup) { window.AuraCustomize._cleanup(); window.AuraCustomize.kort.clear(); }
 window.AuraCustomize = AURA_STUDIO;
 return true;
